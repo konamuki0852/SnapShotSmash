@@ -12,7 +12,7 @@ namespace SmashSnapShot.Controllers;
 public class JobController : ControllerBase
 {
     // この秒数以上のセグメントを「対戦」として自動選択する
-    private const double BattleMinSeconds = 90;
+    private const double BattleMinSeconds = 20;
 
     private readonly VideoDetectorService _detector;
     private readonly VideoCutterService _cutter;
