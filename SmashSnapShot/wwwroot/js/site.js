@@ -30,7 +30,7 @@
     const STAGES = ['upload', 'detecting', 'cutting', 'thumbnails'];
     const STAGE_WEIGHT = { upload: 25, detecting: 45, cutting: 20, thumbnails: 10 };
     const STAGE_LABEL = {
-        upload: 'アップロード',
+        upload: '動画の読み込み',
         detecting: 'シーンの切れ目を検出',
         cutting: 'シーンごとにカット',
         thumbnails: 'プレビューを生成'
@@ -102,7 +102,7 @@
 
         show(progressSection);
         hide(uploadSection);
-        statusMessage.textContent = 'アップロード中...';
+        statusMessage.textContent = '動画を読み込み中...';
         renderSteps('upload', 0);
         setOverallProgress('upload', 0);
 
@@ -116,8 +116,8 @@
         xhr.upload.onprogress = e => {
             if (!e.lengthComputable) return;
             const pct = Math.round((e.loaded / e.total) * 100);
-            statusMessage.textContent = `アップロード中... ${pct}%`;
-            progressDetail.textContent = `${formatSize(e.loaded)} / ${formatSize(e.total)}`;
+            statusMessage.textContent = `動画を読み込み中... ${pct}%`;
+            progressDetail.textContent = `${formatSize(e.loaded)} / ${formatSize(e.total)}（このPC内での転送です。インターネット通信は発生しません）`;
             renderSteps('upload', pct);
             setOverallProgress('upload', pct);
         };
@@ -126,7 +126,7 @@
 
         xhr.onload = async () => {
             if (xhr.status !== 200) {
-                let msg = 'アップロードに失敗しました。';
+                let msg = '動画の読み込みに失敗しました。';
                 try { msg = JSON.parse(xhr.responseText).error ?? msg; } catch { }
                 showError(msg);
                 return;
