@@ -173,7 +173,7 @@
                 const total = data.total ?? 1;
                 const pct = Math.round((cur / total) * 100);
                 if (cur > 0) {
-                    statusMessage.textContent = `試合ごとにカット中... ${cur} / ${total} 試合`;
+                    statusMessage.textContent = `シーンごとにカット中... ${cur} / ${total} シーン`;
                     progressDetail.textContent = '再エンコードなしの高速カットです。';
                 }
                 renderSteps('cutting', pct);
@@ -275,7 +275,7 @@
     function showDone(total, url) {
         hide(progressSection);
         show(doneSection);
-        doneMessage.textContent = `${total} 試合に分割しました！`;
+        doneMessage.textContent = `選んだ ${total} 試合を保存しました！`;
         downloadBtn.href = url;
     }
 
