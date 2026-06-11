@@ -119,20 +119,24 @@ public class JobController : ControllerBase
             var thumbDir = Path.Combine(Path.GetTempPath(), "SmashSnapShot", $"{jobId}_thumbs");
             Directory.CreateDirectory(thumbDir);
 
-            var result = new JobResult { JobId = jobId };
-            for (int i = 0; i < outputFiles.Count; i++)
+            // サムネイル生成+埋め込みは同時3ファイルまで並列実行して短縮
+            var sem = new SemaphoreSlim(3);
+            var segmentTasks = outputFiles.Select(async (file, i) =>
             {
-                var thumbPath = Path.Combine(thumbDir, $"{i}.jpg");
-                var duration = await _cutter.GetDurationAsync(outputFiles[i]);
-                await _cutter.CreateThumbnailAsync(outputFiles[i], thumbPath);
-                await _cutter.EmbedThumbnailAsync(outputFiles[i], thumbPath);
-                result.Segments.Add(new SegmentInfo
+                await sem.WaitAsync();
+                try
                 {
-                    FilePath = outputFiles[i],
-                    ThumbPath = thumbPath,
-                    DurationSec = duration
-                });
-            }
+                    var thumbPath = Path.Combine(thumbDir, $"{i}.jpg");
+                    var duration = await _cutter.GetDurationAsync(file);
+                    await _cutter.CreateThumbnailAsync(file, thumbPath);
+                    await _cutter.EmbedThumbnailAsync(file, thumbPath);
+                    return new SegmentInfo { FilePath = file, ThumbPath = thumbPath, DurationSec = duration };
+                }
+                finally { sem.Release(); }
+            });
+
+            var result = new JobResult { JobId = jobId };
+            result.Segments.AddRange(await Task.WhenAll(segmentTasks));
 
             _jobs[jobId] = result;
 
@@ -173,8 +177,9 @@ public class JobController : ControllerBase
                 foreach (var i in selected.Where(i => i >= 0 && i < result.Segments.Count))
                 {
                     var f = result.Segments[i].FilePath;
+                    // mp4は既に圧縮済みのため無圧縮で格納（再圧縮は時間の無駄）
                     if (System.IO.File.Exists(f))
-                        archive.CreateEntryFromFile(f, Path.GetFileName(f));
+                        archive.CreateEntryFromFile(f, Path.GetFileName(f), CompressionLevel.NoCompression);
                 }
             });
 

@@ -14,14 +14,19 @@ public class VideoDetectorService
 
     public async Task<List<TimeSpan>> DetectCutPointsAsync(string inputPath, IProgress<int>? progress = null)
     {
-        var stderr = await RunFFmpegBlackDetectAsync(inputPath, progress);
+        // GPUデコードを優先し、非対応環境ではCPUデコードにフォールバック
+        var (exitCode, stderr) = await RunFFmpegBlackDetectAsync(inputPath, progress, useHwAccel: true);
+        if (exitCode != 0)
+            (_, stderr) = await RunFFmpegBlackDetectAsync(inputPath, progress, useHwAccel: false);
+
         var segments = ParseBlackSegments(stderr);
         return segments.Select(s => s.Start + (s.End - s.Start) / 2).ToList();
     }
 
-    private static async Task<string> RunFFmpegBlackDetectAsync(string inputPath, IProgress<int>? progress)
+    private static async Task<(int ExitCode, string Stderr)> RunFFmpegBlackDetectAsync(string inputPath, IProgress<int>? progress, bool useHwAccel)
     {
-        var args = $"-i \"{inputPath}\" -vf blackdetect=d={BlackDuration}:pix_th={PixelThreshold} -an -f null -";
+        var hwArg = useHwAccel ? "-hwaccel auto " : "";
+        var args = $"{hwArg}-i \"{inputPath}\" -vf blackdetect=d={BlackDuration}:pix_th={PixelThreshold} -an -f null -";
         var psi = new ProcessStartInfo("ffmpeg", args)
         {
             RedirectStandardError = true,
@@ -76,8 +81,9 @@ public class VideoDetectorService
         }
 
         await process.WaitForExitAsync();
-        progress?.Report(100);
-        return sb.ToString();
+        if (process.ExitCode == 0)
+            progress?.Report(100);
+        return (process.ExitCode, sb.ToString());
     }
 
     private static TimeSpan ParseTime(Match m) =>
