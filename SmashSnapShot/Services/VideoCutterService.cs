@@ -59,14 +59,7 @@ public class VideoCutterService
         var at = duration > ThumbnailAtSeconds ? ThumbnailAtSeconds : duration / 2;
         var args = $"-ss {at:F1} -i \"{videoPath}\" -frames:v 1 -vf scale=640:-1 -y \"{outputJpg}\"";
 
-        var psi = new ProcessStartInfo("ffmpeg", args)
-        {
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true
-        };
-        using var process = Process.Start(psi) ?? throw new InvalidOperationException("FFmpegの起動に失敗しました。");
-        await process.WaitForExitAsync();
+        await RunFFmpegAsync(args);
     }
 
     /// <summary>サムネイルをmp4にカバー画像として埋め込む（エクスプローラー等のプレビュー用）</summary>
@@ -75,16 +68,9 @@ public class VideoCutterService
         var tempOut = videoPath + ".tmp.mp4";
         var args = $"-i \"{videoPath}\" -i \"{thumbJpg}\" -map 0 -map 1:v -c copy -disposition:v:1 attached_pic -y \"{tempOut}\"";
 
-        var psi = new ProcessStartInfo("ffmpeg", args)
-        {
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true
-        };
-        using var process = Process.Start(psi) ?? throw new InvalidOperationException("FFmpegの起動に失敗しました。");
-        await process.WaitForExitAsync();
+        var (exitCode, _) = await RunFFmpegAsync(args, throwOnError: false);
 
-        if (process.ExitCode == 0 && File.Exists(tempOut))
+        if (exitCode == 0 && File.Exists(tempOut))
         {
             File.Delete(videoPath);
             File.Move(tempOut, videoPath);
@@ -115,7 +101,15 @@ public class VideoCutterService
     {
         var endArg = end.HasValue ? $"-to {end.Value.TotalSeconds:F3}" : string.Empty;
         var args = $"-i \"{inputPath}\" -ss {start.TotalSeconds:F3} {endArg} -c copy -avoid_negative_ts make_zero \"{outputPath}\"";
+        await RunFFmpegAsync(args);
+    }
 
+    /// <summary>
+    /// FFmpegを実行する。stderrは並行して読み続ける
+    /// （読み取らないとパイプバッファが詰まりFFmpegがデッドロックする）。
+    /// </summary>
+    private static async Task<(int ExitCode, string Stderr)> RunFFmpegAsync(string args, bool throwOnError = true)
+    {
         var psi = new ProcessStartInfo("ffmpeg", args)
         {
             RedirectStandardError = true,
@@ -124,12 +118,16 @@ public class VideoCutterService
         };
 
         using var process = Process.Start(psi) ?? throw new InvalidOperationException("FFmpegの起動に失敗しました。");
+        var stderrTask = process.StandardError.ReadToEndAsync();
         await process.WaitForExitAsync();
+        var stderr = await stderrTask;
 
-        if (process.ExitCode != 0)
+        if (throwOnError && process.ExitCode != 0)
         {
-            var err = await process.StandardError.ReadToEndAsync();
-            throw new InvalidOperationException($"FFmpegエラー: {err}");
+            var tail = stderr.Length > 500 ? stderr[^500..] : stderr;
+            throw new InvalidOperationException($"FFmpegエラー: {tail}");
         }
+
+        return (process.ExitCode, stderr);
     }
 }
