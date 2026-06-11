@@ -1,4 +1,4 @@
-# 開発した変更を発行フォルダへ反映する（アプリ停止後に実行）
+﻿# 開発した変更を発行フォルダへ反映する（アプリ停止後に実行）
 Set-Location "$PSScriptRoot\SmashSnapShot"
 dotnet publish -c Release -o "$PSScriptRoot\publish"
 Write-Host ""

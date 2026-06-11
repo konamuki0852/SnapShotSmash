@@ -1,4 +1,4 @@
-# SmashSnapShot 起動スクリプト
+﻿# SmashSnapShot 起動スクリプト
 Set-Location "$PSScriptRoot\SmashSnapShot"
 
 # FFmpeg の確認
