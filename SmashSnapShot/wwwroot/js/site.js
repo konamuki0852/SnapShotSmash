@@ -12,6 +12,10 @@
     const progressBar = document.getElementById('progress-bar');
     const progressDetail = document.getElementById('progress-detail');
     const stepList = document.getElementById('step-list');
+    const reviewSection = document.getElementById('review-section');
+    const segmentGrid = document.getElementById('segment-grid');
+    const selectedCount = document.getElementById('selected-count');
+    const finalizeBtn = document.getElementById('finalize-btn');
     const doneMessage = document.getElementById('done-message');
     const downloadBtn = document.getElementById('download-btn');
     const resetBtn = document.getElementById('reset-btn');
@@ -20,15 +24,16 @@
 
     let selectedFile = null;
     let connection = null;
+    let currentJobId = null;
 
     // 処理は4ステージ。全体バーは各ステージに重みを割り当てて合成する
-    const STAGES = ['upload', 'detecting', 'cutting', 'zipping'];
-    const STAGE_WEIGHT = { upload: 25, detecting: 45, cutting: 25, zipping: 5 };
+    const STAGES = ['upload', 'detecting', 'cutting', 'thumbnails'];
+    const STAGE_WEIGHT = { upload: 25, detecting: 45, cutting: 20, thumbnails: 10 };
     const STAGE_LABEL = {
         upload: 'アップロード',
-        detecting: '試合の切れ目を検出',
-        cutting: '試合ごとにカット',
-        zipping: 'zipにまとめる'
+        detecting: 'シーンの切れ目を検出',
+        cutting: 'シーンごとにカット',
+        thumbnails: 'プレビューを生成'
     };
 
     // ドラッグ&ドロップ
@@ -127,6 +132,7 @@
                 return;
             }
             const { jobId } = JSON.parse(xhr.responseText);
+            currentJobId = jobId;
             progressDetail.textContent = '';
             await connectSignalR(jobId);
         };
@@ -174,11 +180,23 @@
                 setOverallProgress('cutting', pct);
                 break;
             }
+            case 'thumbnails':
+                statusMessage.textContent = 'プレビューを生成中...';
+                progressDetail.textContent = 'まもなくシーン選択画面が表示されます。';
+                renderSteps('thumbnails', null);
+                setOverallProgress('thumbnails', 50);
+                break;
+            case 'review':
+                progressBar.style.width = '100%';
+                showReview(data.segments);
+                break;
             case 'zipping':
+                hide(reviewSection);
+                show(progressSection);
                 statusMessage.textContent = 'ダウンロード用zipを作成中...';
                 progressDetail.textContent = 'もう少しで完了します。';
-                renderSteps('zipping', null);
-                setOverallProgress('zipping', 50);
+                stepList.innerHTML = '';
+                progressBar.style.width = '80%';
                 break;
             case 'done':
                 progressBar.style.width = '100%';
@@ -191,6 +209,68 @@
                 break;
         }
     }
+
+    function formatDuration(sec) {
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return `${m}分${String(s).padStart(2, '0')}秒`;
+    }
+
+    function showReview(segments) {
+        hide(progressSection);
+        show(reviewSection);
+        segmentGrid.innerHTML = '';
+
+        for (const seg of segments) {
+            const card = document.createElement('label');
+            card.className = 'segment-card' + (seg.preselected ? ' selected' : '');
+            card.innerHTML = `
+                <input type="checkbox" data-index="${seg.index}" ${seg.preselected ? 'checked' : ''} />
+                <img src="${seg.thumbUrl}" alt="シーン ${seg.index + 1}" loading="lazy" />
+                <div class="segment-meta">
+                    <span class="segment-no">シーン ${seg.index + 1}</span>
+                    <span class="segment-dur">${formatDuration(seg.durationSec)}</span>
+                </div>`;
+            const cb = card.querySelector('input');
+            cb.addEventListener('change', () => {
+                card.classList.toggle('selected', cb.checked);
+                updateSelectedCount();
+            });
+            segmentGrid.appendChild(card);
+        }
+        updateSelectedCount();
+    }
+
+    function updateSelectedCount() {
+        const n = segmentGrid.querySelectorAll('input:checked').length;
+        selectedCount.textContent = `${n} 件選択中`;
+        finalizeBtn.disabled = n === 0;
+    }
+
+    finalizeBtn.addEventListener('click', async () => {
+        const selected = [...segmentGrid.querySelectorAll('input:checked')]
+            .map(cb => parseInt(cb.dataset.index, 10));
+        if (selected.length === 0) return;
+
+        finalizeBtn.disabled = true;
+        try {
+            const res = await fetch(`/job/finalize/${currentJobId}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(selected)
+            });
+            if (!res.ok) {
+                let msg = '保存処理の開始に失敗しました。';
+                try { msg = (await res.json()).error ?? msg; } catch { }
+                showError(msg);
+            }
+            // 以降の進捗は SignalR の zipping → done で受け取る
+        } catch {
+            showError('サーバーへの接続に失敗しました。');
+        } finally {
+            finalizeBtn.disabled = false;
+        }
+    });
 
     function showDone(total, url) {
         hide(progressSection);
@@ -215,7 +295,10 @@
         progressBar.style.width = '0%';
         progressDetail.textContent = '';
         stepList.innerHTML = '';
+        segmentGrid.innerHTML = '';
+        currentJobId = null;
         fileInfo.classList.add('hidden');
+        hide(reviewSection);
         hide(progressSection);
         hide(doneSection);
         hide(errorSection);

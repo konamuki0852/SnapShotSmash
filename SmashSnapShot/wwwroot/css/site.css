@@ -218,6 +218,96 @@ body {
 .step-active { color: var(--text); font-weight: 700; }
 .step-pending { color: var(--text-muted); }
 
+/* ========== Review (シーン選択) ========== */
+.review-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1.75rem;
+}
+
+.review-title {
+  font-size: 1.3rem;
+  font-weight: 700;
+  text-align: center;
+  margin-bottom: 0.5rem;
+}
+
+.review-hint {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  text-align: center;
+  margin-bottom: 1.5rem;
+}
+
+.segment-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 0.9rem;
+  margin-bottom: 1.5rem;
+}
+
+.segment-card {
+  display: block;
+  background: var(--surface2);
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
+  position: relative;
+  opacity: 0.55;
+  transition: border-color 0.15s, opacity 0.15s;
+}
+
+.segment-card.selected {
+  border-color: var(--primary);
+  opacity: 1;
+}
+
+.segment-card input {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--primary);
+  z-index: 1;
+}
+
+.segment-card img {
+  width: 100%;
+  display: block;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.segment-meta {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.45rem 0.6rem;
+  font-size: 0.85rem;
+}
+
+.segment-no { font-weight: 600; }
+.segment-dur { color: var(--text-muted); }
+
+.review-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+}
+
+.selected-count {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+.start-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 /* ========== Done ========== */
 .done-card {
   background: var(--surface);

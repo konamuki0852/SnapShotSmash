@@ -39,6 +39,19 @@
             </div>
         </section>
 
+        <!-- レビューエリア（対戦シーンの選別） -->
+        <section id="review-section" class="hidden">
+            <div class="review-card">
+                <h2 class="review-title">対戦シーンを選んでください</h2>
+                <p class="review-hint">90秒以上のシーンを「対戦」として自動選択済みです。キャラ選択や待機所が混ざっていたらチェックを外してください。</p>
+                <div id="segment-grid" class="segment-grid"></div>
+                <div class="review-actions">
+                    <span id="selected-count" class="selected-count"></span>
+                    <button id="finalize-btn" class="start-btn">選択した試合を保存</button>
+                </div>
+            </div>
+        </section>
+
         <!-- 完了エリア -->
         <section id="done-section" class="hidden">
             <div class="done-card">

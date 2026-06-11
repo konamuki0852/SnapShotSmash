@@ -11,6 +11,9 @@ namespace SmashSnapShot.Controllers;
 [Route("job")]
 public class JobController : ControllerBase
 {
+    // この秒数以上のセグメントを「対戦」として自動選択する
+    private const double BattleMinSeconds = 90;
+
     private readonly VideoDetectorService _detector;
     private readonly VideoCutterService _cutter;
     private readonly IHubContext<ProgressHub> _hub;
@@ -42,10 +45,33 @@ public class JobController : ControllerBase
         await using (var fs = System.IO.File.Create(tempInput))
             await file.CopyToAsync(fs);
 
-        // バックグラウンドで処理実行
         _ = ProcessJobAsync(jobId, tempInput, Path.GetFileNameWithoutExtension(file.FileName));
 
         return Ok(new { jobId });
+    }
+
+    /// <summary>レビュー画面で選んだセグメントのみをzip化する</summary>
+    [HttpPost("finalize/{jobId}")]
+    public IActionResult Finalize(string jobId, [FromBody] int[] selected)
+    {
+        if (!_jobs.TryGetValue(jobId, out var result))
+            return NotFound(new { error = "ジョブが見つかりません。" });
+        if (selected.Length == 0)
+            return BadRequest(new { error = "1つ以上の試合を選択してください。" });
+
+        _ = FinalizeJobAsync(jobId, result, selected);
+        return Ok();
+    }
+
+    [HttpGet("thumb/{jobId}/{index:int}")]
+    public IActionResult Thumbnail(string jobId, int index)
+    {
+        if (!_jobs.TryGetValue(jobId, out var result) || index < 0 || index >= result.Segments.Count)
+            return NotFound();
+
+        var thumb = result.Segments[index].ThumbPath;
+        if (!System.IO.File.Exists(thumb)) return NotFound();
+        return PhysicalFile(thumb, "image/jpeg");
     }
 
     [HttpGet("download/{jobId}")]
@@ -77,7 +103,7 @@ public class JobController : ControllerBase
                 return;
             }
 
-            await SendProgress(jobId, new { status = "cutting", message = $"{cutPoints.Count + 1} 試合を検出しました。カットしています...", current = 0, total = cutPoints.Count + 1 });
+            await SendProgress(jobId, new { status = "cutting", message = $"{cutPoints.Count + 1} 個のシーンを検出しました。カットしています...", current = 0, total = cutPoints.Count + 1 });
 
             var outputDir = Path.Combine(Directory.GetCurrentDirectory(), "outputs");
             Directory.CreateDirectory(outputDir);
@@ -87,24 +113,40 @@ public class JobController : ControllerBase
 
             var outputFiles = await _cutter.CutAsync(inputPath, cutPoints, outputDir, baseFileName, cutProgress);
 
-            // zipを事前作成しておき、ダウンロードボタンを押したら即返せるようにする
-            await SendProgress(jobId, new { status = "zipping", message = "ダウンロード用zipを作成しています..." });
+            // サムネイルと長さを取得し、レビュー用情報を作る
+            await SendProgress(jobId, new { status = "thumbnails", message = "プレビューを生成しています..." });
 
-            var zipPath = Path.Combine(Path.GetTempPath(), "SmashSnapShot", $"{jobId}.zip");
-            await Task.Run(() =>
+            var thumbDir = Path.Combine(Path.GetTempPath(), "SmashSnapShot", $"{jobId}_thumbs");
+            Directory.CreateDirectory(thumbDir);
+
+            var result = new JobResult { JobId = jobId };
+            for (int i = 0; i < outputFiles.Count; i++)
             {
-                using var archive = new ZipArchive(System.IO.File.Create(zipPath), ZipArchiveMode.Create);
-                foreach (var f in outputFiles.Where(System.IO.File.Exists))
-                    archive.CreateEntryFromFile(f, Path.GetFileName(f));
-            });
+                var thumbPath = Path.Combine(thumbDir, $"{i}.jpg");
+                var duration = await _cutter.GetDurationAsync(outputFiles[i]);
+                await _cutter.CreateThumbnailAsync(outputFiles[i], thumbPath);
+                result.Segments.Add(new SegmentInfo
+                {
+                    FilePath = outputFiles[i],
+                    ThumbPath = thumbPath,
+                    DurationSec = duration
+                });
+            }
 
-            _jobs[jobId] = new JobResult { JobId = jobId, OutputFiles = outputFiles, ZipPath = zipPath };
+            _jobs[jobId] = result;
 
+            // レビュー画面へ。90秒以上を対戦と推定して事前選択
             await SendProgress(jobId, new
             {
-                status = "done",
-                total = outputFiles.Count,
-                downloadUrl = $"/job/download/{jobId}"
+                status = "review",
+                segments = result.Segments.Select((s, i) => new
+                {
+                    index = i,
+                    name = Path.GetFileName(s.FilePath),
+                    durationSec = (int)s.DurationSec,
+                    thumbUrl = $"/job/thumb/{jobId}/{i}",
+                    preselected = s.DurationSec >= BattleMinSeconds
+                })
             });
         }
         catch (Exception ex)
@@ -113,8 +155,40 @@ public class JobController : ControllerBase
         }
         finally
         {
-            // 入力一時ファイルを削除
             try { Directory.Delete(Path.GetDirectoryName(inputPath)!, true); } catch { }
+        }
+    }
+
+    private async Task FinalizeJobAsync(string jobId, JobResult result, int[] selected)
+    {
+        try
+        {
+            await SendProgress(jobId, new { status = "zipping", message = "選択した試合をzipにまとめています..." });
+
+            var zipPath = Path.Combine(Path.GetTempPath(), "SmashSnapShot", $"{jobId}.zip");
+            await Task.Run(() =>
+            {
+                using var archive = new ZipArchive(System.IO.File.Create(zipPath), ZipArchiveMode.Create);
+                foreach (var i in selected.Where(i => i >= 0 && i < result.Segments.Count))
+                {
+                    var f = result.Segments[i].FilePath;
+                    if (System.IO.File.Exists(f))
+                        archive.CreateEntryFromFile(f, Path.GetFileName(f));
+                }
+            });
+
+            result.ZipPath = zipPath;
+
+            await SendProgress(jobId, new
+            {
+                status = "done",
+                total = selected.Length,
+                downloadUrl = $"/job/download/{jobId}"
+            });
+        }
+        catch (Exception ex)
+        {
+            await SendError(jobId, $"zip作成中にエラーが発生しました: {ex.Message}");
         }
     }
 
