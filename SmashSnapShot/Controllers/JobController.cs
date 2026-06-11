@@ -51,21 +51,10 @@ public class JobController : ControllerBase
     [HttpGet("download/{jobId}")]
     public IActionResult Download(string jobId)
     {
-        if (!_jobs.TryGetValue(jobId, out var result))
+        if (!_jobs.TryGetValue(jobId, out var result) || result.ZipPath is null || !System.IO.File.Exists(result.ZipPath))
             return NotFound(new { error = "ジョブが見つかりません。" });
 
-        var zipPath = Path.Combine(Path.GetTempPath(), "SmashSnapShot", $"{jobId}.zip");
-        Directory.CreateDirectory(Path.GetDirectoryName(zipPath)!);
-
-        using (var archive = new ZipArchive(System.IO.File.Create(zipPath), ZipArchiveMode.Create))
-        {
-            foreach (var file in result.OutputFiles.Where(System.IO.File.Exists))
-            {
-                archive.CreateEntryFromFile(file, Path.GetFileName(file));
-            }
-        }
-
-        var stream = System.IO.File.OpenRead(zipPath);
+        var stream = System.IO.File.OpenRead(result.ZipPath);
         return File(stream, "application/zip", $"smash_matches_{result.CreatedAt:yyyyMMdd_HHmmss}.zip");
     }
 
@@ -73,12 +62,14 @@ public class JobController : ControllerBase
     {
         try
         {
-            await SendProgress(jobId, "detecting", "暗転を検出しています...");
+            await SendProgress(jobId, new { status = "detecting", message = "暗転（試合の切れ目）を検出しています...", percent = 0 });
 
             List<TimeSpan> cutPoints;
             try
             {
-                cutPoints = await _detector.DetectCutPointsAsync(inputPath);
+                var detectProgress = new Progress<int>(async p =>
+                    await SendProgress(jobId, new { status = "detecting", percent = p }));
+                cutPoints = await _detector.DetectCutPointsAsync(inputPath, detectProgress);
             }
             catch (Exception ex) when (ex.Message.Contains("FFmpeg"))
             {
@@ -86,27 +77,30 @@ public class JobController : ControllerBase
                 return;
             }
 
-            if (cutPoints.Count == 0)
-            {
-                await SendError(jobId, "暗転が検出されませんでした。動画全体を1試合として保存します。");
-                cutPoints = new List<TimeSpan>();
-            }
-
-            await SendProgress(jobId, "cutting", $"{cutPoints.Count + 1} 試合を検出しました。カット処理を開始します...");
+            await SendProgress(jobId, new { status = "cutting", message = $"{cutPoints.Count + 1} 試合を検出しました。カットしています...", current = 0, total = cutPoints.Count + 1 });
 
             var outputDir = Path.Combine(Directory.GetCurrentDirectory(), "outputs");
             Directory.CreateDirectory(outputDir);
 
-            var progress = new Progress<(int current, int total)>(async p =>
+            var cutProgress = new Progress<(int current, int total)>(async p =>
+                await SendProgress(jobId, new { status = "cutting", current = p.current, total = p.total }));
+
+            var outputFiles = await _cutter.CutAsync(inputPath, cutPoints, outputDir, baseFileName, cutProgress);
+
+            // zipを事前作成しておき、ダウンロードボタンを押したら即返せるようにする
+            await SendProgress(jobId, new { status = "zipping", message = "ダウンロード用zipを作成しています..." });
+
+            var zipPath = Path.Combine(Path.GetTempPath(), "SmashSnapShot", $"{jobId}.zip");
+            await Task.Run(() =>
             {
-                await SendCuttingProgress(jobId, p.current, p.total);
+                using var archive = new ZipArchive(System.IO.File.Create(zipPath), ZipArchiveMode.Create);
+                foreach (var f in outputFiles.Where(System.IO.File.Exists))
+                    archive.CreateEntryFromFile(f, Path.GetFileName(f));
             });
 
-            var outputFiles = await _cutter.CutAsync(inputPath, cutPoints, outputDir, baseFileName, progress);
+            _jobs[jobId] = new JobResult { JobId = jobId, OutputFiles = outputFiles, ZipPath = zipPath };
 
-            _jobs[jobId] = new JobResult { JobId = jobId, OutputFiles = outputFiles };
-
-            await _hub.Clients.Group(jobId).SendAsync("Progress", new
+            await SendProgress(jobId, new
             {
                 status = "done",
                 total = outputFiles.Count,
@@ -124,11 +118,8 @@ public class JobController : ControllerBase
         }
     }
 
-    private Task SendProgress(string jobId, string status, string message) =>
-        _hub.Clients.Group(jobId).SendAsync("Progress", new { status, message });
-
-    private Task SendCuttingProgress(string jobId, int current, int total) =>
-        _hub.Clients.Group(jobId).SendAsync("Progress", new { status = "cutting", current, total });
+    private Task SendProgress(string jobId, object payload) =>
+        _hub.Clients.Group(jobId).SendAsync("Progress", payload);
 
     private Task SendError(string jobId, string message) =>
         _hub.Clients.Group(jobId).SendAsync("Progress", new { status = "error", message });

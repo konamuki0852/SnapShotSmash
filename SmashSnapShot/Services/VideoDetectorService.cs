@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace SmashSnapShot.Services;
@@ -11,14 +12,14 @@ public class VideoDetectorService
     private const double BlackDuration = 0.5;
     private const double PixelThreshold = 0.10;
 
-    public async Task<List<TimeSpan>> DetectCutPointsAsync(string inputPath)
+    public async Task<List<TimeSpan>> DetectCutPointsAsync(string inputPath, IProgress<int>? progress = null)
     {
-        var stderr = await RunFFmpegBlackDetectAsync(inputPath);
+        var stderr = await RunFFmpegBlackDetectAsync(inputPath, progress);
         var segments = ParseBlackSegments(stderr);
         return segments.Select(s => s.Start + (s.End - s.Start) / 2).ToList();
     }
 
-    private static async Task<string> RunFFmpegBlackDetectAsync(string inputPath)
+    private static async Task<string> RunFFmpegBlackDetectAsync(string inputPath, IProgress<int>? progress)
     {
         var args = $"-i \"{inputPath}\" -vf blackdetect=d={BlackDuration}:pix_th={PixelThreshold} -an -f null -";
         var psi = new ProcessStartInfo("ffmpeg", args)
@@ -29,10 +30,60 @@ public class VideoDetectorService
         };
 
         using var process = Process.Start(psi) ?? throw new InvalidOperationException("FFmpegの起動に失敗しました。FFmpegがインストールされているか確認してください。");
-        var stderr = await process.StandardError.ReadToEndAsync();
+
+        // stderr を1行ずつ読み、Duration と time= から進捗率を算出する
+        var sb = new StringBuilder();
+        TimeSpan? duration = null;
+        var durationRegex = new Regex(@"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)");
+        var timeRegex = new Regex(@"time=(\d+):(\d+):(\d+(?:\.\d+)?)");
+        int lastPercent = -1;
+
+        var buffer = new char[4096];
+        var lineBuf = new StringBuilder();
+        int read;
+        while ((read = await process.StandardError.ReadAsync(buffer, 0, buffer.Length)) > 0)
+        {
+            sb.Append(buffer, 0, read);
+            lineBuf.Append(buffer, 0, read);
+
+            var chunk = lineBuf.ToString();
+            lineBuf.Clear();
+
+            if (duration is null)
+            {
+                var dm = durationRegex.Match(chunk);
+                if (dm.Success)
+                    duration = ParseTime(dm);
+            }
+
+            if (duration is { TotalSeconds: > 0 })
+            {
+                Match? lastTime = null;
+                foreach (Match m in timeRegex.Matches(chunk))
+                    lastTime = m;
+
+                if (lastTime is not null)
+                {
+                    var current = ParseTime(lastTime);
+                    var percent = Math.Min(99, (int)(current.TotalSeconds / duration.Value.TotalSeconds * 100));
+                    if (percent != lastPercent)
+                    {
+                        lastPercent = percent;
+                        progress?.Report(percent);
+                    }
+                }
+            }
+        }
+
         await process.WaitForExitAsync();
-        return stderr;
+        progress?.Report(100);
+        return sb.ToString();
     }
+
+    private static TimeSpan ParseTime(Match m) =>
+        TimeSpan.FromHours(int.Parse(m.Groups[1].Value))
+        + TimeSpan.FromMinutes(int.Parse(m.Groups[2].Value))
+        + TimeSpan.FromSeconds(double.Parse(m.Groups[3].Value));
 
     private static List<BlackSegment> ParseBlackSegments(string output)
     {

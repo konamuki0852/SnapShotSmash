@@ -11,6 +11,7 @@
     const statusMessage = document.getElementById('status-message');
     const progressBar = document.getElementById('progress-bar');
     const progressDetail = document.getElementById('progress-detail');
+    const stepList = document.getElementById('step-list');
     const doneMessage = document.getElementById('done-message');
     const downloadBtn = document.getElementById('download-btn');
     const resetBtn = document.getElementById('reset-btn');
@@ -19,6 +20,16 @@
 
     let selectedFile = null;
     let connection = null;
+
+    // 処理は4ステージ。全体バーは各ステージに重みを割り当てて合成する
+    const STAGES = ['upload', 'detecting', 'cutting', 'zipping'];
+    const STAGE_WEIGHT = { upload: 25, detecting: 45, cutting: 25, zipping: 5 };
+    const STAGE_LABEL = {
+        upload: 'アップロード',
+        detecting: '試合の切れ目を検出',
+        cutting: '試合ごとにカット',
+        zipping: 'zipにまとめる'
+    };
 
     // ドラッグ&ドロップ
     dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
@@ -44,6 +55,42 @@
         return (bytes / 1024).toFixed(0) + ' KB';
     }
 
+    function renderSteps(activeStage, donePercentInStage) {
+        stepList.innerHTML = '';
+        let reached = true;
+        for (const stage of STAGES) {
+            const li = document.createElement('li');
+            let mark;
+            if (stage === activeStage) {
+                mark = '▶';
+                li.className = 'step-active';
+                reached = false;
+            } else if (reached) {
+                mark = '✔';
+                li.className = 'step-done';
+            } else {
+                mark = '・';
+                li.className = 'step-pending';
+            }
+            li.textContent = `${mark} ${STAGE_LABEL[stage]}`;
+            if (stage === activeStage && donePercentInStage != null)
+                li.textContent += ` (${donePercentInStage}%)`;
+            stepList.appendChild(li);
+        }
+    }
+
+    function setOverallProgress(stage, percentInStage) {
+        let total = 0;
+        for (const s of STAGES) {
+            if (s === stage) {
+                total += STAGE_WEIGHT[s] * (percentInStage / 100);
+                break;
+            }
+            total += STAGE_WEIGHT[s];
+        }
+        progressBar.style.width = Math.round(total) + '%';
+    }
+
     // アップロード開始
     startBtn.addEventListener('click', async () => {
         if (!selectedFile) return;
@@ -51,27 +98,43 @@
         show(progressSection);
         hide(uploadSection);
         statusMessage.textContent = 'アップロード中...';
-        progressBar.style.width = '5%';
+        renderSteps('upload', 0);
+        setOverallProgress('upload', 0);
 
         const formData = new FormData();
         formData.append('file', selectedFile);
 
-        let jobId;
-        try {
-            const res = await fetch('/job/upload', { method: 'POST', body: formData });
-            if (!res.ok) {
-                const err = await res.json();
-                showError(err.error ?? 'アップロードに失敗しました。');
+        // XHRで実際のアップロード進捗を表示する（fetchでは取れない）
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', '/job/upload');
+
+        xhr.upload.onprogress = e => {
+            if (!e.lengthComputable) return;
+            const pct = Math.round((e.loaded / e.total) * 100);
+            statusMessage.textContent = `アップロード中... ${pct}%`;
+            progressDetail.textContent = `${formatSize(e.loaded)} / ${formatSize(e.total)}`;
+            renderSteps('upload', pct);
+            setOverallProgress('upload', pct);
+        };
+
+        xhr.onerror = () => showError('サーバーへの接続に失敗しました。');
+
+        xhr.onload = async () => {
+            if (xhr.status !== 200) {
+                let msg = 'アップロードに失敗しました。';
+                try { msg = JSON.parse(xhr.responseText).error ?? msg; } catch { }
+                showError(msg);
                 return;
             }
-            const data = await res.json();
-            jobId = data.jobId;
-        } catch {
-            showError('サーバーへの接続に失敗しました。');
-            return;
-        }
+            const { jobId } = JSON.parse(xhr.responseText);
+            progressDetail.textContent = '';
+            await connectSignalR(jobId);
+        };
 
-        // SignalR 接続
+        xhr.send(formData);
+    });
+
+    async function connectSignalR(jobId) {
         connection = new signalR.HubConnectionBuilder()
             .withUrl('/progressHub')
             .withAutomaticReconnect()
@@ -82,26 +145,40 @@
         try {
             await connection.start();
             await connection.invoke('JoinJob', jobId);
+            statusMessage.textContent = 'サーバーで処理を開始しました...';
         } catch {
             showError('進捗通知の接続に失敗しました。');
         }
-    });
+    }
 
     function handleProgress(data) {
         switch (data.status) {
-            case 'detecting':
-                statusMessage.textContent = data.message;
-                progressBar.style.width = '20%';
+            case 'detecting': {
+                const pct = data.percent ?? 0;
+                statusMessage.textContent = `試合の切れ目を検出中... ${pct}%`;
+                progressDetail.textContent = '動画全体をスキャンしています。動画の長さに応じて数分かかります。';
+                renderSteps('detecting', pct);
+                setOverallProgress('detecting', pct);
                 break;
-            case 'cutting':
-                if (data.message) {
-                    statusMessage.textContent = data.message;
-                    progressBar.style.width = '40%';
-                } else {
-                    const pct = Math.round((data.current / data.total) * 60) + 40;
-                    progressBar.style.width = pct + '%';
-                    progressDetail.textContent = `${data.current} / ${data.total} 試合処理済み`;
+            }
+            case 'cutting': {
+                if (data.message) statusMessage.textContent = data.message;
+                const cur = data.current ?? 0;
+                const total = data.total ?? 1;
+                const pct = Math.round((cur / total) * 100);
+                if (cur > 0) {
+                    statusMessage.textContent = `試合ごとにカット中... ${cur} / ${total} 試合`;
+                    progressDetail.textContent = '再エンコードなしの高速カットです。';
                 }
+                renderSteps('cutting', pct);
+                setOverallProgress('cutting', pct);
+                break;
+            }
+            case 'zipping':
+                statusMessage.textContent = 'ダウンロード用zipを作成中...';
+                progressDetail.textContent = 'もう少しで完了します。';
+                renderSteps('zipping', null);
+                setOverallProgress('zipping', 50);
                 break;
             case 'done':
                 progressBar.style.width = '100%';
@@ -137,6 +214,7 @@
         fileName.textContent = '';
         progressBar.style.width = '0%';
         progressDetail.textContent = '';
+        stepList.innerHTML = '';
         fileInfo.classList.add('hidden');
         hide(progressSection);
         hide(doneSection);

@@ -201,6 +201,23 @@ body {
   margin: 0;
 }
 
+.step-list {
+  list-style: none;
+  padding: 0;
+  margin: 1.25rem auto 0;
+  max-width: 280px;
+  text-align: left;
+  font-size: 0.95rem;
+}
+
+.step-list li {
+  padding: 0.3rem 0;
+}
+
+.step-done { color: var(--success); }
+.step-active { color: var(--text); font-weight: 700; }
+.step-pending { color: var(--text-muted); }
+
 /* ========== Done ========== */
 .done-card {
   background: var(--surface);
