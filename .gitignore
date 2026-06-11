@@ -1,0 +1,17 @@
+# ビルド出力
+[Bb]in/
+[Oo]bj/
+publish/
+
+# IDE
+.vs/
+.vscode/
+*.user
+
+# カット済み動画・一時ファイル
+outputs/
+*.mp4
+*.zip
+
+# 空のプレースホルダ
+SmashSnapShot.git/
