@@ -1,0 +1,140 @@
+@{
+    ViewData["Title"] = "カット編集";
+    var fileName = (string)ViewBag.FileName;
+}
+
+<div class="app-container">
+    <header class="app-header">
+        <h1>カット編集</h1>
+        <p class="subtitle">@fileName</p>
+    </header>
+
+    <main class="main-content">
+        <div class="review-card">
+            <video id="player" class="clip-player" src="/clip/video?file=@Uri.EscapeDataString(fileName)" controls preload="metadata"></video>
+
+            <div class="clip-controls">
+                <div class="clip-point">
+                    <button id="set-start" class="file-btn">現在位置を開始点に</button>
+                    <span id="start-label" class="clip-time">開始: 0:00.0</span>
+                </div>
+                <div class="clip-point">
+                    <button id="set-end" class="file-btn">現在位置を終了点に</button>
+                    <span id="end-label" class="clip-time">終了: --:--</span>
+                </div>
+            </div>
+
+            <p id="range-info" class="clip-range-info"></p>
+            <p id="x-warning" class="clip-warning hidden">⚠ Xの無料アカウントは <strong>140秒（2分20秒）まで</strong> しか投稿できません。範囲を短くしてください。</p>
+
+            <div class="review-actions">
+                <button id="cut-btn" class="start-btn" disabled>この範囲でカット（無劣化）</button>
+            </div>
+
+            <div id="cut-progress" class="clip-cut-progress hidden">カット処理中...</div>
+
+            <div id="cut-result" class="clip-result hidden">
+                <p id="result-info" class="done-message"></p>
+                <a id="clip-download" class="download-btn" href="#">クリップをダウンロード</a>
+                <a class="reset-btn clip-x-link" href="https://x.com/compose/post" target="_blank" rel="noopener">Xの投稿画面を開く</a>
+                <p class="review-hint">ダウンロードしたmp4を、Xの投稿画面にドラッグ＆ドロップして共有できます。</p>
+            </div>
+
+            <div class="review-actions">
+                <a href="/clip" class="reset-btn">動画一覧へ戻る</a>
+            </div>
+        </div>
+    </main>
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const X_FREE_LIMIT_SEC = 140;
+            const fileName = '@Html.Raw(Uri.EscapeDataString(fileName))';
+
+            const player = document.getElementById('player');
+            const setStartBtn = document.getElementById('set-start');
+            const setEndBtn = document.getElementById('set-end');
+            const startLabel = document.getElementById('start-label');
+            const endLabel = document.getElementById('end-label');
+            const rangeInfo = document.getElementById('range-info');
+            const xWarning = document.getElementById('x-warning');
+            const cutBtn = document.getElementById('cut-btn');
+            const cutProgress = document.getElementById('cut-progress');
+            const cutResult = document.getElementById('cut-result');
+            const resultInfo = document.getElementById('result-info');
+            const clipDownload = document.getElementById('clip-download');
+
+            let startSec = 0;
+            let endSec = null;
+
+            function fmt(sec) {
+                const m = Math.floor(sec / 60);
+                const s = (sec % 60).toFixed(1);
+                return `${m}:${String(s).padStart(4, '0')}`;
+            }
+
+            function update() {
+                startLabel.textContent = `開始: ${fmt(startSec)}`;
+                endLabel.textContent = endSec === null ? '終了: --:--' : `終了: ${fmt(endSec)}`;
+
+                if (endSec === null || endSec <= startSec) {
+                    rangeInfo.textContent = '開始点と終了点を指定してください。';
+                    cutBtn.disabled = true;
+                    xWarning.classList.add('hidden');
+                    return;
+                }
+
+                const dur = endSec - startSec;
+                rangeInfo.textContent = `選択範囲: ${fmt(dur)}（${dur.toFixed(1)}秒）`;
+
+                const over = dur > X_FREE_LIMIT_SEC;
+                xWarning.classList.toggle('hidden', !over);
+                cutBtn.disabled = over;
+            }
+
+            setStartBtn.addEventListener('click', () => {
+                startSec = player.currentTime;
+                if (endSec !== null && endSec <= startSec) endSec = null;
+                update();
+            });
+
+            setEndBtn.addEventListener('click', () => {
+                endSec = player.currentTime;
+                update();
+            });
+
+            cutBtn.addEventListener('click', async () => {
+                cutBtn.disabled = true;
+                cutProgress.classList.remove('hidden');
+                cutResult.classList.add('hidden');
+
+                try {
+                    const res = await fetch('/clip/cut', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ file: decodeURIComponent(fileName), start: startSec, end: endSec })
+                    });
+                    if (!res.ok) {
+                        let msg = 'カットに失敗しました。';
+                        try { msg = (await res.json()).error ?? msg; } catch { }
+                        rangeInfo.textContent = msg;
+                        return;
+                    }
+                    const data = await res.json();
+                    resultInfo.textContent = `クリップ完成！ ${data.durationSec}秒 / ${data.sizeMB} MB`;
+                    clipDownload.href = data.downloadUrl;
+                    cutResult.classList.remove('hidden');
+                } catch {
+                    rangeInfo.textContent = 'サーバーへの接続に失敗しました。';
+                } finally {
+                    cutProgress.classList.add('hidden');
+                    cutBtn.disabled = false;
+                }
+            });
+
+            update();
+        })();
+    </script>
+}

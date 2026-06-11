@@ -97,6 +97,13 @@ public class VideoCutterService
         return double.TryParse(output.Trim(), out var d) ? d : 0;
     }
 
+    /// <summary>X共有用などの範囲指定カット（再エンコードなし・無劣化）</summary>
+    public async Task CutClipAsync(string inputPath, string outputPath, double startSec, double endSec)
+    {
+        var args = $"-i \"{inputPath}\" -ss {startSec:F3} -to {endSec:F3} -c copy -avoid_negative_ts make_zero -y \"{outputPath}\"";
+        await RunFFmpegAsync(args);
+    }
+
     private static async Task RunFFmpegCutAsync(string inputPath, TimeSpan start, TimeSpan? end, string outputPath)
     {
         var endArg = end.HasValue ? $"-to {end.Value.TotalSeconds:F3}" : string.Empty;
