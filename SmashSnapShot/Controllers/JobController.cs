@@ -125,6 +125,7 @@ public class JobController : ControllerBase
                 var thumbPath = Path.Combine(thumbDir, $"{i}.jpg");
                 var duration = await _cutter.GetDurationAsync(outputFiles[i]);
                 await _cutter.CreateThumbnailAsync(outputFiles[i], thumbPath);
+                await _cutter.EmbedThumbnailAsync(outputFiles[i], thumbPath);
                 result.Segments.Add(new SegmentInfo
                 {
                     FilePath = outputFiles[i],

@@ -48,12 +48,16 @@ public class VideoCutterService
         return segments;
     }
 
-    /// <summary>セグメントの30%地点からサムネイルJPEGを生成する</summary>
+    // 試合冒頭で対戦キャラが大きく映るのは各シーン開始から3秒後で固定
+    private const double ThumbnailAtSeconds = 3.0;
+
+    /// <summary>シーン開始3秒後（対戦キャラが大きく映る位置）からサムネイルJPEGを生成する</summary>
     public async Task CreateThumbnailAsync(string videoPath, string outputJpg)
     {
         var duration = await GetDurationAsync(videoPath);
-        var at = TimeSpan.FromSeconds(duration * 0.3);
-        var args = $"-ss {at.TotalSeconds:F1} -i \"{videoPath}\" -frames:v 1 -vf scale=320:-1 -y \"{outputJpg}\"";
+        // シーンが3秒未満の場合は中間地点にフォールバック
+        var at = duration > ThumbnailAtSeconds ? ThumbnailAtSeconds : duration / 2;
+        var args = $"-ss {at:F1} -i \"{videoPath}\" -frames:v 1 -vf scale=640:-1 -y \"{outputJpg}\"";
 
         var psi = new ProcessStartInfo("ffmpeg", args)
         {
@@ -63,6 +67,33 @@ public class VideoCutterService
         };
         using var process = Process.Start(psi) ?? throw new InvalidOperationException("FFmpegの起動に失敗しました。");
         await process.WaitForExitAsync();
+    }
+
+    /// <summary>サムネイルをmp4にカバー画像として埋め込む（エクスプローラー等のプレビュー用）</summary>
+    public async Task EmbedThumbnailAsync(string videoPath, string thumbJpg)
+    {
+        var tempOut = videoPath + ".tmp.mp4";
+        var args = $"-i \"{videoPath}\" -i \"{thumbJpg}\" -map 0 -map 1:v -c copy -disposition:v:1 attached_pic -y \"{tempOut}\"";
+
+        var psi = new ProcessStartInfo("ffmpeg", args)
+        {
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true
+        };
+        using var process = Process.Start(psi) ?? throw new InvalidOperationException("FFmpegの起動に失敗しました。");
+        await process.WaitForExitAsync();
+
+        if (process.ExitCode == 0 && File.Exists(tempOut))
+        {
+            File.Delete(videoPath);
+            File.Move(tempOut, videoPath);
+        }
+        else
+        {
+            // 埋め込み失敗時は元ファイルをそのまま残す
+            try { File.Delete(tempOut); } catch { }
+        }
     }
 
     public async Task<double> GetDurationAsync(string videoPath)
