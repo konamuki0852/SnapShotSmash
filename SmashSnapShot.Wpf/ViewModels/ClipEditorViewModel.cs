@@ -107,9 +107,18 @@ public partial class ClipEditorViewModel : ObservableObject
             Title = "クリップの保存先",
             Filter = "MP4動画|*.mp4",
             FileName = $"{baseName}_clip.mp4",
-            InitialDirectory = Path.GetDirectoryName(FilePath) ?? ""
+            // クリップ保存先は試合動画の保存先とも別に記憶する
+            InitialDirectory = AppSettings.ExistingOrNull(AppSettings.Instance.LastClipFolder)
+                               ?? Path.GetDirectoryName(FilePath) ?? ""
         };
         if (dialog.ShowDialog() != true) return;
+
+        var clipDir = Path.GetDirectoryName(dialog.FileName);
+        if (!string.IsNullOrEmpty(clipDir))
+        {
+            AppSettings.Instance.LastClipFolder = clipDir;
+            AppSettings.Instance.Save();
+        }
 
         IsCutting = true;
         ResultMessage = "カット処理中...";

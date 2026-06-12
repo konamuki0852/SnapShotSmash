@@ -108,6 +108,14 @@ public partial class MainViewModel : ObservableObject
         SelectedFilePath = path;
         var size = new FileInfo(path).Length;
         SelectedFileInfo = $"{Path.GetFileName(path)} ({FormatSize(size)})";
+
+        // 次回の読み込みダイアログの初期位置として記憶（D&Dでも更新）
+        var dir = Path.GetDirectoryName(path);
+        if (!string.IsNullOrEmpty(dir))
+        {
+            AppSettings.Instance.LastOpenFolder = dir;
+            AppSettings.Instance.Save();
+        }
     }
 
     private static string FormatSize(long bytes) => bytes switch
@@ -123,7 +131,9 @@ public partial class MainViewModel : ObservableObject
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
             Title = "録画ファイルを選択",
-            Filter = "動画ファイル|*.mp4;*.mov;*.mkv;*.ts;*.m2ts;*.avi;*.webm"
+            Filter = "動画ファイル|*.mp4;*.mov;*.mkv;*.ts;*.m2ts;*.avi;*.webm",
+            // 読み込み元フォルダは保存先とは別に記憶する
+            InitialDirectory = AppSettings.ExistingOrNull(AppSettings.Instance.LastOpenFolder) ?? ""
         };
         if (dialog.ShowDialog() == true)
             SetFile(dialog.FileName);
@@ -235,11 +245,15 @@ public partial class MainViewModel : ObservableObject
         var dialog = new Microsoft.Win32.OpenFolderDialog
         {
             Title = "保存先フォルダを選択",
-            InitialDirectory = Path.GetDirectoryName(SelectedFilePath) ?? ""
+            // 保存先フォルダは読み込み元とは別に記憶する
+            InitialDirectory = AppSettings.ExistingOrNull(AppSettings.Instance.LastSaveFolder)
+                               ?? Path.GetDirectoryName(SelectedFilePath) ?? ""
         };
         if (dialog.ShowDialog() != true) return;
 
         var destDir = dialog.FolderName;
+        AppSettings.Instance.LastSaveFolder = destDir;
+        AppSettings.Instance.Save();
         var selected = Scenes.Where(s => s.IsSelected).ToList();
 
         StatusMessage = "保存しています...";

@@ -1,0 +1,53 @@
+using System.IO;
+using System.Text.Json;
+
+namespace SmashSnapShot.Wpf.Services;
+
+/// <summary>
+/// ユーザー設定（%APPDATA%\SmashSnapShot\settings.json）。
+/// 読み込み元・保存先・クリップ保存先のフォルダをそれぞれ独立して記憶する。
+/// </summary>
+public class AppSettings
+{
+    public string? LastOpenFolder { get; set; }
+    public string? LastSaveFolder { get; set; }
+    public string? LastClipFolder { get; set; }
+
+    private static AppSettings? _instance;
+    public static AppSettings Instance => _instance ??= Load();
+
+    private static string SettingsPath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+        "SmashSnapShot", "settings.json");
+
+    private static AppSettings Load()
+    {
+        try
+        {
+            if (File.Exists(SettingsPath))
+                return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(SettingsPath)) ?? new AppSettings();
+        }
+        catch
+        {
+            // 設定が壊れていても既定値で起動する
+        }
+        return new AppSettings();
+    }
+
+    public void Save()
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
+            File.WriteAllText(SettingsPath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+        }
+        catch
+        {
+            // 保存失敗は致命的でないため無視
+        }
+    }
+
+    /// <summary>存在するフォルダのみ返す（削除済みフォルダを初期位置にしない）</summary>
+    public static string? ExistingOrNull(string? folder) =>
+        !string.IsNullOrEmpty(folder) && Directory.Exists(folder) ? folder : null;
+}
