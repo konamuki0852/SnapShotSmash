@@ -13,7 +13,15 @@ public partial class ClipEditorWindow : Window
     public ClipEditorWindow(string filePath)
     {
         InitializeComponent();
-        DataContext = new ClipEditorViewModel(filePath);
+        var vm = new ClipEditorViewModel(filePath);
+        DataContext = vm;
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(ClipEditorViewModel.StartSec)
+                or nameof(ClipEditorViewModel.EndSec)
+                or nameof(ClipEditorViewModel.IsOverLimit))
+                UpdateRangeVisual();
+        };
 
         Player.Source = new Uri(filePath);
         // 先頭フレームを表示するため一瞬再生して止める
@@ -44,6 +52,38 @@ public partial class ClipEditorWindow : Window
     {
         if (Player.NaturalDuration.HasTimeSpan)
             Seek.Maximum = Player.NaturalDuration.TimeSpan.TotalSeconds;
+        UpdateRangeVisual();
+    }
+
+    private void RangeTrack_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateRangeVisual();
+
+    /// <summary>カットして残る範囲をシークバー下のレンジバーに描画する</summary>
+    private void UpdateRangeVisual()
+    {
+        var vm = ViewModel;
+        var duration = Seek.Maximum;
+        var trackWidth = RangeTrack.ActualWidth;
+        if (duration <= 0 || trackWidth <= 0)
+        {
+            RangeFill.Width = 0;
+            return;
+        }
+
+        var left = trackWidth * Math.Min(vm.StartSec, duration) / duration;
+
+        if (vm.EndSec is null || vm.EndSec.Value <= vm.StartSec)
+        {
+            // 開始点のみ指定済み: 位置を細いマーカーで示す
+            RangeFill.Margin = new Thickness(left, 0, 0, 0);
+            RangeFill.Width = 3;
+            RangeFill.Background = (System.Windows.Media.Brush)FindResource("MutedBrush");
+            return;
+        }
+
+        var right = trackWidth * Math.Min(vm.EndSec.Value, duration) / duration;
+        RangeFill.Margin = new Thickness(left, 0, 0, 0);
+        RangeFill.Width = Math.Max(3, right - left);
+        RangeFill.Background = (System.Windows.Media.Brush)FindResource(vm.IsOverLimit ? "WarnBrush" : "AccentBrush");
     }
 
     private void Player_MediaEnded(object sender, RoutedEventArgs e)

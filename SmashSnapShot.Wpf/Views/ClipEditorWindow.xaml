@@ -31,13 +31,26 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <Button x:Name="PlayPauseBtn" Grid.Column="0" Content="▶ 再生" Width="92"
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Button x:Name="PlayPauseBtn" Grid.Column="0" Grid.Row="0" Content="▶ 再生" Width="92"
                         Style="{StaticResource SecondaryButton}" Click="PlayPause_Click" Margin="0,0,12,0"/>
-                <Slider x:Name="Seek" Grid.Column="1" VerticalAlignment="Center"
+                <Slider x:Name="Seek" Grid.Column="1" Grid.Row="0" VerticalAlignment="Center"
                         Thumb.DragStarted="Seek_DragStarted" Thumb.DragCompleted="Seek_DragCompleted"
                         ValueChanged="Seek_ValueChanged"/>
-                <TextBlock x:Name="TimeText" Grid.Column="2" Text="0:00.0" VerticalAlignment="Center"
+                <TextBlock x:Name="TimeText" Grid.Column="2" Grid.Row="0" Text="0:00.0" VerticalAlignment="Center"
                            Foreground="{StaticResource MutedBrush}" Margin="12,0,0,0" MinWidth="56"/>
+
+                <!-- カット範囲（残る範囲）の表示バー -->
+                <Border Grid.Column="1" Grid.Row="1" x:Name="RangeTrack" Height="6" Margin="5,6,5,0"
+                        Background="{StaticResource Surface2Brush}" CornerRadius="3"
+                        SizeChanged="RangeTrack_SizeChanged">
+                    <Border x:Name="RangeFill" Background="{StaticResource AccentBrush}" CornerRadius="3"
+                            HorizontalAlignment="Left" Width="0"
+                            ToolTip="カットして残る範囲"/>
+                </Border>
             </Grid>
 
             <!-- 範囲指定 -->
