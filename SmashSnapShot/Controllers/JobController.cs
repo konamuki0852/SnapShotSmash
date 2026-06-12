@@ -14,6 +14,15 @@ public class JobController : ControllerBase
     // この秒数以上のセグメントを「対戦」として自動選択する
     private const double BattleMinSeconds = 20;
 
+    // アップロード上限 50GB（長時間録画を考慮しつつ無制限は避ける）
+    private const long MaxUploadBytes = 50L * 1024 * 1024 * 1024;
+
+    private static readonly HashSet<string> AllowedExtensions =
+        new(StringComparer.OrdinalIgnoreCase) { ".mp4", ".mov", ".mkv", ".ts", ".m2ts", ".avi", ".webm" };
+
+    // FFmpegはCPU/GPUを使い切るため、変換ジョブは常に1本ずつ実行する（DoS耐性）
+    private static readonly SemaphoreSlim _processGate = new(1, 1);
+
     private readonly VideoDetectorService _detector;
     private readonly VideoCutterService _cutter;
     private readonly IHubContext<ProgressHub> _hub;
@@ -29,25 +38,40 @@ public class JobController : ControllerBase
     }
 
     [HttpPost("upload")]
-    [DisableRequestSizeLimit]
+    [RequestSizeLimit(MaxUploadBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaxUploadBytes)]
     public async Task<IActionResult> Upload(IFormFile file)
     {
         if (file == null || file.Length == 0)
             return BadRequest(new { error = "ファイルが選択されていません。" });
 
+        var ext = Path.GetExtension(file.FileName);
+        if (!AllowedExtensions.Contains(ext))
+            return BadRequest(new { error = $"対応していないファイル形式です（対応: {string.Join(", ", AllowedExtensions)}）。" });
+
         var jobId = Guid.NewGuid().ToString("N");
         var tempDir = Path.Combine(Path.GetTempPath(), "SmashSnapShot", jobId);
         Directory.CreateDirectory(tempDir);
 
-        var ext = Path.GetExtension(file.FileName);
-        var tempInput = Path.Combine(tempDir, $"input{ext}");
+        // 保存名はサーバー生成の固定名。元ファイル名はパスに使わない
+        var tempInput = Path.Combine(tempDir, $"input{ext.ToLowerInvariant()}");
 
         await using (var fs = System.IO.File.Create(tempInput))
             await file.CopyToAsync(fs);
 
-        _ = ProcessJobAsync(jobId, tempInput, Path.GetFileNameWithoutExtension(file.FileName));
+        _ = ProcessJobAsync(jobId, tempInput, SanitizeFileName(Path.GetFileNameWithoutExtension(file.FileName)));
 
         return Ok(new { jobId });
+    }
+
+    /// <summary>出力ファイル名に使う元ファイル名部分を無害化する</summary>
+    private static string SanitizeFileName(string name)
+    {
+        var invalid = Path.GetInvalidFileNameChars();
+        var cleaned = new string(name.Where(c => !invalid.Contains(c)).ToArray())
+            .TrimStart('-', '.', ' ').Trim();
+        if (cleaned.Length > 60) cleaned = cleaned[..60];
+        return string.IsNullOrWhiteSpace(cleaned) ? "video" : cleaned;
     }
 
     /// <summary>レビュー画面で選んだセグメントのみをzip化する</summary>
@@ -86,8 +110,20 @@ public class JobController : ControllerBase
 
     private async Task ProcessJobAsync(string jobId, string inputPath, string baseFileName)
     {
+        // 変換は常に1ジョブずつ（先行ジョブがあれば順番待ち）
+        if (_processGate.CurrentCount == 0)
+            await SendProgress(jobId, new { status = "detecting", message = "先行ジョブの完了を待っています...", percent = 0 });
+        await _processGate.WaitAsync();
         try
         {
+            // ffprobeで動画として読めるか検証（拡張子偽装・破損ファイル対策）
+            var totalDuration = await _cutter.GetDurationAsync(inputPath);
+            if (totalDuration <= 0)
+            {
+                await SendError(jobId, "動画として読み込めないファイルです。");
+                return;
+            }
+
             await SendProgress(jobId, new { status = "detecting", message = "暗転（試合の切れ目）を検出しています...", percent = 0 });
 
             List<TimeSpan> cutPoints;
@@ -160,6 +196,7 @@ public class JobController : ControllerBase
         }
         finally
         {
+            _processGate.Release();
             try { Directory.Delete(Path.GetDirectoryName(inputPath)!, true); } catch { }
         }
     }

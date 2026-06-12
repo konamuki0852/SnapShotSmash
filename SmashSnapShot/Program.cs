@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Http.Features;
 using SmashSnapShot.Hubs;
 using SmashSnapShot.Services;
 
@@ -8,12 +7,10 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<VideoDetectorService>();
 builder.Services.AddSingleton<VideoCutterService>();
+builder.Services.AddHostedService<TempCleanupService>();
 
-// 大容量ファイルのアップロードを許可
-builder.Services.Configure<FormOptions>(options =>
-{
-    options.MultipartBodyLengthLimit = long.MaxValue;
-});
+// リクエストサイズの既定上限は無効化し、アップロードAPI側の
+// [RequestSizeLimit]（50GB）で明示的に制限する
 builder.WebHost.ConfigureKestrel(options =>
 {
     options.Limits.MaxRequestBodySize = null;
@@ -26,6 +23,24 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
 }
+
+// セキュリティヘッダ
+app.Use(async (context, next) =>
+{
+    var headers = context.Response.Headers;
+    headers["X-Content-Type-Options"] = "nosniff";
+    headers["X-Frame-Options"] = "DENY";
+    headers["Referrer-Policy"] = "no-referrer";
+    headers["Content-Security-Policy"] =
+        "default-src 'self'; " +
+        "script-src 'self' https://cdnjs.cloudflare.com 'unsafe-inline'; " +
+        "style-src 'self' 'unsafe-inline'; " +
+        "img-src 'self' data:; " +
+        "media-src 'self'; " +
+        "connect-src 'self' ws: wss:; " +
+        "frame-ancestors 'none'";
+    await next();
+});
 
 app.UseHttpsRedirection();
 app.UseRouting();

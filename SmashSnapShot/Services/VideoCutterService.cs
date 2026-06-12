@@ -4,6 +4,11 @@ namespace SmashSnapShot.Services;
 
 public class VideoCutterService
 {
+    // FFmpegが応答しなくなった場合の保険（プロセスツリーごとKill）
+    private static readonly TimeSpan CutTimeout = TimeSpan.FromMinutes(30);
+    private static readonly TimeSpan ThumbnailTimeout = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(60);
+
     public async Task<List<string>> CutAsync(
         string inputPath,
         List<TimeSpan> cutPoints,
@@ -22,7 +27,21 @@ public class VideoCutterService
             var matchNumber = (i + 1).ToString("D3");
             var outFile = Path.Combine(outputDir, $"{timestamp}_{baseFileName}_match_{matchNumber}.mp4");
 
-            await RunFFmpegCutAsync(inputPath, start, end, outFile);
+            var args = new List<string>
+            {
+                "-hide_banner", "-nostdin",
+                "-protocol_whitelist", "file,pipe",
+                "-i", inputPath,
+                "-ss", start.TotalSeconds.ToString("F3"),
+            };
+            if (end.HasValue)
+            {
+                args.Add("-to");
+                args.Add(end.Value.TotalSeconds.ToString("F3"));
+            }
+            args.AddRange(["-c", "copy", "-avoid_negative_ts", "make_zero", "-y", outFile]);
+
+            await RunFFmpegAsync(args, CutTimeout);
             outputFiles.Add(outFile);
         }
 
@@ -57,18 +76,36 @@ public class VideoCutterService
         var duration = await GetDurationAsync(videoPath);
         // シーンが3秒未満の場合は中間地点にフォールバック
         var at = duration > ThumbnailAtSeconds ? ThumbnailAtSeconds : duration / 2;
-        var args = $"-ss {at:F1} -i \"{videoPath}\" -frames:v 1 -vf scale=640:-1 -y \"{outputJpg}\"";
-
-        await RunFFmpegAsync(args);
+        var args = new List<string>
+        {
+            "-hide_banner", "-nostdin",
+            "-protocol_whitelist", "file,pipe",
+            "-ss", at.ToString("F1"),
+            "-i", videoPath,
+            "-frames:v", "1",
+            "-vf", "scale=640:-1",
+            "-y", outputJpg
+        };
+        await RunFFmpegAsync(args, ThumbnailTimeout);
     }
 
     /// <summary>サムネイルをmp4にカバー画像として埋め込む（エクスプローラー等のプレビュー用）</summary>
     public async Task EmbedThumbnailAsync(string videoPath, string thumbJpg)
     {
         var tempOut = videoPath + ".tmp.mp4";
-        var args = $"-i \"{videoPath}\" -i \"{thumbJpg}\" -map 0 -map 1:v -c copy -disposition:v:1 attached_pic -y \"{tempOut}\"";
+        var args = new List<string>
+        {
+            "-hide_banner", "-nostdin",
+            "-protocol_whitelist", "file,pipe",
+            "-i", videoPath,
+            "-i", thumbJpg,
+            "-map", "0", "-map", "1:v",
+            "-c", "copy",
+            "-disposition:v:1", "attached_pic",
+            "-y", tempOut
+        };
 
-        var (exitCode, _) = await RunFFmpegAsync(args, throwOnError: false);
+        var (exitCode, _) = await RunFFmpegAsync(args, CutTimeout, throwOnError: false);
 
         if (exitCode == 0 && File.Exists(tempOut))
         {
@@ -82,51 +119,90 @@ public class VideoCutterService
         }
     }
 
+    /// <summary>X共有用などの範囲指定カット（再エンコードなし・無劣化）</summary>
+    public async Task CutClipAsync(string inputPath, string outputPath, double startSec, double endSec)
+    {
+        var args = new List<string>
+        {
+            "-hide_banner", "-nostdin",
+            "-protocol_whitelist", "file,pipe",
+            "-i", inputPath,
+            "-ss", startSec.ToString("F3"),
+            "-to", endSec.ToString("F3"),
+            "-c", "copy", "-avoid_negative_ts", "make_zero",
+            "-y", outputPath
+        };
+        await RunFFmpegAsync(args, CutTimeout);
+    }
+
     public async Task<double> GetDurationAsync(string videoPath)
     {
-        var args = $"-v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 \"{videoPath}\"";
-        var psi = new ProcessStartInfo("ffprobe", args)
+        var psi = new ProcessStartInfo("ffprobe")
         {
             RedirectStandardOutput = true,
             UseShellExecute = false,
             CreateNoWindow = true
         };
+        foreach (var a in new[]
+        {
+            "-v", "error",
+            "-protocol_whitelist", "file,pipe",
+            "-show_entries", "format=duration",
+            "-of", "default=noprint_wrappers=1:nokey=1",
+            videoPath
+        })
+            psi.ArgumentList.Add(a);
+
         using var process = Process.Start(psi) ?? throw new InvalidOperationException("ffprobeの起動に失敗しました。");
-        var output = await process.StandardOutput.ReadToEndAsync();
-        await process.WaitForExitAsync();
+        var outputTask = process.StandardOutput.ReadToEndAsync();
+
+        using var cts = new CancellationTokenSource(ProbeTimeout);
+        try
+        {
+            await process.WaitForExitAsync(cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            try { process.Kill(entireProcessTree: true); } catch { }
+            return 0;
+        }
+
+        var output = await outputTask;
         return double.TryParse(output.Trim(), out var d) ? d : 0;
-    }
-
-    /// <summary>X共有用などの範囲指定カット（再エンコードなし・無劣化）</summary>
-    public async Task CutClipAsync(string inputPath, string outputPath, double startSec, double endSec)
-    {
-        var args = $"-i \"{inputPath}\" -ss {startSec:F3} -to {endSec:F3} -c copy -avoid_negative_ts make_zero -y \"{outputPath}\"";
-        await RunFFmpegAsync(args);
-    }
-
-    private static async Task RunFFmpegCutAsync(string inputPath, TimeSpan start, TimeSpan? end, string outputPath)
-    {
-        var endArg = end.HasValue ? $"-to {end.Value.TotalSeconds:F3}" : string.Empty;
-        var args = $"-i \"{inputPath}\" -ss {start.TotalSeconds:F3} {endArg} -c copy -avoid_negative_ts make_zero \"{outputPath}\"";
-        await RunFFmpegAsync(args);
     }
 
     /// <summary>
     /// FFmpegを実行する。stderrは並行して読み続ける
     /// （読み取らないとパイプバッファが詰まりFFmpegがデッドロックする）。
+    /// 引数はArgumentListで渡し、シェル解釈やオプション誤認を防ぐ。
+    /// タイムアウト時はプロセスツリーごとKillする。
     /// </summary>
-    private static async Task<(int ExitCode, string Stderr)> RunFFmpegAsync(string args, bool throwOnError = true)
+    private static async Task<(int ExitCode, string Stderr)> RunFFmpegAsync(
+        IReadOnlyList<string> args, TimeSpan timeout, bool throwOnError = true)
     {
-        var psi = new ProcessStartInfo("ffmpeg", args)
+        var psi = new ProcessStartInfo("ffmpeg")
         {
             RedirectStandardError = true,
             UseShellExecute = false,
             CreateNoWindow = true
         };
+        foreach (var a in args)
+            psi.ArgumentList.Add(a);
 
         using var process = Process.Start(psi) ?? throw new InvalidOperationException("FFmpegの起動に失敗しました。");
         var stderrTask = process.StandardError.ReadToEndAsync();
-        await process.WaitForExitAsync();
+
+        using var cts = new CancellationTokenSource(timeout);
+        try
+        {
+            await process.WaitForExitAsync(cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            try { process.Kill(entireProcessTree: true); } catch { }
+            throw new InvalidOperationException($"FFmpegが{timeout.TotalMinutes:F0}分以内に完了しなかったため中断しました。");
+        }
+
         var stderr = await stderrTask;
 
         if (throwOnError && process.ExitCode != 0)

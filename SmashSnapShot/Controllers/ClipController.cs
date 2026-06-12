@@ -26,12 +26,17 @@ public class ClipController : Controller
     private static string OutputsDir => Path.Combine(Directory.GetCurrentDirectory(), "outputs");
     private static string ClipsDir => Path.Combine(OutputsDir, "clips");
 
-    /// <summary>パストラバーサル対策: ファイル名のみ受け付け、指定ディレクトリ配下に解決する</summary>
+    /// <summary>パストラバーサル対策: ファイル名のみ受け付け、最終パスが指定ディレクトリ配下かも確認する</summary>
     private static string? Resolve(string dir, string file)
     {
         if (string.IsNullOrEmpty(file)) return null;
         var name = Path.GetFileName(file);
-        var path = Path.Combine(dir, name);
+        if (!name.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase)) return null;
+
+        var path = Path.GetFullPath(Path.Combine(dir, name));
+        var root = Path.GetFullPath(dir) + Path.DirectorySeparatorChar;
+        if (!path.StartsWith(root, StringComparison.OrdinalIgnoreCase)) return null;
+
         return System.IO.File.Exists(path) ? path : null;
     }
 
@@ -74,6 +79,8 @@ public class ClipController : Controller
     {
         var inputPath = Resolve(OutputsDir, req.File);
         if (inputPath is null) return NotFound(new { error = "動画が見つかりません。" });
+        if (!double.IsFinite(req.Start) || !double.IsFinite(req.End) || req.Start < 0 || req.End > 86400)
+            return BadRequest(new { error = "開始・終了位置が不正です。" });
         if (req.End <= req.Start) return BadRequest(new { error = "終了位置は開始位置より後にしてください。" });
 
         Directory.CreateDirectory(ClipsDir);
