@@ -1,0 +1,217 @@
+using System.Diagnostics;
+using System.IO;
+
+namespace SmashSnapShot.Wpf.Services;
+
+public class VideoCutterService
+{
+    // FFmpegが応答しなくなった場合の保険（プロセスツリーごとKill）
+    private static readonly TimeSpan CutTimeout = TimeSpan.FromMinutes(30);
+    private static readonly TimeSpan ThumbnailTimeout = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(60);
+
+    public async Task<List<string>> CutAsync(
+        string inputPath,
+        List<TimeSpan> cutPoints,
+        string outputDir,
+        string baseFileName,
+        IProgress<(int current, int total)>? progress = null)
+    {
+        var segments = BuildSegments(cutPoints);
+        var timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+        var outputFiles = new List<string>();
+
+        for (int i = 0; i < segments.Count; i++)
+        {
+            progress?.Report((i + 1, segments.Count));
+            var (start, end) = segments[i];
+            var matchNumber = (i + 1).ToString("D3");
+            var outFile = Path.Combine(outputDir, $"{timestamp}_{baseFileName}_match_{matchNumber}.mp4");
+
+            var args = new List<string>
+            {
+                "-hide_banner", "-nostdin",
+                "-protocol_whitelist", "file,pipe",
+                "-i", inputPath,
+                "-ss", start.TotalSeconds.ToString("F3"),
+            };
+            if (end.HasValue)
+            {
+                args.Add("-to");
+                args.Add(end.Value.TotalSeconds.ToString("F3"));
+            }
+            args.AddRange(["-c", "copy", "-avoid_negative_ts", "make_zero", "-y", outFile]);
+
+            await RunFFmpegAsync(args, CutTimeout);
+            outputFiles.Add(outFile);
+        }
+
+        return outputFiles;
+    }
+
+    private static List<(TimeSpan Start, TimeSpan? End)> BuildSegments(List<TimeSpan> cutPoints)
+    {
+        var segments = new List<(TimeSpan, TimeSpan?)>();
+        var sorted = cutPoints.OrderBy(t => t).ToList();
+
+        if (sorted.Count == 0)
+        {
+            segments.Add((TimeSpan.Zero, null));
+            return segments;
+        }
+
+        segments.Add((TimeSpan.Zero, sorted[0]));
+        for (int i = 0; i < sorted.Count - 1; i++)
+            segments.Add((sorted[i], sorted[i + 1]));
+        segments.Add((sorted[^1], null));
+
+        return segments;
+    }
+
+    // 試合冒頭で対戦キャラが大きく映るのは各シーン開始から3秒後で固定
+    private const double ThumbnailAtSeconds = 3.0;
+
+    /// <summary>シーン開始3秒後（対戦キャラが大きく映る位置）からサムネイルJPEGを生成する</summary>
+    public async Task CreateThumbnailAsync(string videoPath, string outputJpg)
+    {
+        var duration = await GetDurationAsync(videoPath);
+        // シーンが3秒未満の場合は中間地点にフォールバック
+        var at = duration > ThumbnailAtSeconds ? ThumbnailAtSeconds : duration / 2;
+        var args = new List<string>
+        {
+            "-hide_banner", "-nostdin",
+            "-protocol_whitelist", "file,pipe",
+            "-ss", at.ToString("F1"),
+            "-i", videoPath,
+            "-frames:v", "1",
+            "-vf", "scale=640:-1",
+            "-y", outputJpg
+        };
+        await RunFFmpegAsync(args, ThumbnailTimeout);
+    }
+
+    /// <summary>サムネイルをmp4にカバー画像として埋め込む（エクスプローラー等のプレビュー用）</summary>
+    public async Task EmbedThumbnailAsync(string videoPath, string thumbJpg)
+    {
+        var tempOut = videoPath + ".tmp.mp4";
+        var args = new List<string>
+        {
+            "-hide_banner", "-nostdin",
+            "-protocol_whitelist", "file,pipe",
+            "-i", videoPath,
+            "-i", thumbJpg,
+            "-map", "0", "-map", "1:v",
+            "-c", "copy",
+            "-disposition:v:1", "attached_pic",
+            "-y", tempOut
+        };
+
+        var (exitCode, _) = await RunFFmpegAsync(args, CutTimeout, throwOnError: false);
+
+        if (exitCode == 0 && File.Exists(tempOut))
+        {
+            File.Delete(videoPath);
+            File.Move(tempOut, videoPath);
+        }
+        else
+        {
+            // 埋め込み失敗時は元ファイルをそのまま残す
+            try { File.Delete(tempOut); } catch { }
+        }
+    }
+
+    /// <summary>X共有用などの範囲指定カット（再エンコードなし・無劣化）</summary>
+    public async Task CutClipAsync(string inputPath, string outputPath, double startSec, double endSec)
+    {
+        var args = new List<string>
+        {
+            "-hide_banner", "-nostdin",
+            "-protocol_whitelist", "file,pipe",
+            "-i", inputPath,
+            "-ss", startSec.ToString("F3"),
+            "-to", endSec.ToString("F3"),
+            "-c", "copy", "-avoid_negative_ts", "make_zero",
+            "-y", outputPath
+        };
+        await RunFFmpegAsync(args, CutTimeout);
+    }
+
+    public async Task<double> GetDurationAsync(string videoPath)
+    {
+        var psi = new ProcessStartInfo(FFmpegLocator.FFprobePath)
+        {
+            RedirectStandardOutput = true,
+            UseShellExecute = false,
+            CreateNoWindow = true
+        };
+        foreach (var a in new[]
+        {
+            "-v", "error",
+            "-protocol_whitelist", "file,pipe",
+            "-show_entries", "format=duration",
+            "-of", "default=noprint_wrappers=1:nokey=1",
+            videoPath
+        })
+            psi.ArgumentList.Add(a);
+
+        using var process = Process.Start(psi) ?? throw new InvalidOperationException("ffprobeの起動に失敗しました。");
+        var outputTask = process.StandardOutput.ReadToEndAsync();
+
+        using var cts = new CancellationTokenSource(ProbeTimeout);
+        try
+        {
+            await process.WaitForExitAsync(cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            try { process.Kill(entireProcessTree: true); } catch { }
+            return 0;
+        }
+
+        var output = await outputTask;
+        return double.TryParse(output.Trim(), out var d) ? d : 0;
+    }
+
+    /// <summary>
+    /// FFmpegを実行する。stderrは並行して読み続ける
+    /// （読み取らないとパイプバッファが詰まりFFmpegがデッドロックする）。
+    /// 引数はArgumentListで渡し、シェル解釈やオプション誤認を防ぐ。
+    /// タイムアウト時はプロセスツリーごとKillする。
+    /// </summary>
+    private static async Task<(int ExitCode, string Stderr)> RunFFmpegAsync(
+        IReadOnlyList<string> args, TimeSpan timeout, bool throwOnError = true)
+    {
+        var psi = new ProcessStartInfo(FFmpegLocator.FFmpegPath)
+        {
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true
+        };
+        foreach (var a in args)
+            psi.ArgumentList.Add(a);
+
+        using var process = Process.Start(psi) ?? throw new InvalidOperationException("FFmpegの起動に失敗しました。");
+        var stderrTask = process.StandardError.ReadToEndAsync();
+
+        using var cts = new CancellationTokenSource(timeout);
+        try
+        {
+            await process.WaitForExitAsync(cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            try { process.Kill(entireProcessTree: true); } catch { }
+            throw new InvalidOperationException($"FFmpegが{timeout.TotalMinutes:F0}分以内に完了しなかったため中断しました。");
+        }
+
+        var stderr = await stderrTask;
+
+        if (throwOnError && process.ExitCode != 0)
+        {
+            var tail = stderr.Length > 500 ? stderr[^500..] : stderr;
+            throw new InvalidOperationException($"FFmpegエラー: {tail}");
+        }
+
+        return (process.ExitCode, stderr);
+    }
+}
