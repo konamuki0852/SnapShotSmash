@@ -80,7 +80,7 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private string? outputFolder;
 
-    public ObservableCollection<string> SavedFiles { get; } = new();
+    public ObservableCollection<SavedFileViewModel> SavedFiles { get; } = new();
 
     // --- エラー ---
 
@@ -252,14 +252,16 @@ public partial class MainViewModel : ObservableObject
                 {
                     var dest = Path.Combine(destDir, Path.GetFileName(scene.Info.FilePath));
                     File.Copy(scene.Info.FilePath, dest, overwrite: true);
-                    App.Current.Dispatcher.Invoke(() => SavedFiles.Add(dest));
+                    App.Current.Dispatcher.Invoke(() =>
+                        SavedFiles.Add(new SavedFileViewModel(dest, scene.Info.ThumbPath)));
                 }
             });
 
             OutputFolder = destDir;
             DoneMessage = $"選んだ {selected.Count} 試合を保存しました！";
             Phase = AppPhase.Done;
-            _processing.CleanupWorkDir();
+            // 一時フォルダは完了画面のサムネイル表示に使うため、ここでは削除しない
+            // （リセット時のCleanupWorkDir、または起動時のTempCleanupで回収される）
         }
         catch (Exception ex)
         {

@@ -122,18 +122,25 @@
                     <ItemsControl ItemsSource="{Binding SavedFiles}" HorizontalAlignment="Center">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Background="{StaticResource Surface2Brush}" CornerRadius="8" Padding="12,8" Margin="0,3" MinWidth="560">
+                                <Border Background="{StaticResource Surface2Brush}" CornerRadius="8" Padding="10,8" Margin="0,3" MinWidth="620">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Grid.Column="0" Text="{Binding}" VerticalAlignment="Center"
+                                        <Border Grid.Column="0" Width="96" Height="54" CornerRadius="6"
+                                                Background="Black" ClipToBounds="True" Margin="0,0,12,0">
+                                            <Image Source="{Binding ThumbPath, Converter={StaticResource PathToImage}}"
+                                                   Stretch="UniformToFill"/>
+                                        </Border>
+                                        <TextBlock Grid.Column="1" Text="{Binding FileName}" VerticalAlignment="Center"
+                                                   ToolTip="{Binding FilePath}"
                                                    TextTrimming="CharacterEllipsis" Foreground="{StaticResource TextBrush}" Margin="0,0,12,0"/>
-                                        <Button Grid.Column="1" Content="X用にカット編集" Style="{StaticResource SecondaryButton}"
-                                                Padding="10,5"
+                                        <Button Grid.Column="2" Content="X用にカット編集" Style="{StaticResource SecondaryButton}"
+                                                Padding="10,5" VerticalAlignment="Center"
                                                 Command="{Binding DataContext.OpenClipEditorCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                CommandParameter="{Binding}"/>
+                                                CommandParameter="{Binding FilePath}"/>
                                     </Grid>
                                 </Border>
                             </DataTemplate>
