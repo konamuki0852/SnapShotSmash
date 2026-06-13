@@ -38,6 +38,7 @@
                 <Button x:Name="PlayPauseBtn" Grid.Column="0" Grid.Row="0" Content="▶ 再生" Width="92"
                         Style="{StaticResource SecondaryButton}" Click="PlayPause_Click" Margin="0,0,12,0"/>
                 <Slider x:Name="Seek" Grid.Column="1" Grid.Row="0" VerticalAlignment="Center"
+                        IsMoveToPointEnabled="True"
                         Thumb.DragStarted="Seek_DragStarted" Thumb.DragCompleted="Seek_DragCompleted"
                         ValueChanged="Seek_ValueChanged"/>
                 <TextBlock x:Name="TimeText" Grid.Column="2" Grid.Row="0" Text="0:00.0" VerticalAlignment="Center"

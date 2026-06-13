@@ -19,15 +19,34 @@ function Draw-Icon([System.Drawing.Graphics]$g, [float]$s) {
     $path.AddArc($x, $y + $h - $r, $r, $r, 90, 90)
     $path.CloseFigure()
 
-    $bgBrush = New-Object System.Drawing.Drawing2D.LinearGradientBrush(
+    # left = red player side, right = blue player side (VS screen colors)
+    $redBrush = New-Object System.Drawing.Drawing2D.LinearGradientBrush(
         (New-Object System.Drawing.Point(0, 0)),
-        (New-Object System.Drawing.Point(256, 256)),
-        [System.Drawing.Color]::FromArgb(255, 45, 51, 64),
-        [System.Drawing.Color]::FromArgb(255, 14, 16, 20))
-    $g.FillPath($bgBrush, $path)
+        (New-Object System.Drawing.Point(80, 256)),
+        [System.Drawing.Color]::FromArgb(255, 214, 64, 70),
+        [System.Drawing.Color]::FromArgb(255, 122, 26, 34))
+    $g.FillPath($redBrush, $path)
 
     # clip everything else inside the rounded square
     $g.SetClip($path)
+
+    # blue region: everything to the right of the slash line (187,26)-(69,230)
+    $bluePoly = @(
+        (New-Object System.Drawing.PointF(187, 26)),
+        (New-Object System.Drawing.PointF(69, 230)),
+        (New-Object System.Drawing.PointF(40, 300)),
+        (New-Object System.Drawing.PointF(300, 300)),
+        (New-Object System.Drawing.PointF(300, -40)),
+        (New-Object System.Drawing.PointF(210, -40))
+    )
+    $blueBrush = New-Object System.Drawing.Drawing2D.LinearGradientBrush(
+        (New-Object System.Drawing.Point(176, 0)),
+        (New-Object System.Drawing.Point(256, 256)),
+        [System.Drawing.Color]::FromArgb(255, 58, 104, 222),
+        [System.Drawing.Color]::FromArgb(255, 26, 46, 122))
+    $g.FillPolygon($blueBrush, $bluePoly)
+    $blueBrush.Dispose()
+    $redBrush.Dispose()
 
     # --- film strip (rotated -14 deg), split into two offset pieces ---
     $g.TranslateTransform(128, 128)
@@ -62,10 +81,11 @@ function Draw-Icon([System.Drawing.Graphics]$g, [float]$s) {
     $g.ResetTransform()
     $g.ScaleTransform($s, $s)
 
-    $slashOuter = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(255, 229, 72, 77), 20)
+    # white flash slash (VS screen divider)
+    $slashOuter = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(200, 236, 239, 244), 22)
     $slashOuter.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
     $slashOuter.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
-    $slashInner = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(255, 255, 122, 126), 8)
+    $slashInner = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(255, 255, 255, 255), 10)
     $slashInner.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
     $slashInner.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
 
@@ -73,7 +93,7 @@ function Draw-Icon([System.Drawing.Graphics]$g, [float]$s) {
     $g.DrawLine($slashInner, 187, 26, 69, 230)
 
     $g.ResetClip()
-    $bgBrush.Dispose(); $stripBrush.Dispose(); $holeBrush.Dispose()
+    $stripBrush.Dispose(); $holeBrush.Dispose()
     $frameBrush.Dispose(); $slashOuter.Dispose(); $slashInner.Dispose(); $path.Dispose()
 }
 
