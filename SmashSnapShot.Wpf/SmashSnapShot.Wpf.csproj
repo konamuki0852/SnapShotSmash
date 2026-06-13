@@ -8,7 +8,7 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>SmashSnapShot</AssemblyName>
     <RootNamespace>SmashSnapShot.Wpf</RootNamespace>
-    <ApplicationIcon />
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
