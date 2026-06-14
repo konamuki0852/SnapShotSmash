@@ -39,6 +39,8 @@
                         </Grid>
                         <views:ShortFormOverlay/>
                         <Grid x:Name="SafeAreaLayer" Visibility="Collapsed">
+                            <Rectangle VerticalAlignment="Top" Height="{Binding SafeTop}"
+                                       Stroke="#80FF4444" StrokeThickness="3" StrokeDashArray="6 4"/>
                             <Rectangle HorizontalAlignment="Right" Width="{Binding SafeRight}"
                                        Stroke="#80FF4444" StrokeThickness="3" StrokeDashArray="6 4"/>
                             <Rectangle VerticalAlignment="Bottom" Height="{Binding SafeBottom}"
@@ -88,7 +90,7 @@
                         <DockPanel Margin="0,2">
                             <TextBlock DockPanel.Dock="Left" Text="上帯の高さ" Width="100" Foreground="{StaticResource MutedBrush}"/>
                             <TextBlock DockPanel.Dock="Right" Text="{Binding TopBand, StringFormat={}{0:F0}px}" Width="56" TextAlignment="Right"/>
-                            <Slider Minimum="120" Maximum="760" Value="{Binding TopBand}" VerticalAlignment="Center"/>
+                            <Slider Minimum="120" Maximum="1200" Value="{Binding TopBand}" VerticalAlignment="Center"/>
                         </DockPanel>
                         <TextBlock Text="{Binding BottomBandHeight, StringFormat=下帯（自動）: {0:F0}px}"
                                    Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0"/>

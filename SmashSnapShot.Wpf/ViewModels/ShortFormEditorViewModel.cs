@@ -62,11 +62,13 @@ public partial class ShortFormEditorViewModel : ObservableObject
         MaxDurationSec = def.MaxDurationSec;
         OnPropertyChanged(nameof(SafeRight));
         OnPropertyChanged(nameof(SafeBottom));
+        OnPropertyChanged(nameof(SafeTop));
         RecomputeDuration();
     }
 
     public double SafeRight => SelectedPreset.SafeRight;
     public double SafeBottom => SelectedPreset.SafeBottom;
+    public double SafeTop => SelectedPreset.SafeTop;
 
     [ObservableProperty] private double maxDurationSec = 180;
 
