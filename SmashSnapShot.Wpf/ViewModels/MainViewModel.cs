@@ -307,6 +307,37 @@ public partial class MainViewModel : ObservableObject
         window.Show();
     }
 
+    /// <summary>保存済み動画を選んだ初期フォルダ（試合の保存先→読み込み元の順で優先）</summary>
+    private static string PickInitialDir() =>
+        AppSettings.ExistingOrNull(AppSettings.Instance.LastSaveFolder)
+        ?? AppSettings.ExistingOrNull(AppSettings.Instance.LastOpenFolder) ?? "";
+
+    private static string? PickSavedVideo(string title)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = title,
+            Filter = "動画ファイル|*.mp4;*.mov;*.mkv;*.ts;*.m2ts;*.avi;*.webm",
+            InitialDirectory = PickInitialDir()
+        };
+        return dialog.ShowDialog() == true ? dialog.FileName : null;
+    }
+
+    // Home画面から: 再起動後でも保存済み動画を直接ショート化/クリップ編集できる
+    [RelayCommand]
+    private void OpenShortFormFromFile()
+    {
+        if (PickSavedVideo("ショート動画化する動画を選択") is { } path)
+            new ShortFormEditorWindow(path).Show();
+    }
+
+    [RelayCommand]
+    private void OpenClipFromFile()
+    {
+        if (PickSavedVideo("X用にカット編集する動画を選択") is { } path)
+            new ClipEditorWindow(path).Show();
+    }
+
     [RelayCommand]
     private void Reset()
     {

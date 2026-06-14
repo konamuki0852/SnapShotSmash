@@ -49,6 +49,16 @@
                                Visibility="{Binding SelectedFileInfo, Converter={StaticResource NotNullVis}}"/>
                     <Button Content="カット処理を開始" Style="{StaticResource PrimaryButton}"
                             HorizontalAlignment="Center" Command="{Binding StartCommand}"/>
+
+                    <Border Height="1" Background="{StaticResource LineBrush}" Margin="0,20,0,14"/>
+                    <TextBlock Text="すでに分割済みの動画から作る" HorizontalAlignment="Center"
+                               Foreground="{StaticResource MutedBrush}" Margin="0,0,0,10"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <Button Content="保存済み動画をショート動画化" Style="{StaticResource SecondaryButton}"
+                                Command="{Binding OpenShortFormFromFileCommand}" Margin="0,0,8,0"/>
+                        <Button Content="X用にカット編集" Style="{StaticResource SecondaryButton}"
+                                Command="{Binding OpenClipFromFileCommand}"/>
+                    </StackPanel>
                 </StackPanel>
             </Border>
 
