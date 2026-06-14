@@ -20,19 +20,25 @@
             <RowDefinition Height="{Binding BottomControlsH, Converter={StaticResource GL}}"/>
         </Grid.RowDefinitions>
 
-        <!-- Row2: タイトル -->
+        <!-- Row2: タイトル（複数行を縦積み。行ごとに色/フォント/縁取り） -->
         <Border Grid.Row="2" Background="{Binding TitleBandColor, Converter={StaticResource Hex}}">
-            <ctl:OutlinedTextBlock Text="{Binding TitleText}"
-                                   FontFamily="{Binding TitleFontFamily}"
-                                   FontSize="{Binding TitleFontSize}"
-                                   Fill="{Binding TitleColor, Converter={StaticResource Hex}}"
-                                   Stroke="{Binding TitleStrokeColor, Converter={StaticResource Hex}}"
-                                   StrokeThickness="{Binding TitleStrokeThickness}"
-                                   Stroke2="{Binding TitleStroke2Color, Converter={StaticResource Hex}}"
-                                   Stroke2Thickness="{Binding TitleStroke2Thickness}"
-                                   TextAlignment="Center"
-                                   HorizontalAlignment="Stretch" VerticalAlignment="Center"
-                                   Margin="48,0"/>
+            <ItemsControl ItemsSource="{Binding TitleLines}" VerticalAlignment="Center">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <ctl:OutlinedTextBlock Text="{Binding Text}"
+                                               FontFamily="{Binding FontFamily}"
+                                               FontSize="{Binding FontSize}"
+                                               Fill="{Binding Color, Converter={StaticResource Hex}}"
+                                               Stroke="{Binding StrokeColor, Converter={StaticResource Hex}}"
+                                               StrokeThickness="{Binding StrokeThickness}"
+                                               Stroke2="{Binding Stroke2Color, Converter={StaticResource Hex}}"
+                                               Stroke2Thickness="{Binding Stroke2Thickness}"
+                                               TextAlignment="Center"
+                                               HorizontalAlignment="Stretch"
+                                               Margin="48,2"/>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
         </Border>
 
         <!-- Row4: コメント -->

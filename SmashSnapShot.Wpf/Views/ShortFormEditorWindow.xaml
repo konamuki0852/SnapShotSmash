@@ -65,13 +65,23 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <Button x:Name="PlayBtn" Grid.Column="0" Content="▶" Width="44"
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Button x:Name="PlayBtn" Grid.Column="0" Grid.Row="0" Content="▶" Width="44"
                         Style="{StaticResource SecondaryButton}" Click="PlayPause_Click" Margin="0,0,8,0"/>
-                <Slider x:Name="Seek" Grid.Column="1" VerticalAlignment="Center" IsMoveToPointEnabled="True"
+                <Slider x:Name="Seek" Grid.Column="1" Grid.Row="0" VerticalAlignment="Center" IsMoveToPointEnabled="True"
                         Thumb.DragStarted="Seek_DragStarted" Thumb.DragCompleted="Seek_DragCompleted"
                         ValueChanged="Seek_ValueChanged"/>
-                <TextBlock x:Name="TimeText" Grid.Column="2" Text="0:00.0" VerticalAlignment="Center"
+                <TextBlock x:Name="TimeText" Grid.Column="2" Grid.Row="0" Text="0:00.0" VerticalAlignment="Center"
                            Foreground="{StaticResource MutedBrush}" Margin="8,0,0,0" MinWidth="48"/>
+                <!-- 削除区間をシークバー上に表示（緑=残す / 灰=削除） -->
+                <Border x:Name="TrimTrack" Grid.Column="1" Grid.Row="1" Height="10" Margin="0,6,0,0"
+                        Background="{StaticResource SuccessBrush}" CornerRadius="3" ClipToBounds="True"
+                        SizeChanged="TrimTrack_SizeChanged">
+                    <Canvas x:Name="TrimCanvas"/>
+                </Border>
             </Grid>
 
             <CheckBox Content="セーフエリアを表示（ボタンが被る領域）" Margin="0,10,0,0"
@@ -121,38 +131,58 @@
                     </StackPanel>
                 </Border>
 
-                <!-- タイトル -->
+                <!-- タイトル（複数行。行ごとに色/フォント/サイズ/縁取りを指定） -->
                 <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Text="タイトル（上部）" FontWeight="Bold" Margin="0,0,0,8"/>
-                        <TextBox Text="{Binding TitleText, UpdateSourceTrigger=PropertyChanged}" MinHeight="32"/>
-                        <DockPanel Margin="0,8,0,0">
-                            <TextBlock DockPanel.Dock="Left" Text="フォント" Width="80" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
-                            <ComboBox ItemsSource="{Binding FontFamilies}" SelectedItem="{Binding TitleFontFamily}"/>
-                        </DockPanel>
-                        <DockPanel Margin="0,8,0,0">
-                            <TextBlock DockPanel.Dock="Left" Text="サイズ" Width="80" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding TitleFontSize, StringFormat={}{0:F0}}" Width="40" TextAlignment="Right"/>
-                            <Slider Minimum="24" Maximum="140" Value="{Binding TitleFontSize}" VerticalAlignment="Center"/>
-                        </DockPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                            <TextBlock Text="文字色" VerticalAlignment="Center" Width="80" Foreground="{StaticResource MutedBrush}"/>
-                            <ctl:ColorPicker Hex="{Binding TitleColor, Mode=TwoWay}"/>
-                            <TextBlock Text="帯色" VerticalAlignment="Center" Width="48" Margin="16,0,0,0" Foreground="{StaticResource MutedBrush}"/>
-                            <ctl:ColorPicker Hex="{Binding TitleBandColor, Mode=TwoWay}"/>
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                            <TextBlock Text="縁取り1" VerticalAlignment="Center" Width="80" Foreground="{StaticResource MutedBrush}"/>
-                            <ctl:ColorPicker Hex="{Binding TitleStrokeColor, Mode=TwoWay}"/>
-                            <TextBlock Text="太さ" VerticalAlignment="Center" Width="40" Margin="16,0,8,0" Foreground="{StaticResource MutedBrush}"/>
-                            <Slider Width="120" Minimum="0" Maximum="8" Value="{Binding TitleStrokeThickness}" VerticalAlignment="Center"/>
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                            <TextBlock Text="縁取り2" VerticalAlignment="Center" Width="80" Foreground="{StaticResource MutedBrush}"/>
-                            <ctl:ColorPicker Hex="{Binding TitleStroke2Color, Mode=TwoWay}"/>
-                            <TextBlock Text="太さ" VerticalAlignment="Center" Width="40" Margin="16,0,8,0" Foreground="{StaticResource MutedBrush}"/>
-                            <Slider Width="120" Minimum="0" Maximum="8" Value="{Binding TitleStroke2Thickness}" VerticalAlignment="Center"/>
-                        </StackPanel>
+                        <Grid Margin="0,0,0,8">
+                            <TextBlock Text="タイトル（上部・複数行可）" FontWeight="Bold" VerticalAlignment="Center"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <TextBlock Text="帯色" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="0,0,6,0"/>
+                                <ctl:ColorPicker Hex="{Binding TitleBandColor, Mode=TwoWay}"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <ItemsControl ItemsSource="{Binding TitleLines}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{StaticResource Surface2Brush}" CornerRadius="8" Padding="10" Margin="0,0,0,8">
+                                        <StackPanel>
+                                            <Grid>
+                                                <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" MinHeight="32" Margin="0,0,40,0"/>
+                                                <Button Content="✕" Width="30" Height="28" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                                        Style="{StaticResource SecondaryButton}" Padding="0"
+                                                        ToolTip="この行を削除"
+                                                        Command="{Binding DataContext.RemoveTitleLineCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        CommandParameter="{Binding}"/>
+                                            </Grid>
+                                            <DockPanel Margin="0,8,0,0">
+                                                <TextBlock DockPanel.Dock="Left" Text="フォント" Width="70" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
+                                                <ComboBox SelectedItem="{Binding FontFamily}"
+                                                          ItemsSource="{Binding DataContext.FontFamilies, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                            </DockPanel>
+                                            <DockPanel Margin="0,8,0,0">
+                                                <TextBlock DockPanel.Dock="Left" Text="サイズ" Width="70" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding FontSize, StringFormat={}{0:F0}}" Width="40" TextAlignment="Right"/>
+                                                <Slider Minimum="24" Maximum="140" Value="{Binding FontSize}" VerticalAlignment="Center"/>
+                                            </DockPanel>
+                                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                                <TextBlock Text="文字色" VerticalAlignment="Center" Width="70" Foreground="{StaticResource MutedBrush}"/>
+                                                <ctl:ColorPicker Hex="{Binding Color, Mode=TwoWay}"/>
+                                                <TextBlock Text="縁1" VerticalAlignment="Center" Margin="14,0,4,0" Foreground="{StaticResource MutedBrush}"/>
+                                                <ctl:ColorPicker Hex="{Binding StrokeColor, Mode=TwoWay}"/>
+                                                <Slider Width="60" Minimum="0" Maximum="8" Value="{Binding StrokeThickness}" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                                                <TextBlock Text="縁2" VerticalAlignment="Center" Margin="10,0,4,0" Foreground="{StaticResource MutedBrush}"/>
+                                                <ctl:ColorPicker Hex="{Binding Stroke2Color, Mode=TwoWay}"/>
+                                                <Slider Width="60" Minimum="0" Maximum="8" Value="{Binding Stroke2Thickness}" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <Button Content="＋ タイトル行を追加" Style="{StaticResource SecondaryButton}"
+                                HorizontalAlignment="Left" Command="{Binding AddTitleLineCommand}"/>
                     </StackPanel>
                 </Border>
 
@@ -200,6 +230,10 @@
                         <StackPanel Orientation="Horizontal">
                             <Button Content="削除開始" Style="{StaticResource SecondaryButton}" Padding="12,5" Click="CutStart_Click"/>
                             <Button Content="ここまで削除（即トリミング）" Style="{StaticResource SecondaryButton}" Padding="12,5" Margin="8,0,0,0" Click="CutEnd_Click"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button Content="↶ 戻る" Style="{StaticResource SecondaryButton}" Padding="12,5" Command="{Binding UndoCommand}"/>
+                            <Button Content="↷ やり直し" Style="{StaticResource SecondaryButton}" Padding="12,5" Margin="8,0,0,0" Command="{Binding RedoCommand}"/>
                         </StackPanel>
                         <TextBlock Text="{Binding PendingText}" Foreground="{StaticResource MutedBrush}" Margin="0,6,0,0"/>
                         <ItemsControl ItemsSource="{Binding RemoveRanges}" Margin="0,6,0,0">

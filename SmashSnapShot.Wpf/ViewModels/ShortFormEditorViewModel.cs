@@ -26,6 +26,7 @@ public partial class ShortFormEditorViewModel : ObservableObject
         };
         FontFamilies = System.Windows.Media.Fonts.SystemFontFamilies
             .Select(f => f.Source).OrderBy(s => s).ToList();
+        TitleLines.Add(new TitleLine { Text = "" });
         ApplyPreset(ShortFormPreset.YouTubeShorts);
         _ = InitAsync();
     }
@@ -100,16 +101,18 @@ public partial class ShortFormEditorViewModel : ObservableObject
     /// <summary>本体動画の上端Y（= ステータスバー + 上部コントロール + タイトル）。renderのpadに使う</summary>
     public double VideoY => StatusBarH + TopControlsH + TitleH;
 
-    // ===== タイトル（overlayが参照） =====
-    [ObservableProperty] private string titleText = "";
-    [ObservableProperty] private string titleFontFamily = "Yu Gothic UI";
-    [ObservableProperty] private double titleFontSize = 64;
-    [ObservableProperty] private string titleColor = "FFFFFF";
+    // ===== タイトル（複数行。行ごとに色/フォント/サイズ/縁取りを指定可。帯色は共通） =====
+    public ObservableCollection<TitleLine> TitleLines { get; } = new();
     [ObservableProperty] private string titleBandColor = "000000";
-    [ObservableProperty] private string titleStrokeColor = "000000";
-    [ObservableProperty] private double titleStrokeThickness = 0;
-    [ObservableProperty] private string titleStroke2Color = "FFFFFF";
-    [ObservableProperty] private double titleStroke2Thickness = 0;
+
+    [RelayCommand]
+    private void AddTitleLine() => TitleLines.Add(new TitleLine { Text = "" });
+
+    [RelayCommand]
+    private void RemoveTitleLine(TitleLine line)
+    {
+        if (TitleLines.Count > 1) TitleLines.Remove(line);
+    }
 
     // ===== コメント（overlayが参照） =====
     [ObservableProperty] private bool commentEnabled;
@@ -153,6 +156,26 @@ public partial class ShortFormEditorViewModel : ObservableObject
 
     private void RangeChanged(object? sender, PropertyChangedEventArgs e) => RecomputeDuration();
 
+    // 中間カットのundo/redo（戻る/やり直し）
+    private readonly Stack<List<(double, double)>> _undo = new();
+    private readonly Stack<List<(double, double)>> _redo = new();
+
+    private List<(double, double)> Snapshot() => RemoveRanges.Select(r => (r.Start, r.End)).ToList();
+
+    private void Restore(List<(double, double)> snap)
+    {
+        RemoveRanges.Clear();
+        foreach (var (s, e) in snap) RemoveRanges.Add(new RemoveRange(s, e));
+    }
+
+    private void PushUndo()
+    {
+        _undo.Push(Snapshot());
+        _redo.Clear();
+        UndoCommand.NotifyCanExecuteChanged();
+        RedoCommand.NotifyCanExecuteChanged();
+    }
+
     /// <summary>削除区間の起点を現在位置に設定する</summary>
     public void MarkRemoveStart(double sec) => PendingStart = sec;
 
@@ -167,11 +190,37 @@ public partial class ShortFormEditorViewModel : ObservableObject
         var hi = Math.Max(s, sec);
         PendingStart = null;
         if (hi - lo < 0.1) return;
-        RemoveRanges.Add(new RemoveRange(lo, hi)); // 追加で即 ResultDuration が更新される
+        PushUndo();
+        RemoveRanges.Add(new RemoveRange(lo, hi)); // 追加で即 ResultDuration とシークバー表示が更新される
     }
 
     [RelayCommand]
-    private void DeleteRange(RemoveRange range) => RemoveRanges.Remove(range);
+    private void DeleteRange(RemoveRange range)
+    {
+        PushUndo();
+        RemoveRanges.Remove(range);
+    }
+
+    private bool CanUndo() => _undo.Count > 0;
+    private bool CanRedo() => _redo.Count > 0;
+
+    [RelayCommand(CanExecute = nameof(CanUndo))]
+    private void Undo()
+    {
+        _redo.Push(Snapshot());
+        Restore(_undo.Pop());
+        UndoCommand.NotifyCanExecuteChanged();
+        RedoCommand.NotifyCanExecuteChanged();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanRedo))]
+    private void Redo()
+    {
+        _undo.Push(Snapshot());
+        Restore(_redo.Pop());
+        UndoCommand.NotifyCanExecuteChanged();
+        RedoCommand.NotifyCanExecuteChanged();
+    }
 
     private List<(double Start, double End)> ComputeKeepRanges()
     {
