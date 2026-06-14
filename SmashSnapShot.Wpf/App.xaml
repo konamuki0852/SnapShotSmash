@@ -18,6 +18,10 @@
         <SolidColorBrush x:Key="WarnBrush" Color="#FFB347"/>
         <SolidColorBrush x:Key="WarnBgBrush" Color="#2E2417"/>
 
+        <!-- 入力コントロール: 明るいグレー背景＋黒文字（プルダウン等の視認性確保） -->
+        <SolidColorBrush x:Key="InputBgBrush" Color="#D9DDE3"/>
+        <SolidColorBrush x:Key="InputFgBrush" Color="#15171A"/>
+
         <conv:PhaseToVisibilityConverter x:Key="PhaseVis"/>
         <conv:PathToImageConverter x:Key="PathToImage"/>
         <conv:NotNullToVisibilityConverter x:Key="NotNullVis"/>
@@ -148,11 +152,11 @@
             </Setter>
         </Style>
 
-        <!-- ダークテーマ用の入力コントロール（暗黙スタイル） -->
+        <!-- 入力コントロール: 明るいグレー背景＋黒文字（暗黙スタイル） -->
         <Style TargetType="TextBox">
-            <Setter Property="Background" Value="{StaticResource Surface2Brush}"/>
-            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
-            <Setter Property="CaretBrush" Value="{StaticResource TextBrush}"/>
+            <Setter Property="Background" Value="{StaticResource InputBgBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource InputFgBrush}"/>
+            <Setter Property="CaretBrush" Value="{StaticResource InputFgBrush}"/>
             <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="6,4"/>
@@ -165,9 +169,16 @@
         </Style>
 
         <Style TargetType="ComboBox">
-            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
-            <Setter Property="Background" Value="{StaticResource Surface2Brush}"/>
+            <Setter Property="Foreground" Value="{StaticResource InputFgBrush}"/>
+            <Setter Property="Background" Value="{StaticResource InputBgBrush}"/>
             <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+            <Setter Property="Padding" Value="6,3"/>
+        </Style>
+
+        <!-- ドロップダウンの各項目も黒文字に -->
+        <Style TargetType="ComboBoxItem">
+            <Setter Property="Foreground" Value="{StaticResource InputFgBrush}"/>
+            <Setter Property="Background" Value="{StaticResource InputBgBrush}"/>
             <Setter Property="Padding" Value="6,3"/>
         </Style>
 

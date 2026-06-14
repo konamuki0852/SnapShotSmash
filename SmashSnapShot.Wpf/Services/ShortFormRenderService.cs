@@ -61,7 +61,8 @@ public class ShortFormRenderService
         }
         for (int i = 0; i < k; i++) sb.Append($"[v{i}]");
         sb.Append($"concat=n={k}:v=1:a=0,scale=1080:-2,pad=1080:1920:0:{F(req.TopBand)}:color=black[base];");
-        sb.Append("[base][1:v]overlay=0:0[outv];");
+        // overlay後にfpsでCFR化（VFR録画でも音声とずれないようにする）
+        sb.Append($"[base][1:v]overlay=0:0,fps={req.Fps.ToString(CultureInfo.InvariantCulture)}[outv];");
 
         // 音声: 同区間でtrim→concat→音量
         for (int i = 0; i < k; i++)
@@ -70,7 +71,8 @@ public class ShortFormRenderService
             sb.Append($"[0:a]atrim={F(s)}:{F(e)},asetpts=N/SR/TB[a{i}];");
         }
         for (int i = 0; i < k; i++) sb.Append($"[a{i}]");
-        sb.Append($"concat=n={k}:v=0:a=1,volume={F(req.OrigVolume)}[ga]");
+        // aresampleで音声タイムスタンプを補正し、映像との同期ずれを防ぐ
+        sb.Append($"concat=n={k}:v=0:a=1,volume={F(req.OrigVolume)},aresample=async=1:first_pts=0[ga]");
 
         if (req.Bgm is { } bgm)
         {
@@ -126,7 +128,7 @@ public class ShortFormRenderService
             a.Add("-preset"); a.Add("medium"); a.Add("-crf"); a.Add("20");
         }
         a.Add("-pix_fmt"); a.Add("yuv420p");
-        a.Add("-r"); a.Add(req.Fps.ToString(CultureInfo.InvariantCulture));
+        // 出力fpsはfilter側のfpsフィルタでCFR化済み（-rは付けない）
         a.Add("-c:a"); a.Add("aac"); a.Add("-b:a"); a.Add("192k");
         a.Add("-movflags"); a.Add("+faststart");
         a.Add("-shortest");
