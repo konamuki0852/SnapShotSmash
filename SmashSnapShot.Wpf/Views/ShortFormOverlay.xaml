@@ -1,0 +1,47 @@
+<UserControl x:Class="SmashSnapShot.Wpf.Views.ShortFormOverlay"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="clr-namespace:SmashSnapShot.Wpf.Controls"
+             xmlns:conv="clr-namespace:SmashSnapShot.Wpf.Converters"
+             Width="1080" Height="1920" Background="Transparent">
+    <UserControl.Resources>
+        <conv:HexToBrushConverter x:Key="Hex"/>
+        <conv:DoubleToGridLengthConverter x:Key="GL"/>
+        <conv:BoolToVisibilityConverter x:Key="BoolVis2"/>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="{Binding TopBand, Converter={StaticResource GL}}"/>
+            <RowDefinition Height="{Binding VideoPixelHeight, Converter={StaticResource GL}}"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- 上部: タイトル帯（中央は透過＝映像が見える） -->
+        <Border Grid.Row="0" Background="{Binding TitleBandColor, Converter={StaticResource Hex}}">
+            <ctl:OutlinedTextBlock Text="{Binding TitleText}"
+                                   FontFamily="{Binding TitleFontFamily}"
+                                   FontSize="{Binding TitleFontSize}"
+                                   Fill="{Binding TitleColor, Converter={StaticResource Hex}}"
+                                   Stroke="{Binding TitleStrokeColor, Converter={StaticResource Hex}}"
+                                   StrokeThickness="{Binding TitleStrokeThickness}"
+                                   TextAlignment="Center"
+                                   HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                                   Margin="48,0"/>
+        </Border>
+
+        <!-- 下部: コメント帯 -->
+        <Border Grid.Row="2" Background="{Binding CommentBandColor, Converter={StaticResource Hex}}">
+            <ctl:OutlinedTextBlock Text="{Binding CommentText}"
+                                   Visibility="{Binding CommentEnabled, Converter={StaticResource BoolVis2}}"
+                                   FontFamily="{Binding CommentFontFamily}"
+                                   FontSize="{Binding CommentFontSize}"
+                                   Fill="{Binding CommentColor, Converter={StaticResource Hex}}"
+                                   Stroke="{Binding CommentStrokeColor, Converter={StaticResource Hex}}"
+                                   StrokeThickness="{Binding CommentStrokeThickness}"
+                                   TextAlignment="Center"
+                                   HorizontalAlignment="Stretch" VerticalAlignment="Top"
+                                   Margin="48,40,48,0"/>
+        </Border>
+    </Grid>
+</UserControl>

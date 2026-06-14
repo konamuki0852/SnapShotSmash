@@ -12,6 +12,8 @@ public class AppSettings
     public string? LastOpenFolder { get; set; }
     public string? LastSaveFolder { get; set; }
     public string? LastClipFolder { get; set; }
+    public string? LastBgmFolder { get; set; }
+    public string? LastShortOutputFolder { get; set; }
 
     private static AppSettings? _instance;
     public static AppSettings Instance => _instance ??= Load();

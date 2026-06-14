@@ -1,0 +1,325 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using SmashSnapShot.Wpf.Models.ShortForm;
+using SmashSnapShot.Wpf.Services;
+
+namespace SmashSnapShot.Wpf.ViewModels;
+
+public partial class ShortFormEditorViewModel : ObservableObject
+{
+    private readonly VideoCutterService _cutter = new();
+    private readonly ShortFormRenderService _render = new();
+
+    public ShortFormEditorViewModel(string filePath)
+    {
+        FilePath = filePath;
+        RemoveRanges.CollectionChanged += (_, e) =>
+        {
+            if (e.NewItems is not null)
+                foreach (RemoveRange r in e.NewItems)
+                    r.PropertyChanged += RangeChanged;
+            RecomputeDuration();
+        };
+        FontFamilies = System.Windows.Media.Fonts.SystemFontFamilies
+            .Select(f => f.Source).OrderBy(s => s).ToList();
+        ApplyPreset(ShortFormPreset.YouTubeShorts);
+        _ = InitAsync();
+    }
+
+    public string FilePath { get; }
+    public string FileName => Path.GetFileName(FilePath);
+    public IReadOnlyList<string> FontFamilies { get; }
+
+    private async Task InitAsync()
+    {
+        TotalDuration = await _cutter.GetDurationAsync(FilePath);
+        var (w, h) = await _cutter.GetVideoSizeAsync(FilePath);
+        if (w > 0 && h > 0)
+        {
+            var scaled = (int)Math.Round(PresetCatalog.CanvasWidth * (double)h / w);
+            VideoPixelHeight = scaled - (scaled % 2); // 偶数化（FFmpegの-2に合わせる）
+        }
+        RecomputeDuration();
+    }
+
+    // ===== プリセット =====
+    public IReadOnlyList<PresetDefinition> Presets => PresetCatalog.All;
+
+    [ObservableProperty]
+    private PresetDefinition selectedPreset = PresetCatalog.Get(ShortFormPreset.YouTubeShorts);
+
+    partial void OnSelectedPresetChanged(PresetDefinition value) => ApplyPreset(value.Preset);
+
+    private void ApplyPreset(ShortFormPreset preset)
+    {
+        var def = PresetCatalog.Get(preset);
+        SelectedPreset = def;
+        TopBand = def.TopBand;
+        MaxDurationSec = def.MaxDurationSec;
+        OnPropertyChanged(nameof(SafeRight));
+        OnPropertyChanged(nameof(SafeBottom));
+        RecomputeDuration();
+    }
+
+    public double SafeRight => SelectedPreset.SafeRight;
+    public double SafeBottom => SelectedPreset.SafeBottom;
+
+    [ObservableProperty] private double maxDurationSec = 180;
+
+    // ===== レイアウト（overlayが参照） =====
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(BottomBandHeight))]
+    private double topBand = 360;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(BottomBandHeight))]
+    private double videoPixelHeight = 608;
+
+    public double BottomBandHeight => Math.Max(0, PresetCatalog.CanvasHeight - TopBand - VideoPixelHeight);
+
+    // ===== タイトル（overlayが参照） =====
+    [ObservableProperty] private string titleText = "";
+    [ObservableProperty] private string titleFontFamily = "Yu Gothic UI";
+    [ObservableProperty] private double titleFontSize = 64;
+    [ObservableProperty] private string titleColor = "FFFFFF";
+    [ObservableProperty] private string titleBandColor = "000000";
+    [ObservableProperty] private string titleStrokeColor = "000000";
+    [ObservableProperty] private double titleStrokeThickness = 0;
+
+    // ===== コメント（overlayが参照） =====
+    [ObservableProperty] private bool commentEnabled;
+    [ObservableProperty] private string commentText = "";
+    [ObservableProperty] private string commentFontFamily = "Yu Gothic UI";
+    [ObservableProperty] private double commentFontSize = 44;
+    [ObservableProperty] private string commentColor = "FFFFFF";
+    [ObservableProperty] private string commentBandColor = "000000";
+    [ObservableProperty] private string commentStrokeColor = "000000";
+    [ObservableProperty] private double commentStrokeThickness = 0;
+
+    // ===== 中間カット =====
+    public ObservableCollection<RemoveRange> RemoveRanges { get; } = new();
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResultDurationText))]
+    private double totalDuration;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResultDurationText))]
+    [NotifyPropertyChangedFor(nameof(OverLimit))]
+    [NotifyPropertyChangedFor(nameof(OverLimitText))]
+    private double resultDuration;
+
+    private double? _pendingStart;
+    private double? _pendingEnd;
+
+    public bool OverLimit => ResultDuration > MaxDurationSec;
+    public string OverLimitText =>
+        $"⚠ {SelectedPreset.DisplayName}の上限 {MaxDurationSec:F0}秒 を超えています（現在 {ResultDuration:F0}秒）。中間カットで短くしてください。";
+
+    public string ResultDurationText =>
+        $"書き出し後の長さ: {(int)ResultDuration / 60}分{(int)ResultDuration % 60:00}秒（{ResultDuration:F1}秒）";
+
+    private void RangeChanged(object? sender, PropertyChangedEventArgs e) => RecomputeDuration();
+
+    public void CaptureRangeStart(double sec) => _pendingStart = sec;
+    public void CaptureRangeEnd(double sec) => _pendingEnd = sec;
+
+    [RelayCommand]
+    private void AddRemoveRange()
+    {
+        if (_pendingStart is not double s || _pendingEnd is not double e) return;
+        var lo = Math.Min(s, e);
+        var hi = Math.Max(s, e);
+        if (hi - lo < 0.1) return;
+        RemoveRanges.Add(new RemoveRange(lo, hi));
+        _pendingStart = _pendingEnd = null;
+    }
+
+    [RelayCommand]
+    private void DeleteRange(RemoveRange range) => RemoveRanges.Remove(range);
+
+    private List<(double Start, double End)> ComputeKeepRanges()
+    {
+        var total = TotalDuration;
+        if (total <= 0) return new() { (0, 0) };
+
+        var removes = RemoveRanges
+            .Select(r => (Start: Math.Clamp(Math.Min(r.Start, r.End), 0, total),
+                          End: Math.Clamp(Math.Max(r.Start, r.End), 0, total)))
+            .Where(r => r.End - r.Start > 0.05)
+            .OrderBy(r => r.Start)
+            .ToList();
+
+        // 重なりをマージ
+        var merged = new List<(double Start, double End)>();
+        foreach (var r in removes)
+        {
+            if (merged.Count > 0 && r.Start <= merged[^1].End)
+                merged[^1] = (merged[^1].Start, Math.Max(merged[^1].End, r.End));
+            else
+                merged.Add(r);
+        }
+
+        // 除去区間の補集合 = 残す区間
+        var keep = new List<(double, double)>();
+        double cursor = 0;
+        foreach (var r in merged)
+        {
+            if (r.Start - cursor > 0.05) keep.Add((cursor, r.Start));
+            cursor = r.End;
+        }
+        if (total - cursor > 0.05) keep.Add((cursor, total));
+        if (keep.Count == 0) keep.Add((0, total));
+        return keep;
+    }
+
+    private void RecomputeDuration() =>
+        ResultDuration = ComputeKeepRanges().Sum(r => r.Item2 - r.Item1);
+
+    // ===== BGM =====
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(BgmEnabled))]
+    [NotifyPropertyChangedFor(nameof(BgmFileName))]
+    private string? bgmPath;
+
+    public bool BgmEnabled => !string.IsNullOrEmpty(BgmPath);
+    public string BgmFileName => BgmPath is null ? "（未設定）" : Path.GetFileName(BgmPath);
+
+    [ObservableProperty] private double bgmInSec;
+    [ObservableProperty] private double bgmOutSec = 60;
+    [ObservableProperty] private double bgmDuration;
+    [ObservableProperty] private double bgmVolume = 0.6;
+    [ObservableProperty] private double origVolume = 1.0;
+    [ObservableProperty] private double bgmFadeIn = 0;
+    [ObservableProperty] private double bgmFadeOut = 1.0;
+    [ObservableProperty] private bool bgmLoop;
+
+    [RelayCommand]
+    private async Task SelectBgmAsync()
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "BGMファイルを選択",
+            Filter = "音声ファイル|*.mp3;*.wav;*.m4a;*.aac;*.flac;*.ogg",
+            InitialDirectory = AppSettings.ExistingOrNull(AppSettings.Instance.LastBgmFolder) ?? ""
+        };
+        if (dialog.ShowDialog() != true) return;
+
+        BgmPath = dialog.FileName;
+        var dir = Path.GetDirectoryName(dialog.FileName);
+        if (!string.IsNullOrEmpty(dir))
+        {
+            AppSettings.Instance.LastBgmFolder = dir;
+            AppSettings.Instance.Save();
+        }
+        BgmDuration = await _cutter.GetDurationAsync(dialog.FileName);
+        BgmInSec = 0;
+        BgmOutSec = BgmDuration > 0 ? BgmDuration : 60;
+    }
+
+    [RelayCommand]
+    private void ClearBgm()
+    {
+        BgmPath = null;
+        BgmDuration = 0;
+    }
+
+    // ===== 出力 =====
+    public IReadOnlyList<int> FpsOptions { get; } = new[] { 30, 60 };
+    [ObservableProperty] private int fps = 30;
+    [ObservableProperty] private bool useGpu = true;
+
+    // ===== 書き出し =====
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ExportCommand))]
+    private bool isExporting;
+
+    [ObservableProperty] private int exportProgress;
+    [ObservableProperty] private string statusMessage = "";
+    [ObservableProperty] private string? resultPath;
+
+    private bool CanExport() => !IsExporting;
+
+    [RelayCommand(CanExecute = nameof(CanExport))]
+    private async Task ExportAsync()
+    {
+        var keep = ComputeKeepRanges();
+        if (keep.Sum(r => r.Item2 - r.Item1) <= 0.1)
+        {
+            StatusMessage = "残る区間がありません。中間カットを見直してください。";
+            return;
+        }
+
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "ショート動画の保存先",
+            Filter = "MP4動画|*.mp4",
+            FileName = $"{Path.GetFileNameWithoutExtension(FilePath)}_short.mp4",
+            InitialDirectory = AppSettings.ExistingOrNull(AppSettings.Instance.LastShortOutputFolder)
+                               ?? Path.GetDirectoryName(FilePath) ?? ""
+        };
+        if (dialog.ShowDialog() != true) return;
+
+        var outDir = Path.GetDirectoryName(dialog.FileName);
+        if (!string.IsNullOrEmpty(outDir))
+        {
+            AppSettings.Instance.LastShortOutputFolder = outDir;
+            AppSettings.Instance.Save();
+        }
+
+        IsExporting = true;
+        ExportProgress = 0;
+        ResultPath = null;
+        StatusMessage = "オーバーレイを生成中...";
+
+        // オーバーレイPNGはUIスレッドで生成（このVMをDataContextに）
+        string overlayPng;
+        try
+        {
+            overlayPng = OverlayImageRenderer.RenderToTempPng(this);
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"オーバーレイ生成に失敗しました: {ex.Message}";
+            IsExporting = false;
+            return;
+        }
+
+        BgmOptions? bgm = BgmEnabled
+            ? new BgmOptions(BgmPath!, BgmInSec, BgmOutSec, BgmVolume, BgmFadeIn, BgmFadeOut, BgmLoop)
+            : null;
+
+        var request = new ShortFormRenderRequest(
+            FilePath, overlayPng, keep, TopBand, OrigVolume, bgm, Fps, UseGpu, dialog.FileName);
+
+        StatusMessage = "書き出し中...";
+        var progress = new Progress<int>(p => { ExportProgress = p; });
+        try
+        {
+            await _render.RenderAsync(request, progress);
+            ResultPath = dialog.FileName;
+            StatusMessage = "ショート動画を書き出しました！";
+            ExportProgress = 100;
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = ex.Message;
+        }
+        finally
+        {
+            IsExporting = false;
+            try { File.Delete(overlayPng); } catch { }
+        }
+    }
+
+    [RelayCommand]
+    private void OpenResultFolder()
+    {
+        if (ResultPath is null || !File.Exists(ResultPath)) return;
+        Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{ResultPath}\"") { UseShellExecute = true });
+    }
+}

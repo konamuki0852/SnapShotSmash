@@ -50,6 +50,50 @@ public class PathToImageConverter : IValueConverter
         throw new NotSupportedException();
 }
 
+/// <summary>"RRGGBB" / "#RRGGBB" → SolidColorBrush</summary>
+public class HexToBrushConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (value is string hex && !string.IsNullOrWhiteSpace(hex))
+        {
+            try
+            {
+                var color = (System.Windows.Media.Color)System.Windows.Media.ColorConverter
+                    .ConvertFromString(hex.StartsWith('#') ? hex : "#" + hex)!;
+                var brush = new System.Windows.Media.SolidColorBrush(color);
+                brush.Freeze();
+                return brush;
+            }
+            catch { }
+        }
+        return System.Windows.Media.Brushes.Transparent;
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>double → GridLength(px)。レイアウトの帯高さ用</summary>
+public class DoubleToGridLengthConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+        value is double d ? new GridLength(d) : new GridLength(0);
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        value is GridLength g ? g.Value : 0.0;
+}
+
+/// <summary>bool(true)=Visible</summary>
+public class BoolToVisibilityConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+        value is true ? Visibility.Visible : Visibility.Collapsed;
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
 /// <summary>null/空文字ならCollapsed</summary>
 public class NotNullToVisibilityConverter : IValueConverter
 {

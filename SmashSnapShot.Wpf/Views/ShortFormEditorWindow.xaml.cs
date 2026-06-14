@@ -1,0 +1,90 @@
+using System.Windows;
+using System.Windows.Threading;
+using SmashSnapShot.Wpf.ViewModels;
+
+namespace SmashSnapShot.Wpf.Views;
+
+public partial class ShortFormEditorWindow : Window
+{
+    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(200) };
+    private bool _dragging;
+    private bool _playing;
+
+    public ShortFormEditorWindow(string filePath)
+    {
+        InitializeComponent();
+        DataContext = new ShortFormEditorViewModel(filePath);
+
+        Player.Source = new Uri(filePath);
+        Player.Play();
+        Player.Pause();
+
+        _timer.Tick += Timer_Tick;
+        _timer.Start();
+        Closed += (_, _) => { _timer.Stop(); Player.Close(); };
+    }
+
+    private ShortFormEditorViewModel ViewModel => (ShortFormEditorViewModel)DataContext;
+
+    private void Timer_Tick(object? sender, EventArgs e)
+    {
+        if (!_dragging && Player.NaturalDuration.HasTimeSpan)
+            Seek.Value = Player.Position.TotalSeconds;
+        TimeText.Text = Fmt(Player.Position.TotalSeconds);
+    }
+
+    private static string Fmt(double sec) => $"{(int)(sec / 60)}:{sec % 60:00.0}";
+
+    private void Player_MediaOpened(object sender, RoutedEventArgs e)
+    {
+        if (Player.NaturalDuration.HasTimeSpan)
+            Seek.Maximum = Player.NaturalDuration.TimeSpan.TotalSeconds;
+    }
+
+    private void Player_MediaEnded(object sender, RoutedEventArgs e)
+    {
+        _playing = false;
+        PlayBtn.Content = "▶";
+    }
+
+    private void PlayPause_Click(object sender, RoutedEventArgs e)
+    {
+        if (_playing) { Player.Pause(); PlayBtn.Content = "▶"; }
+        else { Player.Play(); PlayBtn.Content = "⏸"; }
+        _playing = !_playing;
+    }
+
+    private void Seek_DragStarted(object sender, System.Windows.Controls.Primitives.DragStartedEventArgs e)
+        => _dragging = true;
+
+    private void Seek_DragCompleted(object sender, System.Windows.Controls.Primitives.DragCompletedEventArgs e)
+    {
+        _dragging = false;
+        Player.Position = TimeSpan.FromSeconds(Seek.Value);
+    }
+
+    private void Seek_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (Math.Abs(Player.Position.TotalSeconds - e.NewValue) > 0.5)
+            Player.Position = TimeSpan.FromSeconds(e.NewValue);
+    }
+
+    private void SafeArea_Toggle(object sender, RoutedEventArgs e)
+        => SafeAreaLayer.Visibility = ((System.Windows.Controls.CheckBox)sender).IsChecked == true
+            ? Visibility.Visible : Visibility.Collapsed;
+
+    private void CutStart_Click(object sender, RoutedEventArgs e)
+    {
+        ViewModel.CaptureRangeStart(Player.Position.TotalSeconds);
+        UpdatePending();
+    }
+
+    private void CutEnd_Click(object sender, RoutedEventArgs e)
+    {
+        ViewModel.CaptureRangeEnd(Player.Position.TotalSeconds);
+        UpdatePending();
+    }
+
+    private void UpdatePending()
+        => PendingText.Text = $"現在位置: {Fmt(Player.Position.TotalSeconds)} — 開始/終了を指定して「区間を追加」";
+}

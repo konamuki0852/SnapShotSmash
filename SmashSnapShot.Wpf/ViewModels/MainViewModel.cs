@@ -300,6 +300,14 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void OpenShortForm(string filePath)
+    {
+        if (!File.Exists(filePath)) return;
+        var window = new ShortFormEditorWindow(filePath);
+        window.Show();
+    }
+
+    [RelayCommand]
     private void Reset()
     {
         _processing.CleanupWorkDir();

@@ -136,6 +136,38 @@ public class VideoCutterService
         await RunFFmpegAsync(args, CutTimeout);
     }
 
+    /// <summary>映像の幅・高さを取得する（ショート化のレイアウト計算用）</summary>
+    public async Task<(int Width, int Height)> GetVideoSizeAsync(string videoPath)
+    {
+        var psi = new ProcessStartInfo(FFmpegLocator.FFprobePath)
+        {
+            RedirectStandardOutput = true,
+            UseShellExecute = false,
+            CreateNoWindow = true
+        };
+        foreach (var a in new[]
+        {
+            "-v", "error",
+            "-protocol_whitelist", "file,pipe",
+            "-select_streams", "v:0",
+            "-show_entries", "stream=width,height",
+            "-of", "csv=p=0:s=x",
+            videoPath
+        })
+            psi.ArgumentList.Add(a);
+
+        using var process = Process.Start(psi) ?? throw new InvalidOperationException("ffprobeの起動に失敗しました。");
+        var outputTask = process.StandardOutput.ReadToEndAsync();
+        using var cts = new CancellationTokenSource(ProbeTimeout);
+        try { await process.WaitForExitAsync(cts.Token); }
+        catch (OperationCanceledException) { try { process.Kill(entireProcessTree: true); } catch { } return (0, 0); }
+
+        var parts = (await outputTask).Trim().Split('x');
+        if (parts.Length == 2 && int.TryParse(parts[0], out var w) && int.TryParse(parts[1], out var h))
+            return (w, h);
+        return (0, 0);
+    }
+
     public async Task<double> GetDurationAsync(string videoPath)
     {
         var psi = new ProcessStartInfo(FFmpegLocator.FFprobePath)

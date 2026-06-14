@@ -1,0 +1,175 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace SmashSnapShot.Wpf.Services;
+
+public record BgmOptions(
+    string Path, double InSec, double OutSec,
+    double Volume, double FadeIn, double FadeOut, bool Loop);
+
+public record ShortFormRenderRequest(
+    string InputPath,
+    string OverlayPngPath,
+    IReadOnlyList<(double Start, double End)> KeepRanges,
+    double TopBand,
+    double OrigVolume,
+    BgmOptions? Bgm,
+    int Fps,
+    bool UseGpu,
+    string OutputPath)
+{
+    public double ExpectedDuration => KeepRanges.Sum(r => Math.Max(0, r.End - r.Start));
+}
+
+/// <summary>
+/// 9:16ショート動画を1回の再エンコードで生成する。
+/// 中間カット(複数区間)・黒帯合成・テキストPNGオーバーレイ・BGMミックスを
+/// 単一の filter_complex にまとめる。GPU(nvenc)優先、失敗時CPU(x264)へフォールバック。
+/// </summary>
+public class ShortFormRenderService
+{
+    private static readonly TimeSpan Timeout = TimeSpan.FromHours(2);
+
+    public async Task RenderAsync(ShortFormRenderRequest req, IProgress<int>? progress = null)
+    {
+        var (exit, err) = await RunAsync(req, useGpu: req.UseGpu, progress);
+        if (exit != 0 && req.UseGpu)
+            (exit, err) = await RunAsync(req, useGpu: false, progress); // GPU不可ならCPUで再試行
+
+        if (exit != 0)
+        {
+            var tail = err.Length > 600 ? err[^600..] : err;
+            throw new InvalidOperationException($"書き出しに失敗しました: {tail}");
+        }
+        progress?.Report(100);
+    }
+
+    private static string F(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);
+
+    private string BuildFilterComplex(ShortFormRenderRequest req)
+    {
+        var sb = new StringBuilder();
+        int k = req.KeepRanges.Count;
+
+        // 映像: 各区間をtrim→concat→9:16黒キャンバスへpad
+        for (int i = 0; i < k; i++)
+        {
+            var (s, e) = req.KeepRanges[i];
+            sb.Append($"[0:v]trim={F(s)}:{F(e)},setpts=PTS-STARTPTS[v{i}];");
+        }
+        for (int i = 0; i < k; i++) sb.Append($"[v{i}]");
+        sb.Append($"concat=n={k}:v=1:a=0,scale=1080:-2,pad=1080:1920:0:{F(req.TopBand)}:color=black[base];");
+        sb.Append("[base][1:v]overlay=0:0[outv];");
+
+        // 音声: 同区間でtrim→concat→音量
+        for (int i = 0; i < k; i++)
+        {
+            var (s, e) = req.KeepRanges[i];
+            sb.Append($"[0:a]atrim={F(s)}:{F(e)},asetpts=N/SR/TB[a{i}];");
+        }
+        for (int i = 0; i < k; i++) sb.Append($"[a{i}]");
+        sb.Append($"concat=n={k}:v=0:a=1,volume={F(req.OrigVolume)}[ga]");
+
+        if (req.Bgm is { } bgm)
+        {
+            var dur = Math.Max(0, bgm.OutSec - bgm.InSec);
+            sb.Append(';');
+            sb.Append($"[2:a]atrim={F(bgm.InSec)}:{F(bgm.OutSec)},asetpts=N/SR/TB,volume={F(bgm.Volume)}");
+            if (bgm.FadeIn > 0)
+                sb.Append($",afade=t=in:st=0:d={F(bgm.FadeIn)}");
+            if (bgm.FadeOut > 0)
+                sb.Append($",afade=t=out:st={F(Math.Max(0, dur - bgm.FadeOut))}:d={F(bgm.FadeOut)}");
+            sb.Append("[bgm];");
+            sb.Append("[ga][bgm]amix=inputs=2:duration=first:dropout_transition=0[outa]");
+        }
+
+        return sb.ToString();
+    }
+
+    private async Task<(int ExitCode, string Stderr)> RunAsync(
+        ShortFormRenderRequest req, bool useGpu, IProgress<int>? progress)
+    {
+        var psi = new ProcessStartInfo(FFmpegLocator.FFmpegPath)
+        {
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true
+        };
+        var a = psi.ArgumentList;
+        a.Add("-hide_banner"); a.Add("-nostdin");
+        a.Add("-protocol_whitelist"); a.Add("file,pipe");
+        a.Add("-i"); a.Add(req.InputPath);
+        a.Add("-loop"); a.Add("1"); a.Add("-i"); a.Add(req.OverlayPngPath);
+        if (req.Bgm is { } bgm)
+        {
+            if (bgm.Loop) { a.Add("-stream_loop"); a.Add("-1"); }
+            a.Add("-i"); a.Add(bgm.Path);
+        }
+
+        a.Add("-filter_complex"); a.Add(BuildFilterComplex(req));
+        a.Add("-map"); a.Add("[outv]");
+        a.Add("-map"); a.Add(req.Bgm is null ? "[ga]" : "[outa]");
+
+        if (useGpu)
+        {
+            a.Add("-c:v"); a.Add("h264_nvenc");
+            a.Add("-preset"); a.Add("p5");
+            a.Add("-rc"); a.Add("vbr"); a.Add("-cq"); a.Add("23"); a.Add("-b:v"); a.Add("0");
+        }
+        else
+        {
+            a.Add("-c:v"); a.Add("libx264");
+            a.Add("-preset"); a.Add("medium"); a.Add("-crf"); a.Add("20");
+        }
+        a.Add("-pix_fmt"); a.Add("yuv420p");
+        a.Add("-r"); a.Add(req.Fps.ToString(CultureInfo.InvariantCulture));
+        a.Add("-c:a"); a.Add("aac"); a.Add("-b:a"); a.Add("192k");
+        a.Add("-movflags"); a.Add("+faststart");
+        a.Add("-shortest");
+        a.Add("-y"); a.Add(req.OutputPath);
+
+        using var process = Process.Start(psi) ?? throw new InvalidOperationException("FFmpegの起動に失敗しました。");
+        using var cts = new CancellationTokenSource(Timeout);
+
+        var sb = new StringBuilder();
+        var timeRegex = new Regex(@"time=(\d+):(\d+):(\d+(?:\.\d+)?)");
+        var expected = req.ExpectedDuration;
+        var buffer = new char[4096];
+        var chunk = new StringBuilder();
+
+        try
+        {
+            int read;
+            while ((read = await process.StandardError.ReadAsync(buffer.AsMemory(), cts.Token)) > 0)
+            {
+                sb.Append(buffer, 0, read);
+                chunk.Append(buffer, 0, read);
+                var text = chunk.ToString();
+                chunk.Clear();
+
+                if (expected > 0)
+                {
+                    Match? last = null;
+                    foreach (Match m in timeRegex.Matches(text)) last = m;
+                    if (last is not null)
+                    {
+                        var t = int.Parse(last.Groups[1].Value) * 3600.0
+                              + int.Parse(last.Groups[2].Value) * 60.0
+                              + double.Parse(last.Groups[3].Value, CultureInfo.InvariantCulture);
+                        progress?.Report(Math.Min(99, (int)(t / expected * 100)));
+                    }
+                }
+            }
+            await process.WaitForExitAsync(cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            try { process.Kill(entireProcessTree: true); } catch { }
+            throw new InvalidOperationException("書き出しがタイムアウトしました。");
+        }
+
+        return (process.ExitCode, sb.ToString());
+    }
+}
