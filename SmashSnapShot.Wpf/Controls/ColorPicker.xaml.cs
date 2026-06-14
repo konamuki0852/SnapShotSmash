@@ -30,9 +30,15 @@ public partial class ColorPicker : UserControl
     public ColorPicker()
     {
         InitializeComponent();
-        _swatch = (Border)Toggle.Template.FindName("Swatch", Toggle);
         BuildSwatches();
-        Loaded += (_, _) => ApplyHex(Hex);
+        // ToggleButtonのテンプレートは構築直後はまだ適用されていないため、
+        // Loadedで明示的に適用してからスウォッチ参照を取得する（取得漏れで色が反映されない不具合の修正）
+        Loaded += (_, _) =>
+        {
+            Toggle.ApplyTemplate();
+            _swatch = Toggle.Template.FindName("Swatch", Toggle) as Border;
+            ApplyHex(Hex);
+        };
     }
 
     private void BuildSwatches()

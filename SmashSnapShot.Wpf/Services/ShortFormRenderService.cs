@@ -13,7 +13,7 @@ public record ShortFormRenderRequest(
     string InputPath,
     string OverlayPngPath,
     IReadOnlyList<(double Start, double End)> KeepRanges,
-    double TopBand,
+    double VideoY,
     double OrigVolume,
     BgmOptions? Bgm,
     int Fps,
@@ -60,7 +60,7 @@ public class ShortFormRenderService
             sb.Append($"[0:v]trim={F(s)}:{F(e)},setpts=PTS-STARTPTS[v{i}];");
         }
         for (int i = 0; i < k; i++) sb.Append($"[v{i}]");
-        sb.Append($"concat=n={k}:v=1:a=0,scale=1080:-2,pad=1080:1920:0:{F(req.TopBand)}:color=black[base];");
+        sb.Append($"concat=n={k}:v=1:a=0,scale=1080:-2,pad=1080:1920:0:{F(req.VideoY)}:color=black[base];");
         // overlay後にfpsでCFR化（VFR録画でも音声とずれないようにする）
         sb.Append($"[base][1:v]overlay=0:0,fps={req.Fps.ToString(CultureInfo.InvariantCulture)}[outv];");
 

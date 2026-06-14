@@ -15,6 +15,8 @@ public class OutlinedTextBlock : FrameworkElement
     public static readonly DependencyProperty FillProperty = Reg<Brush>(nameof(Fill), Brushes.White);
     public static readonly DependencyProperty StrokeProperty = Reg<Brush>(nameof(Stroke), Brushes.Black);
     public static readonly DependencyProperty StrokeThicknessProperty = Reg<double>(nameof(StrokeThickness), 0);
+    public static readonly DependencyProperty Stroke2Property = Reg<Brush>(nameof(Stroke2), Brushes.Black);
+    public static readonly DependencyProperty Stroke2ThicknessProperty = Reg<double>(nameof(Stroke2Thickness), 0);
     public static readonly DependencyProperty FontFamilyProperty = Reg<FontFamily>(nameof(FontFamily), new FontFamily("Yu Gothic UI"));
     public static readonly DependencyProperty FontSizeProperty = Reg<double>(nameof(FontSize), 48);
     public static readonly DependencyProperty FontWeightProperty = Reg<FontWeight>(nameof(FontWeight), FontWeights.Bold);
@@ -24,6 +26,8 @@ public class OutlinedTextBlock : FrameworkElement
     public Brush Fill { get => (Brush)GetValue(FillProperty); set => SetValue(FillProperty, value); }
     public Brush Stroke { get => (Brush)GetValue(StrokeProperty); set => SetValue(StrokeProperty, value); }
     public double StrokeThickness { get => (double)GetValue(StrokeThicknessProperty); set => SetValue(StrokeThicknessProperty, value); }
+    public Brush Stroke2 { get => (Brush)GetValue(Stroke2Property); set => SetValue(Stroke2Property, value); }
+    public double Stroke2Thickness { get => (double)GetValue(Stroke2ThicknessProperty); set => SetValue(Stroke2ThicknessProperty, value); }
     public FontFamily FontFamily { get => (FontFamily)GetValue(FontFamilyProperty); set => SetValue(FontFamilyProperty, value); }
     public double FontSize { get => (double)GetValue(FontSizeProperty); set => SetValue(FontSizeProperty, value); }
     public FontWeight FontWeight { get => (FontWeight)GetValue(FontWeightProperty); set => SetValue(FontWeightProperty, value); }
@@ -65,12 +69,21 @@ public class OutlinedTextBlock : FrameworkElement
         if (ft is null) return;
 
         var geo = ft.BuildGeometry(new Point(0, 0));
-        Pen? pen = null;
+
+        // 外側(2重目)→内側(1重目)→塗り の順で重ね、二重の縁取りを表現する。
+        // ジオメトリのストロークは中心線基準のため、太さ=見た目の幅×2 で外側へ広げる。
+        if (Stroke2Thickness > 0 && Stroke2 is not null)
+        {
+            var outer = new Pen(Stroke2, (StrokeThickness + Stroke2Thickness) * 2) { LineJoin = PenLineJoin.Round };
+            outer.Freeze();
+            dc.DrawGeometry(null, outer, geo);
+        }
         if (StrokeThickness > 0 && Stroke is not null)
         {
-            pen = new Pen(Stroke, StrokeThickness * 2) { LineJoin = PenLineJoin.Round };
-            pen.Freeze();
+            var inner = new Pen(Stroke, StrokeThickness * 2) { LineJoin = PenLineJoin.Round };
+            inner.Freeze();
+            dc.DrawGeometry(null, inner, geo);
         }
-        dc.DrawGeometry(Fill, pen, geo);
+        dc.DrawGeometry(Fill, null, geo);
     }
 }

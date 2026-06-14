@@ -74,17 +74,8 @@ public partial class ShortFormEditorWindow : Window
             ? Visibility.Visible : Visibility.Collapsed;
 
     private void CutStart_Click(object sender, RoutedEventArgs e)
-    {
-        ViewModel.CaptureRangeStart(Player.Position.TotalSeconds);
-        UpdatePending();
-    }
+        => ViewModel.MarkRemoveStart(Player.Position.TotalSeconds);
 
     private void CutEnd_Click(object sender, RoutedEventArgs e)
-    {
-        ViewModel.CaptureRangeEnd(Player.Position.TotalSeconds);
-        UpdatePending();
-    }
-
-    private void UpdatePending()
-        => PendingText.Text = $"現在位置: {Fmt(Player.Position.TotalSeconds)} — 開始/終了を指定して「区間を追加」";
+        => ViewModel.MarkRemoveEndAndApply(Player.Position.TotalSeconds);
 }

@@ -29,22 +29,31 @@
                         <Rectangle Fill="Black"/>
                         <Grid>
                             <Grid.RowDefinitions>
-                                <RowDefinition Height="{Binding TopBand, Converter={StaticResource GL}}"/>
+                                <RowDefinition Height="{Binding StatusBarH, Converter={StaticResource GL}}"/>
+                                <RowDefinition Height="{Binding TopControlsH, Converter={StaticResource GL}}"/>
+                                <RowDefinition Height="{Binding TitleH, Converter={StaticResource GL}}"/>
                                 <RowDefinition Height="{Binding VideoPixelHeight, Converter={StaticResource GL}}"/>
                                 <RowDefinition Height="*"/>
+                                <RowDefinition Height="{Binding BottomControlsH, Converter={StaticResource GL}}"/>
                             </Grid.RowDefinitions>
-                            <MediaElement x:Name="Player" Grid.Row="1" Stretch="Fill"
+                            <MediaElement x:Name="Player" Grid.Row="3" Stretch="Fill"
                                           LoadedBehavior="Manual" UnloadedBehavior="Stop" ScrubbingEnabled="True"
                                           MediaOpened="Player_MediaOpened" MediaEnded="Player_MediaEnded"/>
                         </Grid>
                         <views:ShortFormOverlay/>
+                        <!-- セーフエリア: 予約行（ステータスバー/上部・下部コントロール）を破線で表示 -->
                         <Grid x:Name="SafeAreaLayer" Visibility="Collapsed">
-                            <Rectangle VerticalAlignment="Top" Height="{Binding SafeTop}"
-                                       Stroke="#80FF4444" StrokeThickness="3" StrokeDashArray="6 4"/>
-                            <Rectangle HorizontalAlignment="Right" Width="{Binding SafeRight}"
-                                       Stroke="#80FF4444" StrokeThickness="3" StrokeDashArray="6 4"/>
-                            <Rectangle VerticalAlignment="Bottom" Height="{Binding SafeBottom}"
-                                       Stroke="#80FF4444" StrokeThickness="3" StrokeDashArray="6 4"/>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="{Binding StatusBarH, Converter={StaticResource GL}}"/>
+                                <RowDefinition Height="{Binding TopControlsH, Converter={StaticResource GL}}"/>
+                                <RowDefinition Height="{Binding TitleH, Converter={StaticResource GL}}"/>
+                                <RowDefinition Height="{Binding VideoPixelHeight, Converter={StaticResource GL}}"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="{Binding BottomControlsH, Converter={StaticResource GL}}"/>
+                            </Grid.RowDefinitions>
+                            <Rectangle Grid.Row="0" Stroke="#80FF4444" StrokeThickness="3" StrokeDashArray="6 4"/>
+                            <Rectangle Grid.Row="1" Stroke="#8044AAFF" StrokeThickness="3" StrokeDashArray="6 4"/>
+                            <Rectangle Grid.Row="5" Stroke="#8044AAFF" StrokeThickness="3" StrokeDashArray="6 4"/>
                         </Grid>
                     </Grid>
                 </Viewbox>
@@ -83,16 +92,31 @@
                     </StackPanel>
                 </Border>
 
-                <!-- レイアウト -->
+                <!-- レイアウト（6行構成） -->
                 <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Text="レイアウト" FontWeight="Bold" Margin="0,0,0,8"/>
+                        <TextBlock Text="レイアウト（行の高さ）" FontWeight="Bold" Margin="0,0,0,8"/>
                         <DockPanel Margin="0,2">
-                            <TextBlock DockPanel.Dock="Left" Text="上帯の高さ" Width="100" Foreground="{StaticResource MutedBrush}"/>
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding TopBand, StringFormat={}{0:F0}px}" Width="56" TextAlignment="Right"/>
-                            <Slider Minimum="120" Maximum="1200" Value="{Binding TopBand}" VerticalAlignment="Center"/>
+                            <TextBlock DockPanel.Dock="Left" Text="ステータスバー" Width="120" Foreground="{StaticResource MutedBrush}"/>
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding StatusBarH, StringFormat={}{0:F0}px}" Width="56" TextAlignment="Right"/>
+                            <Slider Minimum="0" Maximum="400" Value="{Binding StatusBarH}" VerticalAlignment="Center"/>
                         </DockPanel>
-                        <TextBlock Text="{Binding BottomBandHeight, StringFormat=下帯（自動）: {0:F0}px}"
+                        <DockPanel Margin="0,2">
+                            <TextBlock DockPanel.Dock="Left" Text="上部コントロール" Width="120" Foreground="{StaticResource MutedBrush}"/>
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding TopControlsH, StringFormat={}{0:F0}px}" Width="56" TextAlignment="Right"/>
+                            <Slider Minimum="0" Maximum="400" Value="{Binding TopControlsH}" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <DockPanel Margin="0,2">
+                            <TextBlock DockPanel.Dock="Left" Text="タイトル行" Width="120" Foreground="{StaticResource MutedBrush}"/>
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding TitleH, StringFormat={}{0:F0}px}" Width="56" TextAlignment="Right"/>
+                            <Slider Minimum="0" Maximum="700" Value="{Binding TitleH}" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <DockPanel Margin="0,2">
+                            <TextBlock DockPanel.Dock="Left" Text="下部コントロール" Width="120" Foreground="{StaticResource MutedBrush}"/>
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding BottomControlsH, StringFormat={}{0:F0}px}" Width="56" TextAlignment="Right"/>
+                            <Slider Minimum="0" Maximum="700" Value="{Binding BottomControlsH}" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <TextBlock Text="{Binding CommentH, StringFormat=コメント行（自動）: {0:F0}px}"
                                    Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0"/>
                     </StackPanel>
                 </Border>
@@ -118,10 +142,16 @@
                             <ctl:ColorPicker Hex="{Binding TitleBandColor, Mode=TwoWay}"/>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                            <TextBlock Text="縁取り色" VerticalAlignment="Center" Width="80" Foreground="{StaticResource MutedBrush}"/>
+                            <TextBlock Text="縁取り1" VerticalAlignment="Center" Width="80" Foreground="{StaticResource MutedBrush}"/>
                             <ctl:ColorPicker Hex="{Binding TitleStrokeColor, Mode=TwoWay}"/>
-                            <TextBlock Text="縁の太さ" VerticalAlignment="Center" Width="60" Margin="16,0,8,0" Foreground="{StaticResource MutedBrush}"/>
+                            <TextBlock Text="太さ" VerticalAlignment="Center" Width="40" Margin="16,0,8,0" Foreground="{StaticResource MutedBrush}"/>
                             <Slider Width="120" Minimum="0" Maximum="8" Value="{Binding TitleStrokeThickness}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <TextBlock Text="縁取り2" VerticalAlignment="Center" Width="80" Foreground="{StaticResource MutedBrush}"/>
+                            <ctl:ColorPicker Hex="{Binding TitleStroke2Color, Mode=TwoWay}"/>
+                            <TextBlock Text="太さ" VerticalAlignment="Center" Width="40" Margin="16,0,8,0" Foreground="{StaticResource MutedBrush}"/>
+                            <Slider Width="120" Minimum="0" Maximum="8" Value="{Binding TitleStroke2Thickness}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </StackPanel>
                 </Border>
@@ -147,6 +177,18 @@
                                 <TextBlock Text="帯色" VerticalAlignment="Center" Width="48" Margin="16,0,0,0" Foreground="{StaticResource MutedBrush}"/>
                                 <ctl:ColorPicker Hex="{Binding CommentBandColor, Mode=TwoWay}"/>
                             </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <TextBlock Text="縁取り1" VerticalAlignment="Center" Width="80" Foreground="{StaticResource MutedBrush}"/>
+                                <ctl:ColorPicker Hex="{Binding CommentStrokeColor, Mode=TwoWay}"/>
+                                <TextBlock Text="太さ" VerticalAlignment="Center" Width="40" Margin="16,0,8,0" Foreground="{StaticResource MutedBrush}"/>
+                                <Slider Width="120" Minimum="0" Maximum="8" Value="{Binding CommentStrokeThickness}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <TextBlock Text="縁取り2" VerticalAlignment="Center" Width="80" Foreground="{StaticResource MutedBrush}"/>
+                                <ctl:ColorPicker Hex="{Binding CommentStroke2Color, Mode=TwoWay}"/>
+                                <TextBlock Text="太さ" VerticalAlignment="Center" Width="40" Margin="16,0,8,0" Foreground="{StaticResource MutedBrush}"/>
+                                <Slider Width="120" Minimum="0" Maximum="8" Value="{Binding CommentStroke2Thickness}" VerticalAlignment="Center"/>
+                            </StackPanel>
                         </StackPanel>
                     </StackPanel>
                 </Border>
@@ -156,12 +198,10 @@
                     <StackPanel>
                         <TextBlock Text="中間カット（不要区間を除去して詰める）" FontWeight="Bold" Margin="0,0,0,8"/>
                         <StackPanel Orientation="Horizontal">
-                            <Button Content="開始を現在位置に" Style="{StaticResource SecondaryButton}" Padding="10,5" Click="CutStart_Click"/>
-                            <Button Content="終了を現在位置に" Style="{StaticResource SecondaryButton}" Padding="10,5" Margin="8,0" Click="CutEnd_Click"/>
-                            <Button Content="区間を追加" Style="{StaticResource SecondaryButton}" Padding="10,5"
-                                    Command="{Binding AddRemoveRangeCommand}"/>
+                            <Button Content="削除開始" Style="{StaticResource SecondaryButton}" Padding="12,5" Click="CutStart_Click"/>
+                            <Button Content="ここまで削除（即トリミング）" Style="{StaticResource SecondaryButton}" Padding="12,5" Margin="8,0,0,0" Click="CutEnd_Click"/>
                         </StackPanel>
-                        <TextBlock x:Name="PendingText" Foreground="{StaticResource MutedBrush}" Margin="0,6,0,0"/>
+                        <TextBlock Text="{Binding PendingText}" Foreground="{StaticResource MutedBrush}" Margin="0,6,0,0"/>
                         <ItemsControl ItemsSource="{Binding RemoveRanges}" Margin="0,6,0,0">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>

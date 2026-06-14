@@ -58,30 +58,47 @@ public partial class ShortFormEditorViewModel : ObservableObject
     {
         var def = PresetCatalog.Get(preset);
         SelectedPreset = def;
-        TopBand = def.TopBand;
+        StatusBarH = def.StatusBarH;
+        TopControlsH = def.TopControlsH;
+        TitleH = def.TitleH;
+        BottomControlsH = def.BottomControlsH;
         MaxDurationSec = def.MaxDurationSec;
-        OnPropertyChanged(nameof(SafeRight));
-        OnPropertyChanged(nameof(SafeBottom));
-        OnPropertyChanged(nameof(SafeTop));
         RecomputeDuration();
     }
 
-    public double SafeRight => SelectedPreset.SafeRight;
-    public double SafeBottom => SelectedPreset.SafeBottom;
-    public double SafeTop => SelectedPreset.SafeTop;
-
     [ObservableProperty] private double maxDurationSec = 180;
 
-    // ===== レイアウト（overlayが参照） =====
+    // ===== レイアウト（6行: ステータスバー/上部コントロール/タイトル/動画/コメント/下部コントロール） =====
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(BottomBandHeight))]
-    private double topBand = 360;
+    [NotifyPropertyChangedFor(nameof(CommentH))]
+    [NotifyPropertyChangedFor(nameof(VideoY))]
+    private double statusBarH = 130;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(BottomBandHeight))]
+    [NotifyPropertyChangedFor(nameof(CommentH))]
+    [NotifyPropertyChangedFor(nameof(VideoY))]
+    private double topControlsH = 120;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CommentH))]
+    [NotifyPropertyChangedFor(nameof(VideoY))]
+    private double titleH = 240;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CommentH))]
+    [NotifyPropertyChangedFor(nameof(VideoY))]
     private double videoPixelHeight = 608;
 
-    public double BottomBandHeight => Math.Max(0, PresetCatalog.CanvasHeight - TopBand - VideoPixelHeight);
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CommentH))]
+    private double bottomControlsH = 340;
+
+    /// <summary>コメント行は残りを吸収（黒背景）</summary>
+    public double CommentH => Math.Max(0,
+        PresetCatalog.CanvasHeight - StatusBarH - TopControlsH - TitleH - VideoPixelHeight - BottomControlsH);
+
+    /// <summary>本体動画の上端Y（= ステータスバー + 上部コントロール + タイトル）。renderのpadに使う</summary>
+    public double VideoY => StatusBarH + TopControlsH + TitleH;
 
     // ===== タイトル（overlayが参照） =====
     [ObservableProperty] private string titleText = "";
@@ -91,6 +108,8 @@ public partial class ShortFormEditorViewModel : ObservableObject
     [ObservableProperty] private string titleBandColor = "000000";
     [ObservableProperty] private string titleStrokeColor = "000000";
     [ObservableProperty] private double titleStrokeThickness = 0;
+    [ObservableProperty] private string titleStroke2Color = "FFFFFF";
+    [ObservableProperty] private double titleStroke2Thickness = 0;
 
     // ===== コメント（overlayが参照） =====
     [ObservableProperty] private bool commentEnabled;
@@ -101,6 +120,8 @@ public partial class ShortFormEditorViewModel : ObservableObject
     [ObservableProperty] private string commentBandColor = "000000";
     [ObservableProperty] private string commentStrokeColor = "000000";
     [ObservableProperty] private double commentStrokeThickness = 0;
+    [ObservableProperty] private string commentStroke2Color = "FFFFFF";
+    [ObservableProperty] private double commentStroke2Thickness = 0;
 
     // ===== 中間カット =====
     public ObservableCollection<RemoveRange> RemoveRanges { get; } = new();
@@ -115,8 +136,13 @@ public partial class ShortFormEditorViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(OverLimitText))]
     private double resultDuration;
 
-    private double? _pendingStart;
-    private double? _pendingEnd;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PendingText))]
+    private double? pendingStart;
+
+    public string PendingText => PendingStart is double s
+        ? $"削除開始: {(int)s / 60}:{s % 60:00.0} → 「ここまで削除」で即トリミング"
+        : "「削除開始」で起点を指定 → 終了位置で「ここまで削除」";
 
     public bool OverLimit => ResultDuration > MaxDurationSec;
     public string OverLimitText =>
@@ -127,18 +153,21 @@ public partial class ShortFormEditorViewModel : ObservableObject
 
     private void RangeChanged(object? sender, PropertyChangedEventArgs e) => RecomputeDuration();
 
-    public void CaptureRangeStart(double sec) => _pendingStart = sec;
-    public void CaptureRangeEnd(double sec) => _pendingEnd = sec;
+    /// <summary>削除区間の起点を現在位置に設定する</summary>
+    public void MarkRemoveStart(double sec) => PendingStart = sec;
 
-    [RelayCommand]
-    private void AddRemoveRange()
+    /// <summary>
+    /// 現在位置を終点として削除区間を即座に確定する（他画面のカットと同様、即トリミング）。
+    /// 起点未設定なら何もしない。
+    /// </summary>
+    public void MarkRemoveEndAndApply(double sec)
     {
-        if (_pendingStart is not double s || _pendingEnd is not double e) return;
-        var lo = Math.Min(s, e);
-        var hi = Math.Max(s, e);
+        if (PendingStart is not double s) return;
+        var lo = Math.Min(s, sec);
+        var hi = Math.Max(s, sec);
+        PendingStart = null;
         if (hi - lo < 0.1) return;
-        RemoveRanges.Add(new RemoveRange(lo, hi));
-        _pendingStart = _pendingEnd = null;
+        RemoveRanges.Add(new RemoveRange(lo, hi)); // 追加で即 ResultDuration が更新される
     }
 
     [RelayCommand]
@@ -296,7 +325,7 @@ public partial class ShortFormEditorViewModel : ObservableObject
             : null;
 
         var request = new ShortFormRenderRequest(
-            FilePath, overlayPng, keep, TopBand, OrigVolume, bgm, Fps, UseGpu, dialog.FileName);
+            FilePath, overlayPng, keep, VideoY, OrigVolume, bgm, Fps, UseGpu, dialog.FileName);
 
         StatusMessage = "書き出し中...";
         var progress = new Progress<int>(p => { ExportProgress = p; });
