@@ -101,7 +101,9 @@ public class ShortFormRenderService
         a.Add("-hide_banner"); a.Add("-nostdin");
         a.Add("-protocol_whitelist"); a.Add("file,pipe");
         a.Add("-i"); a.Add(req.InputPath);
-        a.Add("-loop"); a.Add("1"); a.Add("-i"); a.Add(req.OverlayPngPath);
+        // オーバーレイは1枚画像。overlayフィルタが最後のフレームを動画終端まで保持するため
+        // -loop は付けない（付けると無限入力になり終了処理で停滞する）。
+        a.Add("-i"); a.Add(req.OverlayPngPath);
         if (req.Bgm is { } bgm)
         {
             if (bgm.Loop) { a.Add("-stream_loop"); a.Add("-1"); }
