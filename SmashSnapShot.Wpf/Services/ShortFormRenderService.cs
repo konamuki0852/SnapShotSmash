@@ -153,8 +153,8 @@ public class ShortFormRenderService
         }
         a.Add("-pix_fmt"); a.Add("yuv420p");
         // CFRを徹底（fpsフィルタで先頭CFR化済み。muxでも固定フレームレートを強制し音ズレを防ぐ）。
-        // -fps_mode はFFmpeg 5.1以降のため、互換性の高い旧来の -vsync cfr を使う。
-        a.Add("-vsync"); a.Add("cfr");
+        // FFmpeg 5.1以降の -fps_mode を使用（同梱/PATHのFFmpegは8.x想定）。
+        a.Add("-fps_mode"); a.Add("cfr");
         a.Add("-c:a"); a.Add("aac"); a.Add("-b:a"); a.Add("192k");
         a.Add("-movflags"); a.Add("+faststart");
         a.Add("-shortest");
