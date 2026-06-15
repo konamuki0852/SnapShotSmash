@@ -75,8 +75,9 @@ public class VideoCutterService
     public async Task CreateThumbnailAsync(string videoPath, string outputJpg)
     {
         var duration = await GetDurationAsync(videoPath);
-        // シーンが3秒未満の場合は中間地点にフォールバック
-        var at = duration > ThumbnailAtSeconds ? ThumbnailAtSeconds : duration / 2;
+        // 3秒地点を基本に。短いシーンは中間、1秒未満は先頭フレーム（フレーム欠落回避）
+        var at = duration > ThumbnailAtSeconds ? ThumbnailAtSeconds
+               : duration > 1 ? duration / 2 : 0;
         var args = new List<string>
         {
             "-hide_banner", "-nostdin",
@@ -84,7 +85,7 @@ public class VideoCutterService
             "-ss", at.ToString("F1"),
             "-i", videoPath,
             "-frames:v", "1",
-            "-vf", "scale=640:-1",
+            "-vf", "scale=640:-2",
             "-y", outputJpg
         };
         await RunFFmpegAsync(args, ThumbnailTimeout);

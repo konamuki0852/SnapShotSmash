@@ -59,11 +59,18 @@ public class VideoProcessingService
             {
                 var thumbPath = Path.Combine(thumbDir, $"{i}.jpg");
                 var duration = await _cutter.GetDurationAsync(file);
-                await _cutter.CreateThumbnailAsync(file, thumbPath);
-                await _cutter.EmbedThumbnailAsync(file, thumbPath);
+                // 極端に短い/キーフレームの無いシーンはフレームを持たずサムネ生成に失敗しうる。
+                // その場合でも処理全体は止めず、そのシーンはサムネ無しで残す。
+                try
+                {
+                    await _cutter.CreateThumbnailAsync(file, thumbPath);
+                    await _cutter.EmbedThumbnailAsync(file, thumbPath);
+                }
+                catch { /* このシーンのサムネはスキップ */ }
+                var thumb = File.Exists(thumbPath) ? thumbPath : "";
                 var current = Interlocked.Increment(ref done);
                 progress.Report(new("thumbnails", null, current, files.Count, null));
-                return new SceneInfo(file, thumbPath, duration, baseFileName);
+                return new SceneInfo(file, thumb, duration, baseFileName);
             }
             finally { sem.Release(); }
         });
