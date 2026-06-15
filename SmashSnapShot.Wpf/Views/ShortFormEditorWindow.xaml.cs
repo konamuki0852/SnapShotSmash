@@ -115,6 +115,13 @@ public partial class ShortFormEditorWindow : Window
     private void ThumbFromPlayer_Click(object sender, RoutedEventArgs e)
         => ViewModel.ThumbnailTime = Player.Position.TotalSeconds;
 
+    private async void EditFighterMap_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new FighterMapEditorWindow { Owner = this };
+        if (dlg.ShowDialog() == true)
+            await ViewModel.RedetectTagsCommand.ExecuteAsync(null); // 新しいマップで再推定
+    }
+
     private void CutStart_Click(object sender, RoutedEventArgs e)
         => ViewModel.MarkRemoveStart(Player.Position.TotalSeconds);
 

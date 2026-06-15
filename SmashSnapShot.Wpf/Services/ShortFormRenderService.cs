@@ -75,9 +75,9 @@ public class ShortFormRenderService
         if (matchupIdx >= 0)
         {
             // 対戦カードはコメント帯より前面に。プレビュー(overlayより前面に表示)と重ね順を一致させる。
-            // 下端アンカー(y=H-h)。コントロールと被ってもキャラのほとんどを映す方針。
+            // 下端から5px上げる（プレイヤー/端末仕様で外枠に触れる色が滲むのを防ぐ）。
             sb.Append($"[base][{textIdx}:v]overlay=0:0[vtext];");
-            sb.Append($"[vtext][{matchupIdx}:v]overlay=x=0:y=H-h[outv];");
+            sb.Append($"[vtext][{matchupIdx}:v]overlay=x=0:y=H-h-5[outv];");
         }
         else
         {

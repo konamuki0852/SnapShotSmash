@@ -7,7 +7,7 @@ namespace SmashSnapShot.Wpf.Services;
 public static class FighterNames
 {
     // キー: 英大文字・空白除去で正規化したVS画面表記 → 値: 日本語ファイター名
-    private static readonly Dictionary<string, string> Map = new()
+    private static readonly Dictionary<string, string> _defaults = new()
     {
         ["MARIO"] = "マリオ",
         ["DONKEYKONG"] = "ドンキーコング", ["DK"] = "ドンキーコング",
@@ -89,10 +89,82 @@ public static class FighterNames
         ["SORA"] = "ソラ",
     };
 
+    /// <summary>組み込みの既定マップ（読み取り専用）</summary>
+    public static IReadOnlyDictionary<string, string> Defaults => _defaults;
+
+    // 既定 + ユーザー変更 をマージした実効マップ（変更時に再構築）
+    private static Dictionary<string, string>? _effective;
+
+    private static Dictionary<string, string> Effective
+    {
+        get
+        {
+            if (_effective is null) Rebuild();
+            return _effective!;
+        }
+    }
+
+    /// <summary>キーを正規化（英数字のみ・大文字）。</summary>
+    public static string Normalize(string? s) =>
+        string.IsNullOrEmpty(s) ? "" : new string(s.Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
+
+    private static void Rebuild()
+    {
+        var map = new Dictionary<string, string>(_defaults);
+        var ov = AppSettings.Instance.FighterNameOverrides;
+        if (ov is not null)
+        {
+            foreach (var kv in ov)
+            {
+                var key = Normalize(kv.Key);
+                if (key.Length == 0) continue;
+                if (string.IsNullOrWhiteSpace(kv.Value)) map.Remove(key); // 空値=既定の削除
+                else map[key] = kv.Value.Trim();
+            }
+        }
+        _effective = map;
+    }
+
+    /// <summary>マップ変更後に再構築させる。</summary>
+    public static void Invalidate() => _effective = null;
+
+    /// <summary>現在有効なマップ（編集UI表示用、キー昇順）。</summary>
+    public static IReadOnlyList<KeyValuePair<string, string>> GetEffectiveEntries() =>
+        Effective.OrderBy(kv => kv.Key, StringComparer.Ordinal).ToList();
+
+    /// <summary>
+    /// 編集後の (キー→日本語名) 一覧を受け取り、既定との差分を overrides として保存する。
+    /// 既定から消された項目は空値マーカーで残し、削除を表現する。
+    /// </summary>
+    public static void SaveEdited(IEnumerable<KeyValuePair<string, string>> edited)
+    {
+        var editedMap = new Dictionary<string, string>();
+        foreach (var kv in edited)
+        {
+            var key = Normalize(kv.Key);
+            if (key.Length == 0 || string.IsNullOrWhiteSpace(kv.Value)) continue;
+            editedMap[key] = kv.Value.Trim(); // 重複キーは後勝ち
+        }
+
+        var overrides = new Dictionary<string, string>();
+        // 追加・変更（既定と異なるものだけ記録）
+        foreach (var kv in editedMap)
+            if (!_defaults.TryGetValue(kv.Key, out var def) || def != kv.Value)
+                overrides[kv.Key] = kv.Value;
+        // 既定から削除されたもの → 空値マーカー
+        foreach (var key in _defaults.Keys)
+            if (!editedMap.ContainsKey(key))
+                overrides[key] = "";
+
+        AppSettings.Instance.FighterNameOverrides = overrides.Count > 0 ? overrides : null;
+        AppSettings.Instance.Save();
+        Invalidate();
+    }
+
     public static string? ToJapanese(string? name)
     {
         if (string.IsNullOrWhiteSpace(name)) return name;
-        var key = new string(name.Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
-        return Map.TryGetValue(key, out var jp) ? jp : name;
+        var key = Normalize(name);
+        return Effective.TryGetValue(key, out var jp) ? jp : name;
     }
 }

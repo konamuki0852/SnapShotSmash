@@ -43,8 +43,8 @@
                                           MediaOpened="Player_MediaOpened" MediaEnded="Player_MediaEnded"/>
                         </Grid>
                         <views:ShortFormOverlay/>
-                        <!-- 対戦カード（3秒フレーム上7/8）を下端に合成。overlayより前面、控制と被ってもよい -->
-                        <Image VerticalAlignment="Bottom" Stretch="Fill"
+                        <!-- 対戦カード（3秒フレーム上7/8）を下端から5px上げて合成。外枠の色滲み防止 -->
+                        <Image VerticalAlignment="Bottom" Stretch="Fill" Margin="0,0,0,5"
                                Height="{Binding MatchupStripHeight}"
                                Visibility="{Binding MatchupEnabled, Converter={StaticResource BVis}}"
                                Source="{Binding MatchupCardPath, Converter={StaticResource PathImg}}"/>
@@ -392,6 +392,8 @@
                                     Command="{Binding RedetectTagsCommand}"/>
                             <Button Content="コピー" Style="{StaticResource SecondaryButton}" Padding="12,5" Margin="8,0,0,0"
                                     Command="{Binding CopyTagsCommand}"/>
+                            <Button Content="キャラ名マップを編集" Style="{StaticResource SecondaryButton}" Padding="12,5" Margin="8,0,0,0"
+                                    Click="EditFighterMap_Click"/>
                         </StackPanel>
                         <TextBlock Text="対戦カードの「1P/2P」名から自動推定します。誤りは直接編集してください。"
                                    Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap"/>
