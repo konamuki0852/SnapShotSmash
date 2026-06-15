@@ -101,6 +101,17 @@ public partial class ShortFormEditorViewModel : ObservableObject
     public string FileName => Path.GetFileName(FilePath);
     public IReadOnlyList<string> FontFamilies { get; }
 
+    /// <summary>このウィンドウ用の一時フォルダ（対戦カード・サムネイル画像を置く）</summary>
+    private static string TempDir
+    {
+        get
+        {
+            var dir = Path.Combine(Path.GetTempPath(), "SmashSnapShot", "shortform");
+            Directory.CreateDirectory(dir);
+            return dir;
+        }
+    }
+
     /// <summary>フォント選択用の絞り込み付きビュー（全フォント選択で共有）</summary>
     public System.ComponentModel.ICollectionView FontsView { get; }
 
@@ -142,13 +153,14 @@ public partial class ShortFormEditorViewModel : ObservableObject
         // 対戦カード（3秒フレーム上半分）のPNGを一時フォルダに生成
         try
         {
-            var dir = Path.Combine(Path.GetTempPath(), "SmashSnapShot", "shortform");
-            Directory.CreateDirectory(dir);
-            var path = Path.Combine(dir, $"matchup_{Guid.NewGuid():N}.png");
+            var path = Path.Combine(TempDir, $"matchup_{Guid.NewGuid():N}.png");
             await _cutter.CreateMatchupCardAsync(FilePath, path);
             if (File.Exists(path)) MatchupCardPath = path;
         }
         catch { /* 対戦カードは任意要素のため失敗しても続行 */ }
+
+        // サムネイル位置の既定は冒頭付近（対戦キャラが映る3秒地点）。プレビューも生成される。
+        ThumbnailTime = TotalDuration > 0 ? Math.Min(TotalDuration, 3) : 0;
 
         // 対戦カードからキャラ名を推定してツイート用タグを生成
         await DetectFightersAsync();
@@ -264,6 +276,51 @@ public partial class ShortFormEditorViewModel : ObservableObject
 
     /// <summary>プレビュー用ストリップ高さ（本体動画の上7/8クロップ相当）</summary>
     public double MatchupStripHeight => VideoPixelHeight * VideoCutterService.MatchupCropRatio;
+
+    // ===== サムネイル（出力動画のカバー画像。本動画の指定時間のフレーム） =====
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ThumbnailTimeText))]
+    private double thumbnailTime;
+
+    /// <summary>選んだサムネ位置のプレビュー画像（一時ファイル）</summary>
+    [ObservableProperty] private string? thumbnailPreviewPath;
+
+    public string ThumbnailTimeText => $"{(int)ThumbnailTime / 60}:{ThumbnailTime % 60:00.0}";
+
+    private CancellationTokenSource? _thumbCts;
+
+    partial void OnThumbnailTimeChanged(double value) => _ = UpdateThumbnailPreviewAsync(value);
+
+    /// <summary>サムネ位置のフレームをプレビュー生成する（ドラッグ中の連続変更はデバウンス）</summary>
+    private async Task UpdateThumbnailPreviewAsync(double t)
+    {
+        _thumbCts?.Cancel();
+        var cts = new CancellationTokenSource();
+        _thumbCts = cts;
+        try
+        {
+            await Task.Delay(200, cts.Token); // 連続生成を抑制
+            var outPath = Path.Combine(TempDir, $"thumbprev_{Guid.NewGuid():N}.jpg");
+            await _cutter.ExtractFrameAsync(FilePath, t, outPath, 480);
+            if (cts.Token.IsCancellationRequested) { try { File.Delete(outPath); } catch { } return; }
+
+            var prev = ThumbnailPreviewPath;
+            ThumbnailPreviewPath = File.Exists(outPath) ? outPath : null;
+            if (prev is not null && prev != ThumbnailPreviewPath) { try { File.Delete(prev); } catch { } }
+        }
+        catch (OperationCanceledException) { }
+        catch { /* プレビュー生成失敗は無視（サムネは任意要素） */ }
+    }
+
+    /// <summary>一時ファイルを片付ける（ウィンドウを閉じるときに呼ぶ）</summary>
+    public void CleanupTemp()
+    {
+        _thumbCts?.Cancel();
+        foreach (var p in new[] { MatchupCardPath, ThumbnailPreviewPath })
+        {
+            try { if (p is not null && File.Exists(p)) File.Delete(p); } catch { }
+        }
+    }
 
     // ===== タイトル（複数行。行ごとに色/フォント/サイズ/縁取りを指定可。帯色は共通） =====
     public ObservableCollection<TextLine> TitleLines { get; } = new();
@@ -576,6 +633,21 @@ public partial class ShortFormEditorViewModel : ObservableObject
         try
         {
             await _render.RenderAsync(request, progress);
+
+            // 指定時間のフレームを出力動画のカバー画像として埋め込む
+            try
+            {
+                StatusMessage = "サムネイルを埋め込み中...";
+                var coverJpg = Path.Combine(TempDir, $"cover_{Guid.NewGuid():N}.jpg");
+                await _cutter.ExtractFrameAsync(FilePath, ThumbnailTime, coverJpg, 1280);
+                if (File.Exists(coverJpg))
+                {
+                    await _cutter.EmbedThumbnailAsync(outputPath, coverJpg);
+                    try { File.Delete(coverJpg); } catch { }
+                }
+            }
+            catch { /* サムネ埋め込み失敗でも本体は成功扱い */ }
+
             ResultPath = outputPath;
             StatusMessage = "ショート動画を書き出しました！";
             ExportProgress = 100;

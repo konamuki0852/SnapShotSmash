@@ -31,9 +31,8 @@ public partial class ShortFormEditorWindow : Window
             Player.Close();
             // 時間トリミング以外の設定を保存（次動画/再起動で復元）
             ViewModel.SaveSettings();
-            // 対戦カードの一時PNGを片付ける
-            try { if (ViewModel.MatchupCardPath is { } p && System.IO.File.Exists(p)) System.IO.File.Delete(p); }
-            catch { }
+            // 対戦カード・サムネイルの一時画像を片付ける
+            ViewModel.CleanupTemp();
         };
     }
 
@@ -112,6 +111,9 @@ public partial class ShortFormEditorWindow : Window
         modal.ShowDialog();                         // 完了までモーダル表示（処理中は閉じられない）
         await render;
     }
+
+    private void ThumbFromPlayer_Click(object sender, RoutedEventArgs e)
+        => ViewModel.ThumbnailTime = Player.Position.TotalSeconds;
 
     private void CutStart_Click(object sender, RoutedEventArgs e)
         => ViewModel.MarkRemoveStart(Player.Position.TotalSeconds);
