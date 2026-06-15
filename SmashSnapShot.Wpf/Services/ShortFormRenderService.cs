@@ -69,15 +69,19 @@ public class ShortFormRenderService
         for (int i = 0; i < k; i++) sb.Append($"[v{i}]");
         sb.Append($"concat=n={k}:v=1:a=0,scale=1080:-2,pad=1080:1920:0:{F(req.VideoY)}:color=black[base];");
 
-        // 対戦カード（3秒フレーム上半分）を下部コントロールの直上に合成
-        var vlabel = "base";
+        // テキストPNGを先に重ねる（コメント帯が下部を覆う）
+        var fps = req.Fps.ToString(CultureInfo.InvariantCulture);
         if (matchupIdx >= 0)
         {
-            sb.Append($"[base][{matchupIdx}:v]overlay=x=0:y=H-h-{F(req.BottomControlsH)}[vmatch];");
-            vlabel = "vmatch";
+            // 対戦カードはコメント帯より前面に。プレビュー(overlayより前面に表示)と重ね順を一致させる
+            sb.Append($"[base][{textIdx}:v]overlay=0:0[vtext];");
+            sb.Append($"[vtext][{matchupIdx}:v]overlay=x=0:y=H-h-{F(req.BottomControlsH)},fps={fps}[outv];");
         }
-        // テキストPNGを最前面に重ね、fpsでCFR化（VFR録画でも音声とずれないように）
-        sb.Append($"[{vlabel}][{textIdx}:v]overlay=0:0,fps={req.Fps.ToString(CultureInfo.InvariantCulture)}[outv];");
+        else
+        {
+            // fpsでCFR化（VFR録画でも音声とずれないように）
+            sb.Append($"[base][{textIdx}:v]overlay=0:0,fps={fps}[outv];");
+        }
 
         // 音声: 同区間でtrim→concat→音量
         for (int i = 0; i < k; i++)
