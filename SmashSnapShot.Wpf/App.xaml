@@ -182,6 +182,47 @@
             <Setter Property="Padding" Value="6,3"/>
         </Style>
 
+        <!-- 折りたたみ可能なパラメータグループ（既定は展開） -->
+        <Style x:Key="Section" TargetType="Expander">
+            <Setter Property="IsExpanded" Value="True"/>
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Expander">
+                        <StackPanel>
+                            <ToggleButton Cursor="Hand" Content="{TemplateBinding Header}"
+                                          IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border Background="Transparent">
+                                            <DockPanel LastChildFill="True">
+                                                <TextBlock x:Name="Chevron" DockPanel.Dock="Right" Text="▾"
+                                                           Foreground="{StaticResource MutedBrush}" FontSize="13" VerticalAlignment="Center"/>
+                                                <ContentPresenter Content="{TemplateBinding Content}"
+                                                                  TextElement.Foreground="{StaticResource TextBrush}"
+                                                                  TextElement.FontWeight="Bold"/>
+                                            </DockPanel>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsChecked" Value="False">
+                                                <Setter TargetName="Chevron" Property="Text" Value="▸"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <ContentPresenter x:Name="Body" Margin="0,10,0,0"/>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsExpanded" Value="False">
+                                <Setter TargetName="Body" Property="Visibility" Value="Collapsed"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style TargetType="Label">
             <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
         </Style>

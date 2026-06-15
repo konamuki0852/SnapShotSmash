@@ -98,8 +98,8 @@
 
             <!-- 中間カット（プレビュー直下に配置） -->
             <Border Style="{StaticResource Card}" Padding="14" Margin="0,12,0,0">
-                <StackPanel>
-                    <TextBlock Text="中間カット（不要区間を除去して詰める）" FontWeight="Bold" Margin="0,0,0,8"/>
+                <Expander Style="{StaticResource Section}" Header="中間カット（不要区間を除去して詰める）">
+                  <StackPanel>
                     <StackPanel Orientation="Horizontal">
                         <Button Content="削除開始" Style="{StaticResource SecondaryButton}" Padding="12,5" Click="CutStart_Click"/>
                         <Button Content="ここまで削除（即トリミング）" Style="{StaticResource SecondaryButton}" Padding="12,5" Margin="8,0,0,0" Click="CutEnd_Click"/>
@@ -132,7 +132,8 @@
                             Visibility="{Binding OverLimit, Converter={StaticResource BVis}}">
                         <TextBlock Text="{Binding OverLimitText}" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap"/>
                     </Border>
-                </StackPanel>
+                  </StackPanel>
+                </Expander>
             </Border>
          </StackPanel>
         </ScrollViewer>
@@ -143,18 +144,19 @@
 
                 <!-- プリセット -->
                 <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,12">
-                    <StackPanel>
-                        <TextBlock Text="プリセット" FontWeight="Bold" Margin="0,0,0,8"/>
-                        <ComboBox ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}"
-                                  DisplayMemberPath="DisplayName"/>
-                        <TextBlock Text="{Binding ResultDurationText}" Foreground="{StaticResource MutedBrush}" Margin="0,8,0,0"/>
-                    </StackPanel>
+                    <Expander Style="{StaticResource Section}" Header="プリセット">
+                        <StackPanel>
+                            <ComboBox ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}"
+                                      DisplayMemberPath="DisplayName"/>
+                            <TextBlock Text="{Binding ResultDurationText}" Foreground="{StaticResource MutedBrush}" Margin="0,8,0,0"/>
+                        </StackPanel>
+                    </Expander>
                 </Border>
 
                 <!-- レイアウト（6行構成） -->
                 <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,12">
-                    <StackPanel>
-                        <TextBlock Text="レイアウト（行の高さ）" FontWeight="Bold" Margin="0,0,0,8"/>
+                    <Expander Style="{StaticResource Section}" Header="レイアウト（行の高さ）">
+                      <StackPanel>
                         <DockPanel Margin="0,2">
                             <TextBlock DockPanel.Dock="Left" Text="ステータスバー" Width="120" Foreground="{StaticResource MutedBrush}"/>
                             <TextBlock DockPanel.Dock="Right" Text="{Binding StatusBarH, StringFormat={}{0:F0}px}" Width="56" TextAlignment="Right"/>
@@ -177,19 +179,18 @@
                         </DockPanel>
                         <TextBlock Text="{Binding CommentH, StringFormat=コメント行（自動）: {0:F0}px}"
                                    Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0"/>
-                    </StackPanel>
+                      </StackPanel>
+                    </Expander>
                 </Border>
 
                 <!-- タイトル（複数行。行ごとに色/フォント/サイズ/縁取りを指定） -->
                 <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,12">
-                    <StackPanel>
-                        <Grid Margin="0,0,0,8">
-                            <TextBlock Text="タイトル（上部・複数行可）" FontWeight="Bold" VerticalAlignment="Center"/>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                <TextBlock Text="帯色" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="0,0,6,0"/>
-                                <ctl:ColorPicker Hex="{Binding TitleBandColor, Mode=TwoWay}"/>
-                            </StackPanel>
-                        </Grid>
+                    <Expander Style="{StaticResource Section}" Header="タイトル（上部・複数行可）">
+                      <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <TextBlock Text="帯色" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="0,0,6,0"/>
+                            <ctl:ColorPicker Hex="{Binding TitleBandColor, Mode=TwoWay}"/>
+                        </StackPanel>
 
                         <ItemsControl ItemsSource="{Binding TitleLines}">
                             <ItemsControl.ItemTemplate>
@@ -232,14 +233,16 @@
 
                         <Button Content="＋ タイトル行を追加" Style="{StaticResource SecondaryButton}"
                                 HorizontalAlignment="Left" Command="{Binding AddTitleLineCommand}"/>
-                    </StackPanel>
+                      </StackPanel>
+                    </Expander>
                 </Border>
 
                 <!-- コメント（複数行。タイトルと同様） -->
                 <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,12">
-                    <StackPanel>
+                    <Expander Style="{StaticResource Section}" Header="コメント（下部・複数行可）">
+                      <StackPanel>
                         <Grid Margin="0,0,0,8">
-                            <CheckBox Content="コメントを表示（下部・複数行可）" IsChecked="{Binding CommentEnabled}" FontWeight="Bold" VerticalAlignment="Center"/>
+                            <CheckBox Content="コメントを表示" IsChecked="{Binding CommentEnabled}" VerticalAlignment="Center"/>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
                                         Visibility="{Binding CommentEnabled, Converter={StaticResource BVis}}">
                                 <TextBlock Text="帯色" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="0,0,6,0"/>
@@ -287,13 +290,14 @@
                             <Button Content="＋ コメント行を追加" Style="{StaticResource SecondaryButton}"
                                     HorizontalAlignment="Left" Command="{Binding AddCommentLineCommand}"/>
                         </StackPanel>
-                    </StackPanel>
+                      </StackPanel>
+                    </Expander>
                 </Border>
 
                 <!-- BGM -->
                 <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,12">
-                    <StackPanel>
-                        <TextBlock Text="BGM" FontWeight="Bold" Margin="0,0,0,8"/>
+                    <Expander Style="{StaticResource Section}" Header="BGM">
+                      <StackPanel>
                         <StackPanel Orientation="Horizontal">
                             <Button Content="ファイルを選択" Style="{StaticResource SecondaryButton}" Padding="10,5"
                                     Command="{Binding SelectBgmCommand}"/>
@@ -331,25 +335,25 @@
                             </DockPanel>
                             <CheckBox Content="BGMが短い場合ループする" IsChecked="{Binding BgmLoop}" Margin="0,6,0,0"/>
                         </StackPanel>
-                    </StackPanel>
+                      </StackPanel>
+                    </Expander>
                 </Border>
 
                 <!-- 出力 -->
                 <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,12">
-                    <StackPanel>
-                        <TextBlock Text="出力" FontWeight="Bold" Margin="0,0,0,8"/>
+                    <Expander Style="{StaticResource Section}" Header="出力">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="fps" VerticalAlignment="Center" Width="80" Foreground="{StaticResource MutedBrush}"/>
                             <ComboBox Width="80" ItemsSource="{Binding FpsOptions}" SelectedItem="{Binding Fps}"/>
                             <CheckBox Content="GPUエンコード（速い／不可なら自動でCPU）" IsChecked="{Binding UseGpu}" Margin="20,0,0,0"/>
                         </StackPanel>
-                    </StackPanel>
+                    </Expander>
                 </Border>
 
                 <!-- ツイート用タグ -->
                 <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,12">
-                    <StackPanel>
-                        <TextBlock Text="ツイート用タグ" FontWeight="Bold" Margin="0,0,0,8"/>
+                    <Expander Style="{StaticResource Section}" Header="ツイート用タグ">
+                      <StackPanel>
                         <TextBox Text="{Binding TweetTags, UpdateSourceTrigger=PropertyChanged}"
                                  TextWrapping="Wrap" AcceptsReturn="False" MinHeight="32"/>
                         <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
@@ -363,7 +367,8 @@
                         <TextBlock Text="{Binding TagStatus}" Foreground="{StaticResource MutedBrush}" FontSize="12"
                                    Margin="0,4,0,0" TextWrapping="Wrap"
                                    Visibility="{Binding TagStatus, Converter={StaticResource NNVis}}"/>
-                    </StackPanel>
+                      </StackPanel>
+                    </Expander>
                 </Border>
 
                 <!-- 書き出し（進捗はモーダルで表示） -->
