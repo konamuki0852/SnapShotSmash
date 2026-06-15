@@ -1,0 +1,21 @@
+<UserControl x:Class="SmashSnapShot.Wpf.Controls.TrimRangeBar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Height="30">
+    <Border x:Name="Track" Background="{StaticResource Surface2Brush}" CornerRadius="6"
+            ClipToBounds="True" SizeChanged="Track_SizeChanged">
+        <Canvas x:Name="Canvas">
+            <!-- 除去区間(灰) → 残す範囲(緑半透明) → ハンドル の順で重ねる -->
+            <Canvas x:Name="RemovedLayer"/>
+            <Border x:Name="KeepRect" Height="30" CornerRadius="4"
+                    Background="#5546A758" BorderBrush="{StaticResource SuccessBrush}" BorderThickness="2"
+                    Cursor="ScrollWE" MouseLeftButtonDown="Body_Down"/>
+            <Border x:Name="LeftHandle" Width="14" Height="30" CornerRadius="4,0,0,4"
+                    Background="{StaticResource SuccessBrush}" Cursor="SizeWE"
+                    MouseLeftButtonDown="Left_Down"/>
+            <Border x:Name="RightHandle" Width="14" Height="30" CornerRadius="0,4,4,0"
+                    Background="{StaticResource SuccessBrush}" Cursor="SizeWE"
+                    MouseLeftButtonDown="Right_Down"/>
+        </Canvas>
+    </Border>
+</UserControl>

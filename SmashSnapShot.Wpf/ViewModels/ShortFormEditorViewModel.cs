@@ -39,6 +39,8 @@ public partial class ShortFormEditorViewModel : ObservableObject
     private async Task InitAsync()
     {
         TotalDuration = await _cutter.GetDurationAsync(FilePath);
+        TrimStart = 0;
+        TrimEnd = TotalDuration; // 既定は全体を残す
         var (w, h) = await _cutter.GetVideoSizeAsync(FilePath);
         if (w > 0 && h > 0)
         {
@@ -155,6 +157,24 @@ public partial class ShortFormEditorViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(ResultDurationText))]
     private double totalDuration;
 
+    // 残す範囲（頭/末尾トリミング）。TrimRangeBarのドラッグで変更される
+    [ObservableProperty] private double trimStart;
+    [ObservableProperty] private double trimEnd; // 0 は「末尾まで」を意味する（Init後に総尺へ設定）
+
+    partial void OnTrimStartChanged(double value) => RecomputeDuration();
+    partial void OnTrimEndChanged(double value) => RecomputeDuration();
+
+    /// <summary>有効な残す範囲の下限/上限（クランプ済み）</summary>
+    private (double Lo, double Hi) EffectiveBounds()
+    {
+        var total = TotalDuration;
+        if (total <= 0) return (0, 0);
+        var lo = Math.Clamp(TrimStart, 0, total);
+        var hi = TrimEnd <= 0 ? total : Math.Clamp(TrimEnd, 0, total);
+        if (hi < lo) (lo, hi) = (hi, lo);
+        return (lo, hi);
+    }
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ResultDurationText))]
     [NotifyPropertyChangedFor(nameof(OverLimit))]
@@ -246,12 +266,13 @@ public partial class ShortFormEditorViewModel : ObservableObject
 
     private List<(double Start, double End)> ComputeKeepRanges()
     {
-        var total = TotalDuration;
-        if (total <= 0) return new() { (0, 0) };
+        var (lo, hi) = EffectiveBounds();
+        if (hi - lo <= 0.05) return new() { (lo, lo) };
 
+        // 中間カット(除去区間)を残す範囲[lo,hi]内にクランプ
         var removes = RemoveRanges
-            .Select(r => (Start: Math.Clamp(Math.Min(r.Start, r.End), 0, total),
-                          End: Math.Clamp(Math.Max(r.Start, r.End), 0, total)))
+            .Select(r => (Start: Math.Clamp(Math.Min(r.Start, r.End), lo, hi),
+                          End: Math.Clamp(Math.Max(r.Start, r.End), lo, hi)))
             .Where(r => r.End - r.Start > 0.05)
             .OrderBy(r => r.Start)
             .ToList();
@@ -266,16 +287,16 @@ public partial class ShortFormEditorViewModel : ObservableObject
                 merged.Add(r);
         }
 
-        // 除去区間の補集合 = 残す区間
+        // [lo,hi] から除去区間を引いた補集合 = 残す区間
         var keep = new List<(double, double)>();
-        double cursor = 0;
+        double cursor = lo;
         foreach (var r in merged)
         {
             if (r.Start - cursor > 0.05) keep.Add((cursor, r.Start));
             cursor = r.End;
         }
-        if (total - cursor > 0.05) keep.Add((cursor, total));
-        if (keep.Count == 0) keep.Add((0, total));
+        if (hi - cursor > 0.05) keep.Add((cursor, hi));
+        if (keep.Count == 0) keep.Add((lo, hi));
         return keep;
     }
 

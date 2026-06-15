@@ -20,9 +20,6 @@ public partial class ShortFormEditorWindow : Window
         Player.Play();
         Player.Pause();
 
-        // 削除区間が増減したらシークバー表示を更新
-        ViewModel.RemoveRanges.CollectionChanged += (_, _) => RedrawTrim();
-
         _timer.Tick += Timer_Tick;
         _timer.Start();
         Closed += (_, _) =>
@@ -50,31 +47,6 @@ public partial class ShortFormEditorWindow : Window
     {
         if (Player.NaturalDuration.HasTimeSpan)
             Seek.Maximum = Player.NaturalDuration.TimeSpan.TotalSeconds;
-        RedrawTrim();
-    }
-
-    private void TrimTrack_SizeChanged(object sender, SizeChangedEventArgs e) => RedrawTrim();
-
-    /// <summary>削除区間をシークバー上に灰色ブロックで描画する（背景の緑＝残す区間）</summary>
-    private void RedrawTrim()
-    {
-        if (TrimCanvas is null) return;
-        TrimCanvas.Children.Clear();
-
-        var total = ViewModel.TotalDuration;
-        var w = TrimTrack.ActualWidth;
-        var h = TrimTrack.ActualHeight;
-        if (total <= 0 || w <= 0) return;
-
-        var gray = (System.Windows.Media.Brush)FindResource("MutedBrush");
-        foreach (var r in ViewModel.RemoveRanges)
-        {
-            var x = r.Start / total * w;
-            var rw = Math.Max(1, (r.End - r.Start) / total * w);
-            var rect = new System.Windows.Shapes.Rectangle { Width = rw, Height = h, Fill = gray };
-            Canvas.SetLeft(rect, x);
-            TrimCanvas.Children.Add(rect);
-        }
     }
 
     private void Player_MediaEnded(object sender, RoutedEventArgs e)
