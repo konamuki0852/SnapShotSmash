@@ -14,6 +14,7 @@
         <vm:MainViewModel/>
     </Window.DataContext>
 
+  <Grid>
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel MaxWidth="880" Margin="32,24">
 
@@ -184,4 +185,9 @@
 
         </StackPanel>
     </ScrollViewer>
+
+    <!-- バージョン（左上） -->
+    <TextBlock Text="{Binding AppVersion}" HorizontalAlignment="Left" VerticalAlignment="Top"
+               Margin="12,8,0,0" FontSize="12" Foreground="{StaticResource MutedBrush}" IsHitTestVisible="False"/>
+  </Grid>
 </Window>

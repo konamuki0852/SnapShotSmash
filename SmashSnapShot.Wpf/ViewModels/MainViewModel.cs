@@ -33,6 +33,8 @@ public partial class MainViewModel : ObservableObject
         _ = CheckFFmpegAsync();
     }
 
+    public string AppVersion => $"v{AppInfo.Version}";
+
     [ObservableProperty]
     private AppPhase phase = AppPhase.SelectFile;
 
