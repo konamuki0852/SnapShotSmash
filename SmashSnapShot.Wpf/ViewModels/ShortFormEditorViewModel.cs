@@ -137,17 +137,39 @@ public partial class ShortFormEditorViewModel : ObservableObject
 
     // ===== ツイート用タグ =====
     [ObservableProperty] private string tweetTags = "#スマブラSP #(自キャラ) #(相手キャラ)";
+    [ObservableProperty] private string tagStatus = "";
 
     private async Task DetectFightersAsync()
     {
-        if (MatchupCardPath is null || !OcrService.IsAvailable) return;
+        if (MatchupCardPath is null || !File.Exists(MatchupCardPath))
+        {
+            TagStatus = "対戦カード画像がありません。";
+            return;
+        }
+        if (!OcrService.IsAvailable)
+        {
+            TagStatus = "OCRが使えません。設定→時刻と言語→言語と地域→日本語→言語オプションで「OCR（光学式文字認識）」を追加してください。";
+            return;
+        }
         try
         {
-            var (left, right, _) = await _ocr.DetectFightersAsync(MatchupCardPath);
+            var (left, right, raw) = await _ocr.DetectFightersAsync(MatchupCardPath);
+            var jl = FighterNames.ToJapanese(left);
+            var jr = FighterNames.ToJapanese(right);
             string Tag(string? n) => string.IsNullOrWhiteSpace(n) ? "(キャラ)" : n;
-            TweetTags = $"#スマブラSP #{Tag(left)} #{Tag(right)}";
+            TweetTags = $"#スマブラSP #{Tag(jl)} #{Tag(jr)}";
+
+            var oneLine = string.Join(" / ", (raw ?? "").Split('\n', '\r')
+                .Select(s => s.Trim()).Where(s => s.Length > 0));
+            if (oneLine.Length > 120) oneLine = oneLine[..120] + "…";
+            TagStatus = string.IsNullOrWhiteSpace(oneLine)
+                ? "文字を読み取れませんでした（対戦カードに名前が写っているか確認）。"
+                : $"OCR読み取り: {oneLine}";
         }
-        catch { /* OCR失敗時はテンプレートのまま */ }
+        catch (Exception ex)
+        {
+            TagStatus = $"推定に失敗: {ex.Message}";
+        }
     }
 
     [RelayCommand]

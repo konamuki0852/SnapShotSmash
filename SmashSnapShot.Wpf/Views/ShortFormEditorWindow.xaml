@@ -360,6 +360,9 @@
                         </StackPanel>
                         <TextBlock Text="対戦カードの「1P/2P」名から自動推定します。誤りは直接編集してください。"
                                    Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding TagStatus}" Foreground="{StaticResource MutedBrush}" FontSize="12"
+                                   Margin="0,4,0,0" TextWrapping="Wrap"
+                                   Visibility="{Binding TagStatus, Converter={StaticResource NNVis}}"/>
                     </StackPanel>
                 </Border>
 
