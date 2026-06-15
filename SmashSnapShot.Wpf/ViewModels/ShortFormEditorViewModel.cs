@@ -45,6 +45,17 @@ public partial class ShortFormEditorViewModel : ObservableObject
             VideoPixelHeight = scaled - (scaled % 2); // 偶数化（FFmpegの-2に合わせる）
         }
         RecomputeDuration();
+
+        // 対戦カード（3秒フレーム上半分）のPNGを一時フォルダに生成
+        try
+        {
+            var dir = Path.Combine(Path.GetTempPath(), "SmashSnapShot", "shortform");
+            Directory.CreateDirectory(dir);
+            var path = Path.Combine(dir, $"matchup_{Guid.NewGuid():N}.png");
+            await _cutter.CreateMatchupCardAsync(FilePath, path);
+            if (File.Exists(path)) MatchupCardPath = path;
+        }
+        catch { /* 対戦カードは任意要素のため失敗しても続行 */ }
     }
 
     // ===== プリセット =====
@@ -88,6 +99,7 @@ public partial class ShortFormEditorViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CommentH))]
     [NotifyPropertyChangedFor(nameof(VideoY))]
+    [NotifyPropertyChangedFor(nameof(MatchupStripHeight))]
     private double videoPixelHeight = 608;
 
     [ObservableProperty]
@@ -100,6 +112,13 @@ public partial class ShortFormEditorViewModel : ObservableObject
 
     /// <summary>本体動画の上端Y（= ステータスバー + 上部コントロール + タイトル）。renderのpadに使う</summary>
     public double VideoY => StatusBarH + TopControlsH + TitleH;
+
+    // ===== 対戦カード（3秒フレーム上半分を下部に合成） =====
+    [ObservableProperty] private string? matchupCardPath;
+    [ObservableProperty] private bool matchupEnabled = true;
+
+    /// <summary>プレビュー用ストリップ高さ（本体動画の半分＝上半分クロップ相当）</summary>
+    public double MatchupStripHeight => VideoPixelHeight / 2;
 
     // ===== タイトル（複数行。行ごとに色/フォント/サイズ/縁取りを指定可。帯色は共通） =====
     public ObservableCollection<TitleLine> TitleLines { get; } = new();
@@ -373,8 +392,12 @@ public partial class ShortFormEditorViewModel : ObservableObject
             ? new BgmOptions(BgmPath!, BgmInSec, BgmOutSec, BgmVolume, BgmFadeIn, BgmFadeOut, BgmLoop)
             : null;
 
+        var matchup = MatchupEnabled && MatchupCardPath is not null && File.Exists(MatchupCardPath)
+            ? MatchupCardPath : null;
+
         var request = new ShortFormRenderRequest(
-            FilePath, overlayPng, keep, VideoY, OrigVolume, bgm, Fps, UseGpu, dialog.FileName);
+            FilePath, overlayPng, keep, VideoY, OrigVolume, bgm, Fps, UseGpu, dialog.FileName,
+            matchup, BottomControlsH);
 
         StatusMessage = "書き出し中...";
         var progress = new Progress<int>(p => { ExportProgress = p; });

@@ -90,6 +90,27 @@ public class VideoCutterService
         await RunFFmpegAsync(args, ThumbnailTimeout);
     }
 
+    /// <summary>
+    /// 対戦カード用ストリップを生成する。シーン開始3秒後（対戦キャラが大きく映る）のフレームを
+    /// 幅1080にスケールし、上半分（顔・上半身が見える高さ）をクロップしてPNG出力する。
+    /// </summary>
+    public async Task CreateMatchupCardAsync(string videoPath, string outputPng)
+    {
+        var duration = await GetDurationAsync(videoPath);
+        var at = duration > ThumbnailAtSeconds ? ThumbnailAtSeconds : duration / 2;
+        var args = new List<string>
+        {
+            "-hide_banner", "-nostdin",
+            "-protocol_whitelist", "file,pipe",
+            "-ss", at.ToString("F1"),
+            "-i", videoPath,
+            "-frames:v", "1",
+            "-vf", "scale=1080:-2,crop=iw:ih/2:0:0",
+            "-y", outputPng
+        };
+        await RunFFmpegAsync(args, ThumbnailTimeout);
+    }
+
     /// <summary>サムネイルをmp4にカバー画像として埋め込む（エクスプローラー等のプレビュー用）</summary>
     public async Task EmbedThumbnailAsync(string videoPath, string thumbJpg)
     {

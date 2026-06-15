@@ -13,6 +13,7 @@
         <conv:DoubleToGridLengthConverter x:Key="GL"/>
         <conv:BoolToVisibilityConverter x:Key="BVis"/>
         <conv:NotNullToVisibilityConverter x:Key="NNVis"/>
+        <conv:PathToImageConverter x:Key="PathImg"/>
     </Window.Resources>
 
     <Grid Margin="16">
@@ -21,8 +22,9 @@
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <!-- 左: プレビュー -->
-        <StackPanel Grid.Column="0" Width="380" Margin="0,0,16,0">
+        <!-- 左: プレビュー＋中間カット -->
+        <ScrollViewer Grid.Column="0" Width="396" VerticalScrollBarVisibility="Auto" Margin="0,0,16,0">
+         <StackPanel Width="380">
             <Border Background="Black" CornerRadius="10" Padding="0" ClipToBounds="True" Height="676">
                 <Viewbox>
                     <Grid Width="1080" Height="1920">
@@ -41,6 +43,20 @@
                                           MediaOpened="Player_MediaOpened" MediaEnded="Player_MediaEnded"/>
                         </Grid>
                         <views:ShortFormOverlay/>
+                        <!-- 対戦カード（3秒フレーム上半分）を下部コントロールの直上に合成。overlayより前面 -->
+                        <Grid Visibility="{Binding MatchupEnabled, Converter={StaticResource BVis}}">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="{Binding StatusBarH, Converter={StaticResource GL}}"/>
+                                <RowDefinition Height="{Binding TopControlsH, Converter={StaticResource GL}}"/>
+                                <RowDefinition Height="{Binding TitleH, Converter={StaticResource GL}}"/>
+                                <RowDefinition Height="{Binding VideoPixelHeight, Converter={StaticResource GL}}"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="{Binding BottomControlsH, Converter={StaticResource GL}}"/>
+                            </Grid.RowDefinitions>
+                            <Image Grid.Row="4" VerticalAlignment="Bottom" Stretch="Fill"
+                                   Height="{Binding MatchupStripHeight}"
+                                   Source="{Binding MatchupCardPath, Converter={StaticResource PathImg}}"/>
+                        </Grid>
                         <!-- セーフエリア: 予約行（ステータスバー/上部・下部コントロール）を破線で表示 -->
                         <Grid x:Name="SafeAreaLayer" Visibility="Collapsed">
                             <Grid.RowDefinitions>
@@ -86,7 +102,49 @@
 
             <CheckBox Content="セーフエリアを表示（ボタンが被る領域）" Margin="0,10,0,0"
                       Checked="SafeArea_Toggle" Unchecked="SafeArea_Toggle"/>
-        </StackPanel>
+            <CheckBox Content="対戦カード（冒頭のキャラ）を下部に合成" Margin="0,8,0,0"
+                      IsChecked="{Binding MatchupEnabled}"/>
+
+            <!-- 中間カット（プレビュー直下に配置） -->
+            <Border Style="{StaticResource Card}" Padding="14" Margin="0,12,0,0">
+                <StackPanel>
+                    <TextBlock Text="中間カット（不要区間を除去して詰める）" FontWeight="Bold" Margin="0,0,0,8"/>
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="削除開始" Style="{StaticResource SecondaryButton}" Padding="12,5" Click="CutStart_Click"/>
+                        <Button Content="ここまで削除（即トリミング）" Style="{StaticResource SecondaryButton}" Padding="12,5" Margin="8,0,0,0" Click="CutEnd_Click"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <Button Content="↶ 戻る" Style="{StaticResource SecondaryButton}" Padding="12,5" Command="{Binding UndoCommand}"/>
+                        <Button Content="↷ やり直し" Style="{StaticResource SecondaryButton}" Padding="12,5" Margin="8,0,0,0" Command="{Binding RedoCommand}"/>
+                    </StackPanel>
+                    <TextBlock Text="{Binding PendingText}" Foreground="{StaticResource MutedBrush}" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                    <ItemsControl ItemsSource="{Binding RemoveRanges}" Margin="0,6,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="{StaticResource Surface2Brush}" CornerRadius="6" Padding="10,6" Margin="0,3">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Center"/>
+                                        <Button Grid.Column="1" Content="削除" Style="{StaticResource SecondaryButton}" Padding="8,3"
+                                                Command="{Binding DataContext.DeleteRangeCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                CommandParameter="{Binding}"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Border Background="{StaticResource WarnBgBrush}" BorderBrush="{StaticResource WarnBrush}"
+                            BorderThickness="1" CornerRadius="6" Padding="10,7" Margin="0,8,0,0"
+                            Visibility="{Binding OverLimit, Converter={StaticResource BVis}}">
+                        <TextBlock Text="{Binding OverLimitText}" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap"/>
+                    </Border>
+                </StackPanel>
+            </Border>
+         </StackPanel>
+        </ScrollViewer>
 
         <!-- 右: 設定 -->
         <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
@@ -220,45 +278,6 @@
                                 <Slider Width="120" Minimum="0" Maximum="8" Value="{Binding CommentStroke2Thickness}" VerticalAlignment="Center"/>
                             </StackPanel>
                         </StackPanel>
-                    </StackPanel>
-                </Border>
-
-                <!-- 中間カット -->
-                <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,12">
-                    <StackPanel>
-                        <TextBlock Text="中間カット（不要区間を除去して詰める）" FontWeight="Bold" Margin="0,0,0,8"/>
-                        <StackPanel Orientation="Horizontal">
-                            <Button Content="削除開始" Style="{StaticResource SecondaryButton}" Padding="12,5" Click="CutStart_Click"/>
-                            <Button Content="ここまで削除（即トリミング）" Style="{StaticResource SecondaryButton}" Padding="12,5" Margin="8,0,0,0" Click="CutEnd_Click"/>
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <Button Content="↶ 戻る" Style="{StaticResource SecondaryButton}" Padding="12,5" Command="{Binding UndoCommand}"/>
-                            <Button Content="↷ やり直し" Style="{StaticResource SecondaryButton}" Padding="12,5" Margin="8,0,0,0" Command="{Binding RedoCommand}"/>
-                        </StackPanel>
-                        <TextBlock Text="{Binding PendingText}" Foreground="{StaticResource MutedBrush}" Margin="0,6,0,0"/>
-                        <ItemsControl ItemsSource="{Binding RemoveRanges}" Margin="0,6,0,0">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Background="{StaticResource Surface2Brush}" CornerRadius="6" Padding="10,6" Margin="0,3">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Center"/>
-                                            <Button Grid.Column="1" Content="削除" Style="{StaticResource SecondaryButton}" Padding="8,3"
-                                                    Command="{Binding DataContext.DeleteRangeCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                    CommandParameter="{Binding}"/>
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <Border Background="{StaticResource WarnBgBrush}" BorderBrush="{StaticResource WarnBrush}"
-                                BorderThickness="1" CornerRadius="6" Padding="10,7" Margin="0,8,0,0"
-                                Visibility="{Binding OverLimit, Converter={StaticResource BVis}}">
-                            <TextBlock Text="{Binding OverLimitText}" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap"/>
-                        </Border>
                     </StackPanel>
                 </Border>
 

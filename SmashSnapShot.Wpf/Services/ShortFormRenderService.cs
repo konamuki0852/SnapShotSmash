@@ -18,7 +18,9 @@ public record ShortFormRenderRequest(
     BgmOptions? Bgm,
     int Fps,
     bool UseGpu,
-    string OutputPath)
+    string OutputPath,
+    string? MatchupCardPath,
+    double BottomControlsH)
 {
     public double ExpectedDuration => KeepRanges.Sum(r => Math.Max(0, r.End - r.Start));
 }
@@ -53,6 +55,11 @@ public class ShortFormRenderService
         var sb = new StringBuilder();
         int k = req.KeepRanges.Count;
 
+        // 入力インデックス: 0=映像, 1=テキストPNG, [2=対戦カードPNG], [次=BGM]
+        const int textIdx = 1;
+        int matchupIdx = req.MatchupCardPath != null ? 2 : -1;
+        int bgmIdx = req.Bgm != null ? (matchupIdx >= 0 ? 3 : 2) : -1;
+
         // 映像: 各区間をtrim→concat→9:16黒キャンバスへpad
         for (int i = 0; i < k; i++)
         {
@@ -61,8 +68,16 @@ public class ShortFormRenderService
         }
         for (int i = 0; i < k; i++) sb.Append($"[v{i}]");
         sb.Append($"concat=n={k}:v=1:a=0,scale=1080:-2,pad=1080:1920:0:{F(req.VideoY)}:color=black[base];");
-        // overlay後にfpsでCFR化（VFR録画でも音声とずれないようにする）
-        sb.Append($"[base][1:v]overlay=0:0,fps={req.Fps.ToString(CultureInfo.InvariantCulture)}[outv];");
+
+        // 対戦カード（3秒フレーム上半分）を下部コントロールの直上に合成
+        var vlabel = "base";
+        if (matchupIdx >= 0)
+        {
+            sb.Append($"[base][{matchupIdx}:v]overlay=x=0:y=H-h-{F(req.BottomControlsH)}[vmatch];");
+            vlabel = "vmatch";
+        }
+        // テキストPNGを最前面に重ね、fpsでCFR化（VFR録画でも音声とずれないように）
+        sb.Append($"[{vlabel}][{textIdx}:v]overlay=0:0,fps={req.Fps.ToString(CultureInfo.InvariantCulture)}[outv];");
 
         // 音声: 同区間でtrim→concat→音量
         for (int i = 0; i < k; i++)
@@ -78,7 +93,7 @@ public class ShortFormRenderService
         {
             var dur = Math.Max(0, bgm.OutSec - bgm.InSec);
             sb.Append(';');
-            sb.Append($"[2:a]atrim={F(bgm.InSec)}:{F(bgm.OutSec)},asetpts=N/SR/TB,volume={F(bgm.Volume)}");
+            sb.Append($"[{bgmIdx}:a]atrim={F(bgm.InSec)}:{F(bgm.OutSec)},asetpts=N/SR/TB,volume={F(bgm.Volume)}");
             if (bgm.FadeIn > 0)
                 sb.Append($",afade=t=in:st=0:d={F(bgm.FadeIn)}");
             if (bgm.FadeOut > 0)
@@ -106,6 +121,10 @@ public class ShortFormRenderService
         // オーバーレイは1枚画像。overlayフィルタが最後のフレームを動画終端まで保持するため
         // -loop は付けない（付けると無限入力になり終了処理で停滞する）。
         a.Add("-i"); a.Add(req.OverlayPngPath);
+        if (req.MatchupCardPath is { } matchup)
+        {
+            a.Add("-i"); a.Add(matchup);
+        }
         if (req.Bgm is { } bgm)
         {
             if (bgm.Loop) { a.Add("-stream_loop"); a.Add("-1"); }

@@ -25,7 +25,14 @@ public partial class ShortFormEditorWindow : Window
 
         _timer.Tick += Timer_Tick;
         _timer.Start();
-        Closed += (_, _) => { _timer.Stop(); Player.Close(); };
+        Closed += (_, _) =>
+        {
+            _timer.Stop();
+            Player.Close();
+            // 対戦カードの一時PNGを片付ける
+            try { if (ViewModel.MatchupCardPath is { } p && System.IO.File.Exists(p)) System.IO.File.Delete(p); }
+            catch { }
+        };
     }
 
     private ShortFormEditorViewModel ViewModel => (ShortFormEditorViewModel)DataContext;
