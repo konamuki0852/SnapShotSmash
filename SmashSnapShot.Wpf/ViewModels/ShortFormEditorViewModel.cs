@@ -27,6 +27,8 @@ public partial class ShortFormEditorViewModel : ObservableObject
         };
         FontFamilies = System.Windows.Media.Fonts.SystemFontFamilies
             .Select(f => f.Source).OrderBy(s => s).ToList();
+        FontsView = System.Windows.Data.CollectionViewSource.GetDefaultView(FontFamilies);
+        FontsView.Filter = FontPredicate;
         LoadPersistedOrDefaults();
         _ = InitAsync();
     }
@@ -98,6 +100,23 @@ public partial class ShortFormEditorViewModel : ObservableObject
     public string FilePath { get; }
     public string FileName => Path.GetFileName(FilePath);
     public IReadOnlyList<string> FontFamilies { get; }
+
+    /// <summary>フォント選択用の絞り込み付きビュー（全フォント選択で共有）</summary>
+    public System.ComponentModel.ICollectionView FontsView { get; }
+
+    [ObservableProperty] private string fontFilter = "";
+
+    partial void OnFontFilterChanged(string value) => FontsView.Refresh();
+
+    private bool FontPredicate(object o)
+    {
+        var s = (string)o;
+        var matches = string.IsNullOrWhiteSpace(FontFilter)
+                      || s.Contains(FontFilter.Trim(), StringComparison.OrdinalIgnoreCase);
+        if (matches) return true;
+        // 使用中のフォントは隠さない（選択が消えるのを防ぐ）
+        return TitleLines.Any(l => l.FontFamily == s) || CommentLines.Any(l => l.FontFamily == s);
+    }
 
     private async Task InitAsync()
     {

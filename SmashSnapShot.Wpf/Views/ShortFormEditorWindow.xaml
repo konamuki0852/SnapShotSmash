@@ -191,6 +191,10 @@
                             <TextBlock Text="帯色" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="0,0,6,0"/>
                             <ctl:ColorPicker Hex="{Binding TitleBandColor, Mode=TwoWay}"/>
                         </StackPanel>
+                        <DockPanel Margin="0,0,0,8">
+                            <TextBlock DockPanel.Dock="Left" Text="フォント絞り込み" Width="100" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
+                            <TextBox Text="{Binding FontFilter, UpdateSourceTrigger=PropertyChanged}"/>
+                        </DockPanel>
 
                         <ItemsControl ItemsSource="{Binding TitleLines}">
                             <ItemsControl.ItemTemplate>
@@ -208,7 +212,7 @@
                                             <DockPanel Margin="0,8,0,0">
                                                 <TextBlock DockPanel.Dock="Left" Text="フォント" Width="70" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
                                                 <ComboBox SelectedItem="{Binding FontFamily}"
-                                                          ItemsSource="{Binding DataContext.FontFamilies, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                                          ItemsSource="{Binding DataContext.FontsView, RelativeSource={RelativeSource AncestorType=Window}}"/>
                                             </DockPanel>
                                             <DockPanel Margin="0,8,0,0">
                                                 <TextBlock DockPanel.Dock="Left" Text="サイズ" Width="70" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
@@ -265,7 +269,7 @@
                                                 <DockPanel Margin="0,8,0,0">
                                                     <TextBlock DockPanel.Dock="Left" Text="フォント" Width="70" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
                                                     <ComboBox SelectedItem="{Binding FontFamily}"
-                                                              ItemsSource="{Binding DataContext.FontFamilies, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                                              ItemsSource="{Binding DataContext.FontsView, RelativeSource={RelativeSource AncestorType=Window}}"/>
                                                 </DockPanel>
                                                 <DockPanel Margin="0,8,0,0">
                                                     <TextBlock DockPanel.Dock="Left" Text="サイズ" Width="70" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
