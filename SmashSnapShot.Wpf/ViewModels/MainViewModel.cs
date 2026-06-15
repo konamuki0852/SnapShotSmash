@@ -41,14 +41,17 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private bool ffmpegMissing;
 
-    // --- ファイル選択 ---
+    // --- ファイル選択（複数可） ---
 
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(StartCommand))]
-    private string? selectedFilePath;
+    /// <summary>選択された入力ファイル（フルパス）。順次処理する。</summary>
+    public ObservableCollection<string> SelectedFiles { get; } = new();
 
     [ObservableProperty]
     private string selectedFileInfo = "";
+
+    // 進捗の全体計算用（何ファイル目か）
+    private int _fileIndex;
+    private int _fileCount;
 
     // --- 進捗 ---
 
@@ -94,30 +97,50 @@ public partial class MainViewModel : ObservableObject
         FfmpegMissing = !await FFmpegLocator.IsAvailableAsync();
     }
 
-    /// <summary>ファイル選択（ダイアログ・D&D共通）</summary>
-    public void SetFile(string path)
+    /// <summary>ファイル追加（ダイアログ・D&D共通、複数可）。重複は無視して蓄積する。</summary>
+    public void SetFiles(IEnumerable<string> paths)
     {
         if (Phase != AppPhase.SelectFile) return;
 
-        var ext = Path.GetExtension(path);
-        if (!AllowedExtensions.Contains(ext))
+        int skipped = 0;
+        string? lastDir = null;
+        foreach (var path in paths)
         {
-            SelectedFilePath = null;
-            SelectedFileInfo = $"対応していないファイル形式です（対応: {string.Join(", ", AllowedExtensions)}）";
-            return;
+            if (!AllowedExtensions.Contains(Path.GetExtension(path))) { skipped++; continue; }
+            if (SelectedFiles.Contains(path)) continue;
+            SelectedFiles.Add(path);
+            lastDir = Path.GetDirectoryName(path);
         }
 
-        SelectedFilePath = path;
-        var size = new FileInfo(path).Length;
-        SelectedFileInfo = $"{Path.GetFileName(path)} ({FormatSize(size)})";
-
-        // 次回の読み込みダイアログの初期位置として記憶（D&Dでも更新）
-        var dir = Path.GetDirectoryName(path);
-        if (!string.IsNullOrEmpty(dir))
+        if (lastDir is not null)
         {
-            AppSettings.Instance.LastOpenFolder = dir;
+            AppSettings.Instance.LastOpenFolder = lastDir;
             AppSettings.Instance.Save();
         }
+        UpdateFileInfo(skipped);
+        StartCommand.NotifyCanExecuteChanged();
+    }
+
+    private void UpdateFileInfo(int skipped = 0)
+    {
+        if (SelectedFiles.Count == 0)
+        {
+            SelectedFileInfo = skipped > 0 ? "対応していないファイル形式です。" : "";
+            return;
+        }
+        long total = 0;
+        foreach (var f in SelectedFiles)
+            try { total += new FileInfo(f).Length; } catch { }
+        var note = skipped > 0 ? $"（非対応 {skipped} 件を除外）" : "";
+        SelectedFileInfo = $"{SelectedFiles.Count} 個のファイル / 合計 {FormatSize(total)}{note}";
+    }
+
+    [RelayCommand]
+    private void ClearFiles()
+    {
+        SelectedFiles.Clear();
+        UpdateFileInfo();
+        StartCommand.NotifyCanExecuteChanged();
     }
 
     private static string FormatSize(long bytes) => bytes switch
@@ -132,21 +155,22 @@ public partial class MainViewModel : ObservableObject
     {
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "録画ファイルを選択",
+            Title = "録画ファイルを選択（複数可）",
             Filter = "動画ファイル|*.mp4;*.mov;*.mkv;*.ts;*.m2ts;*.avi;*.webm",
+            Multiselect = true,
             // 読み込み元フォルダは保存先とは別に記憶する
             InitialDirectory = AppSettings.ExistingOrNull(AppSettings.Instance.LastOpenFolder) ?? ""
         };
         if (dialog.ShowDialog() == true)
-            SetFile(dialog.FileName);
+            SetFiles(dialog.FileNames);
     }
 
-    private bool CanStart() => SelectedFilePath is not null;
+    private bool CanStart() => SelectedFiles.Count > 0;
 
     [RelayCommand(CanExecute = nameof(CanStart))]
     private async Task StartAsync()
     {
-        if (SelectedFilePath is null) return;
+        if (SelectedFiles.Count == 0) return;
 
         Phase = AppPhase.Processing;
         OverallProgress = 0;
@@ -158,19 +182,28 @@ public partial class MainViewModel : ObservableObject
         Steps.Add(new StepViewModel("cutting", "シーンごとにカット"));
         Steps.Add(new StepViewModel("thumbnails", "プレビューを生成"));
 
-        var baseFileName = SanitizeFileName(Path.GetFileNameWithoutExtension(SelectedFilePath));
+        var files = SelectedFiles.ToList();
+        _fileCount = files.Count;
         var progress = new Progress<ProcessingProgress>(OnProgress);
 
         try
         {
-            var scenes = await _processing.ProcessAsync(SelectedFilePath, baseFileName, progress);
-
             Scenes.Clear();
-            for (int i = 0; i < scenes.Count; i++)
+            int globalIndex = 0;
+            for (_fileIndex = 0; _fileIndex < files.Count; _fileIndex++)
             {
-                var vm = new SceneViewModel(i, scenes[i], preselected: scenes[i].DurationSec > BattleMinSeconds);
-                vm.SelectionChanged += UpdateSelectedCount;
-                Scenes.Add(vm);
+                var input = files[_fileIndex];
+                var baseFileName = SanitizeFileName(Path.GetFileNameWithoutExtension(input));
+                // ファイルごとにステップ表示をリセット
+                foreach (var s in Steps) { s.State = StepState.Pending; s.Detail = ""; }
+
+                var scenes = await _processing.ProcessAsync(input, baseFileName, progress);
+                foreach (var sc in scenes)
+                {
+                    var vm = new SceneViewModel(globalIndex++, sc, preselected: sc.DurationSec > BattleMinSeconds);
+                    vm.SelectionChanged += UpdateSelectedCount;
+                    Scenes.Add(vm);
+                }
             }
             UpdateSelectedCount();
             Phase = AppPhase.Review;
@@ -223,8 +256,16 @@ public partial class MainViewModel : ObservableObject
                 break;
         }
 
+        if (_fileCount > 1)
+            StatusMessage = $"ファイル {_fileIndex + 1}/{_fileCount}・{StatusMessage}";
+
         if (StageWeights.TryGetValue(p.Stage, out var w))
-            OverallProgress = w.Start + w.Width * pct / 100.0;
+        {
+            var perFile = (w.Start + w.Width * pct / 100.0) / 100.0;
+            OverallProgress = _fileCount > 0
+                ? (_fileIndex + perFile) / _fileCount * 100.0
+                : perFile * 100.0;
+        }
     }
 
     /// <summary>出力ファイル名に使う元ファイル名部分を無害化する</summary>
@@ -249,7 +290,7 @@ public partial class MainViewModel : ObservableObject
             Title = "保存先フォルダを選択",
             // 保存先フォルダは読み込み元とは別に記憶する
             InitialDirectory = AppSettings.ExistingOrNull(AppSettings.Instance.LastSaveFolder)
-                               ?? Path.GetDirectoryName(SelectedFilePath) ?? ""
+                               ?? (SelectedFiles.Count > 0 ? Path.GetDirectoryName(SelectedFiles[0]) : null) ?? ""
         };
         if (dialog.ShowDialog() != true) return;
 
@@ -344,7 +385,8 @@ public partial class MainViewModel : ObservableObject
     private void Reset()
     {
         _processing.CleanupWorkDir();
-        SelectedFilePath = null;
+        SelectedFiles.Clear();
+        StartCommand.NotifyCanExecuteChanged();
         SelectedFileInfo = "";
         OverallProgress = 0;
         StatusMessage = "";

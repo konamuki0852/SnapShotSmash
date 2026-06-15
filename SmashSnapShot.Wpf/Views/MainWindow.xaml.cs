@@ -23,6 +23,6 @@ public partial class MainWindow : Window
     private void Window_Drop(object sender, DragEventArgs e)
     {
         if (e.Data.GetData(DataFormats.FileDrop) is string[] files && files.Length > 0)
-            ViewModel.SetFile(files[0]);
+            ViewModel.SetFiles(files);
     }
 }

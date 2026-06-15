@@ -15,8 +15,8 @@ public class VideoProcessingService
     private readonly VideoDetectorService _detector = new();
     private readonly VideoCutterService _cutter = new();
 
-    /// <summary>作業ディレクトリ（カット結果・サムネイルの一時置き場）</summary>
-    public string? WorkDir { get; private set; }
+    // 複数ファイルを順次処理するため、作業ディレクトリを蓄積する
+    private readonly List<string> _workDirs = new();
 
     public async Task<List<SceneInfo>> ProcessAsync(
         string inputPath,
@@ -36,16 +36,17 @@ public class VideoProcessingService
         var total = cutPoints.Count + 1;
         progress.Report(new("cutting", null, 0, total, $"{total} 個のシーンを検出しました。カットしています..."));
 
-        WorkDir = Path.Combine(Path.GetTempPath(), "SmashSnapShot", Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(WorkDir);
+        var workDir = Path.Combine(Path.GetTempPath(), "SmashSnapShot", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(workDir);
+        _workDirs.Add(workDir);
 
         var cutProgress = new Progress<(int current, int total)>(p =>
             progress.Report(new("cutting", null, p.current, p.total, null)));
-        var files = await _cutter.CutAsync(inputPath, cutPoints, WorkDir, baseFileName, cutProgress);
+        var files = await _cutter.CutAsync(inputPath, cutPoints, workDir, baseFileName, cutProgress);
 
         progress.Report(new("thumbnails", null, 0, files.Count, "プレビューを生成しています..."));
 
-        var thumbDir = Path.Combine(WorkDir, "thumbs");
+        var thumbDir = Path.Combine(workDir, "thumbs");
         Directory.CreateDirectory(thumbDir);
 
         // サムネイル生成+埋め込みは同時3ファイルまで並列実行して短縮
@@ -62,7 +63,7 @@ public class VideoProcessingService
                 await _cutter.EmbedThumbnailAsync(file, thumbPath);
                 var current = Interlocked.Increment(ref done);
                 progress.Report(new("thumbnails", null, current, files.Count, null));
-                return new SceneInfo(file, thumbPath, duration);
+                return new SceneInfo(file, thumbPath, duration, baseFileName);
             }
             finally { sem.Release(); }
         });
@@ -71,11 +72,13 @@ public class VideoProcessingService
         return scenes.OrderBy(s => s.FilePath).ToList();
     }
 
-    /// <summary>作業ディレクトリを削除する（保存完了後・やり直し時）</summary>
+    /// <summary>全作業ディレクトリを削除する（保存完了後・やり直し時）</summary>
     public void CleanupWorkDir()
     {
-        if (WorkDir is null) return;
-        try { Directory.Delete(WorkDir, true); } catch { }
-        WorkDir = null;
+        foreach (var dir in _workDirs)
+        {
+            try { Directory.Delete(dir, true); } catch { }
+        }
+        _workDirs.Clear();
     }
 }

@@ -38,16 +38,39 @@
                     <Border Background="{StaticResource Surface2Brush}" CornerRadius="10" Padding="32" Margin="0,0,0,16">
                         <StackPanel>
                             <TextBlock Text="🎮" FontSize="40" HorizontalAlignment="Center" Margin="0,0,0,8"/>
-                            <TextBlock Text="ここに録画ファイルをドラッグ＆ドロップ" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                            <TextBlock Text="ここに録画ファイルをドラッグ＆ドロップ（複数可）" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center"/>
                             <TextBlock Text="対応形式: mp4 / mov / mkv / ts / m2ts / avi / webm"
                                        Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" Margin="0,6,0,14"/>
-                            <Button Content="ファイルを選択..." Style="{StaticResource SecondaryButton}"
+                            <Button Content="ファイルを選択...（複数可）" Style="{StaticResource SecondaryButton}"
                                     HorizontalAlignment="Center" Command="{Binding SelectFileCommand}"/>
                         </StackPanel>
                     </Border>
-                    <TextBlock Text="{Binding SelectedFileInfo}" HorizontalAlignment="Center"
-                               Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,12"
-                               Visibility="{Binding SelectedFileInfo, Converter={StaticResource NotNullVis}}"/>
+
+                    <!-- 選択中のファイル一覧 -->
+                    <Border Background="{StaticResource Surface2Brush}" CornerRadius="8" Padding="10" Margin="0,0,0,10"
+                            Visibility="{Binding SelectedFileInfo, Converter={StaticResource NotNullVis}}">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,6">
+                                <TextBlock Text="{Binding SelectedFileInfo}" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
+                                <Button Content="クリア" Style="{StaticResource SecondaryButton}" Padding="8,3"
+                                        HorizontalAlignment="Right" Command="{Binding ClearFilesCommand}"/>
+                            </Grid>
+                            <ItemsControl ItemsSource="{Binding SelectedFiles}" MaxHeight="160">
+                                <ItemsControl.Template>
+                                    <ControlTemplate TargetType="ItemsControl">
+                                        <ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer>
+                                    </ControlTemplate>
+                                </ItemsControl.Template>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding}" Foreground="{StaticResource MutedBrush}" FontSize="12"
+                                                   TextTrimming="CharacterEllipsis" Margin="0,1"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
                     <Button Content="カット処理を開始" Style="{StaticResource PrimaryButton}"
                             HorizontalAlignment="Center" Command="{Binding StartCommand}"/>
 

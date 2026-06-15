@@ -25,6 +25,9 @@ public class PhaseToVisibilityConverter : IValueConverter
 /// </summary>
 public class PathToImageConverter : IValueConverter
 {
+    /// <summary>展開時の幅。小さくするとメモリ削減（多数のサムネイル表示向け）。</summary>
+    public int DecodePixelWidth { get; set; } = 480;
+
     public object? Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
         if (value is not string path || !File.Exists(path)) return null;
@@ -34,7 +37,7 @@ public class PathToImageConverter : IValueConverter
             bmp.BeginInit();
             bmp.CacheOption = BitmapCacheOption.OnLoad;
             bmp.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
-            bmp.DecodePixelWidth = 480;
+            bmp.DecodePixelWidth = DecodePixelWidth;
             bmp.UriSource = new Uri(path);
             bmp.EndInit();
             bmp.Freeze();

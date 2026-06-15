@@ -24,6 +24,8 @@
 
         <conv:PhaseToVisibilityConverter x:Key="PhaseVis"/>
         <conv:PathToImageConverter x:Key="PathToImage"/>
+        <!-- 多数（数百）のサムネイル用に小さく展開してメモリ削減 -->
+        <conv:PathToImageConverter x:Key="PathToThumb" DecodePixelWidth="240"/>
         <conv:NotNullToVisibilityConverter x:Key="NotNullVis"/>
         <BooleanToVisibilityConverter x:Key="BoolVis"/>
 
@@ -103,9 +105,10 @@
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
                                 <Border Grid.Row="0" CornerRadius="8,8,0,0" Background="Black" Height="112">
-                                    <Image Source="{Binding Info.ThumbPath, Converter={StaticResource PathToImage}}"
+                                    <Image Source="{Binding Info.ThumbPath, Converter={StaticResource PathToThumb}}"
                                            Stretch="UniformToFill"/>
                                 </Border>
                                 <Border x:Name="checkMark" Grid.Row="0" Width="22" Height="22" CornerRadius="4"
@@ -114,10 +117,13 @@
                                     <TextBlock Text="✔" Foreground="White" FontSize="13" FontWeight="Bold"
                                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
-                                <Grid Grid.Row="1" Margin="10,7">
+                                <Grid Grid.Row="1" Margin="10,7,10,0">
                                     <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" HorizontalAlignment="Left"/>
                                     <TextBlock Text="{Binding DurationText}" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Right"/>
                                 </Grid>
+                                <TextBlock Grid.Row="2" Text="{Binding SourceName}" Margin="10,1,10,7"
+                                           FontSize="11" Foreground="{StaticResource MutedBrush}"
+                                           TextTrimming="CharacterEllipsis"/>
                             </Grid>
                         </Border>
                         <ControlTemplate.Triggers>

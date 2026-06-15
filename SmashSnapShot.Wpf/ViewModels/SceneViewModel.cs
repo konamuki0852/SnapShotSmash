@@ -17,6 +17,7 @@ public partial class SceneViewModel : ObservableObject
     public SceneInfo Info { get; }
 
     public string Title => $"シーン {Index + 1}";
+    public string SourceName => Info.SourceName;
 
     public string DurationText
     {
