@@ -13,6 +13,7 @@ public partial class ShortFormEditorViewModel : ObservableObject
 {
     private readonly VideoCutterService _cutter = new();
     private readonly ShortFormRenderService _render = new();
+    private readonly OcrService _ocr = new();
 
     public ShortFormEditorViewModel(string filePath)
     {
@@ -129,6 +130,33 @@ public partial class ShortFormEditorViewModel : ObservableObject
             if (File.Exists(path)) MatchupCardPath = path;
         }
         catch { /* 対戦カードは任意要素のため失敗しても続行 */ }
+
+        // 対戦カードからキャラ名を推定してツイート用タグを生成
+        await DetectFightersAsync();
+    }
+
+    // ===== ツイート用タグ =====
+    [ObservableProperty] private string tweetTags = "#スマブラSP #(自キャラ) #(相手キャラ)";
+
+    private async Task DetectFightersAsync()
+    {
+        if (MatchupCardPath is null || !OcrService.IsAvailable) return;
+        try
+        {
+            var (left, right, _) = await _ocr.DetectFightersAsync(MatchupCardPath);
+            string Tag(string? n) => string.IsNullOrWhiteSpace(n) ? "(キャラ)" : n;
+            TweetTags = $"#スマブラSP #{Tag(left)} #{Tag(right)}";
+        }
+        catch { /* OCR失敗時はテンプレートのまま */ }
+    }
+
+    [RelayCommand]
+    private async Task RedetectTags() => await DetectFightersAsync();
+
+    [RelayCommand]
+    private void CopyTags()
+    {
+        try { System.Windows.Clipboard.SetText(TweetTags ?? ""); } catch { }
     }
 
     // ===== プリセット =====
