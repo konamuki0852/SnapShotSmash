@@ -431,23 +431,24 @@ public partial class ShortFormEditorViewModel : ObservableObject
 
     // ===== 書き出し =====
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ExportCommand))]
+    [NotifyPropertyChangedFor(nameof(NotExporting))]
     private bool isExporting;
+
+    public bool NotExporting => !IsExporting;
 
     [ObservableProperty] private int exportProgress;
     [ObservableProperty] private string statusMessage = "";
     [ObservableProperty] private string? resultPath;
 
-    private bool CanExport() => !IsExporting;
-
-    [RelayCommand(CanExecute = nameof(CanExport))]
-    private async Task ExportAsync()
+    /// <summary>保存先を選ぶ（検証＋ダイアログ）。キャンセル/不正ならnull。</summary>
+    public string? PrepareExportPath()
     {
         var keep = ComputeKeepRanges();
         if (keep.Sum(r => r.Item2 - r.Item1) <= 0.1)
         {
-            StatusMessage = "残る区間がありません。中間カットを見直してください。";
-            return;
+            System.Windows.MessageBox.Show("残る区間がありません。トリミング範囲や中間カットを見直してください。",
+                "ショート動画化", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+            return null;
         }
 
         var dialog = new Microsoft.Win32.SaveFileDialog
@@ -458,7 +459,7 @@ public partial class ShortFormEditorViewModel : ObservableObject
             InitialDirectory = AppSettings.ExistingOrNull(AppSettings.Instance.LastShortOutputFolder)
                                ?? Path.GetDirectoryName(FilePath) ?? ""
         };
-        if (dialog.ShowDialog() != true) return;
+        if (dialog.ShowDialog() != true) return null;
 
         var outDir = Path.GetDirectoryName(dialog.FileName);
         if (!string.IsNullOrEmpty(outDir))
@@ -466,7 +467,12 @@ public partial class ShortFormEditorViewModel : ObservableObject
             AppSettings.Instance.LastShortOutputFolder = outDir;
             AppSettings.Instance.Save();
         }
+        return dialog.FileName;
+    }
 
+    /// <summary>指定の保存先へレンダリングする（進捗はExportProgress/StatusMessageに反映）。</summary>
+    public async Task RenderToAsync(string outputPath)
+    {
         IsExporting = true;
         ExportProgress = 0;
         ResultPath = null;
@@ -493,7 +499,7 @@ public partial class ShortFormEditorViewModel : ObservableObject
             ? MatchupCardPath : null;
 
         var request = new ShortFormRenderRequest(
-            FilePath, overlayPng, keep, VideoY, OrigVolume, bgm, Fps, UseGpu, dialog.FileName,
+            FilePath, overlayPng, ComputeKeepRanges(), VideoY, OrigVolume, bgm, Fps, UseGpu, outputPath,
             matchup);
 
         StatusMessage = "書き出し中...";
@@ -501,7 +507,7 @@ public partial class ShortFormEditorViewModel : ObservableObject
         try
         {
             await _render.RenderAsync(request, progress);
-            ResultPath = dialog.FileName;
+            ResultPath = outputPath;
             StatusMessage = "ショート動画を書き出しました！";
             ExportProgress = 100;
         }

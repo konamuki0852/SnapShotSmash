@@ -83,6 +83,17 @@ public partial class ShortFormEditorWindow : Window
         => SafeAreaLayer.Visibility = ((System.Windows.Controls.CheckBox)sender).IsChecked == true
             ? Visibility.Visible : Visibility.Collapsed;
 
+    private async void Export_Click(object sender, RoutedEventArgs e)
+    {
+        var path = ViewModel.PrepareExportPath();
+        if (path is null) return; // キャンセル or 検証NG
+
+        var modal = new ExportProgressWindow { Owner = this, DataContext = ViewModel };
+        var render = ViewModel.RenderToAsync(path); // 書き出し開始（非同期）
+        modal.ShowDialog();                         // 完了までモーダル表示（処理中は閉じられない）
+        await render;
+    }
+
     private void CutStart_Click(object sender, RoutedEventArgs e)
         => ViewModel.MarkRemoveStart(Player.Position.TotalSeconds);
 
