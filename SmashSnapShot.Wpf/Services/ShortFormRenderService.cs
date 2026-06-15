@@ -59,28 +59,29 @@ public class ShortFormRenderService
         int matchupIdx = req.MatchupCardPath != null ? 2 : -1;
         int bgmIdx = req.Bgm != null ? (matchupIdx >= 0 ? 3 : 2) : -1;
 
-        // 映像: 各区間をtrim→concat→9:16黒キャンバスへpad
+        // 映像: 先頭でfpsによりCFR化してからtrim→concat。
+        // VFR録画でも時間軸が一定になり、音声(CBR)とずれない。
+        var fps = req.Fps.ToString(CultureInfo.InvariantCulture);
+        sb.Append($"[0:v]fps={fps}[vsrc];");
         for (int i = 0; i < k; i++)
         {
             var (s, e) = req.KeepRanges[i];
-            sb.Append($"[0:v]trim={F(s)}:{F(e)},setpts=PTS-STARTPTS[v{i}];");
+            sb.Append($"[vsrc]trim={F(s)}:{F(e)},setpts=PTS-STARTPTS[v{i}];");
         }
         for (int i = 0; i < k; i++) sb.Append($"[v{i}]");
         sb.Append($"concat=n={k}:v=1:a=0,scale=1080:-2,pad=1080:1920:0:{F(req.VideoY)}:color=black[base];");
 
-        // テキストPNGを先に重ねる（コメント帯が下部を覆う）
-        var fps = req.Fps.ToString(CultureInfo.InvariantCulture);
+        // テキストPNGを重ね、対戦カードを最前面に（fpsは先頭で適用済み）
         if (matchupIdx >= 0)
         {
             // 対戦カードはコメント帯より前面に。プレビュー(overlayより前面に表示)と重ね順を一致させる。
             // 下端アンカー(y=H-h)。コントロールと被ってもキャラのほとんどを映す方針。
             sb.Append($"[base][{textIdx}:v]overlay=0:0[vtext];");
-            sb.Append($"[vtext][{matchupIdx}:v]overlay=x=0:y=H-h,fps={fps}[outv];");
+            sb.Append($"[vtext][{matchupIdx}:v]overlay=x=0:y=H-h[outv];");
         }
         else
         {
-            // fpsでCFR化（VFR録画でも音声とずれないように）
-            sb.Append($"[base][{textIdx}:v]overlay=0:0,fps={fps}[outv];");
+            sb.Append($"[base][{textIdx}:v]overlay=0:0[outv];");
         }
 
         // 音声: 同区間でtrim→concat→音量
@@ -151,7 +152,8 @@ public class ShortFormRenderService
             a.Add("-preset"); a.Add("medium"); a.Add("-crf"); a.Add("20");
         }
         a.Add("-pix_fmt"); a.Add("yuv420p");
-        // 出力fpsはfilter側のfpsフィルタでCFR化済み（-rは付けない）
+        // CFRを徹底（fpsフィルタで先頭CFR化済み。muxでも固定フレームレートを強制し音ズレを防ぐ）
+        a.Add("-fps_mode"); a.Add("cfr");
         a.Add("-c:a"); a.Add("aac"); a.Add("-b:a"); a.Add("192k");
         a.Add("-movflags"); a.Add("+faststart");
         a.Add("-shortest");
