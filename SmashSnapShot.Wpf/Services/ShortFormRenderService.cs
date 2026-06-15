@@ -19,8 +19,7 @@ public record ShortFormRenderRequest(
     int Fps,
     bool UseGpu,
     string OutputPath,
-    string? MatchupCardPath,
-    double BottomControlsH)
+    string? MatchupCardPath)
 {
     public double ExpectedDuration => KeepRanges.Sum(r => Math.Max(0, r.End - r.Start));
 }
@@ -73,9 +72,10 @@ public class ShortFormRenderService
         var fps = req.Fps.ToString(CultureInfo.InvariantCulture);
         if (matchupIdx >= 0)
         {
-            // 対戦カードはコメント帯より前面に。プレビュー(overlayより前面に表示)と重ね順を一致させる
+            // 対戦カードはコメント帯より前面に。プレビュー(overlayより前面に表示)と重ね順を一致させる。
+            // 下端アンカー(y=H-h)。コントロールと被ってもキャラのほとんどを映す方針。
             sb.Append($"[base][{textIdx}:v]overlay=0:0[vtext];");
-            sb.Append($"[vtext][{matchupIdx}:v]overlay=x=0:y=H-h-{F(req.BottomControlsH)},fps={fps}[outv];");
+            sb.Append($"[vtext][{matchupIdx}:v]overlay=x=0:y=H-h,fps={fps}[outv];");
         }
         else
         {

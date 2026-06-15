@@ -26,7 +26,8 @@ public partial class ShortFormEditorViewModel : ObservableObject
         };
         FontFamilies = System.Windows.Media.Fonts.SystemFontFamilies
             .Select(f => f.Source).OrderBy(s => s).ToList();
-        TitleLines.Add(new TitleLine { Text = "" });
+        TitleLines.Add(new TextLine { Text = "" });
+        CommentLines.Add(new TextLine { Text = "", FontSize = 44 });
         ApplyPreset(ShortFormPreset.YouTubeShorts);
         _ = InitAsync();
     }
@@ -117,33 +118,35 @@ public partial class ShortFormEditorViewModel : ObservableObject
     [ObservableProperty] private string? matchupCardPath;
     [ObservableProperty] private bool matchupEnabled = true;
 
-    /// <summary>プレビュー用ストリップ高さ（本体動画の半分＝上半分クロップ相当）</summary>
-    public double MatchupStripHeight => VideoPixelHeight / 2;
+    /// <summary>プレビュー用ストリップ高さ（本体動画の上7/8クロップ相当）</summary>
+    public double MatchupStripHeight => VideoPixelHeight * VideoCutterService.MatchupCropRatio;
 
     // ===== タイトル（複数行。行ごとに色/フォント/サイズ/縁取りを指定可。帯色は共通） =====
-    public ObservableCollection<TitleLine> TitleLines { get; } = new();
+    public ObservableCollection<TextLine> TitleLines { get; } = new();
     [ObservableProperty] private string titleBandColor = "000000";
 
     [RelayCommand]
-    private void AddTitleLine() => TitleLines.Add(new TitleLine { Text = "" });
+    private void AddTitleLine() => TitleLines.Add(new TextLine { Text = "" });
 
     [RelayCommand]
-    private void RemoveTitleLine(TitleLine line)
+    private void RemoveTitleLine(TextLine line)
     {
         if (TitleLines.Count > 1) TitleLines.Remove(line);
     }
 
-    // ===== コメント（overlayが参照） =====
+    // ===== コメント（複数行。タイトルと同様。帯色・表示有無は共通） =====
     [ObservableProperty] private bool commentEnabled;
-    [ObservableProperty] private string commentText = "";
-    [ObservableProperty] private string commentFontFamily = "Yu Gothic UI";
-    [ObservableProperty] private double commentFontSize = 44;
-    [ObservableProperty] private string commentColor = "FFFFFF";
     [ObservableProperty] private string commentBandColor = "000000";
-    [ObservableProperty] private string commentStrokeColor = "000000";
-    [ObservableProperty] private double commentStrokeThickness = 0;
-    [ObservableProperty] private string commentStroke2Color = "FFFFFF";
-    [ObservableProperty] private double commentStroke2Thickness = 0;
+    public ObservableCollection<TextLine> CommentLines { get; } = new();
+
+    [RelayCommand]
+    private void AddCommentLine() => CommentLines.Add(new TextLine { Text = "", FontSize = 44 });
+
+    [RelayCommand]
+    private void RemoveCommentLine(TextLine line)
+    {
+        if (CommentLines.Count > 1) CommentLines.Remove(line);
+    }
 
     // ===== 中間カット =====
     public ObservableCollection<RemoveRange> RemoveRanges { get; } = new();
@@ -397,7 +400,7 @@ public partial class ShortFormEditorViewModel : ObservableObject
 
         var request = new ShortFormRenderRequest(
             FilePath, overlayPng, keep, VideoY, OrigVolume, bgm, Fps, UseGpu, dialog.FileName,
-            matchup, BottomControlsH);
+            matchup);
 
         StatusMessage = "書き出し中...";
         var progress = new Progress<int>(p => { ExportProgress = p; });

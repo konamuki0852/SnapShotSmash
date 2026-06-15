@@ -2,8 +2,10 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace SmashSnapShot.Wpf.Models.ShortForm;
 
-/// <summary>タイトルの1行。行ごとに文字・フォント・サイズ・色・縁取りを個別指定できる。</summary>
-public partial class TitleLine : ObservableObject
+/// <summary>
+/// タイトル/コメントの1行。行ごとに文字・フォント・サイズ・色・2重縁取りを個別指定できる。
+/// </summary>
+public partial class TextLine : ObservableObject
 {
     [ObservableProperty] private string text = "";
     [ObservableProperty] private string fontFamily = "Yu Gothic UI";

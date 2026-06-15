@@ -90,9 +90,12 @@ public class VideoCutterService
         await RunFFmpegAsync(args, ThumbnailTimeout);
     }
 
+    // 対戦カードに使うフレームの縦比率（上から7/8＝キャラのほとんどを映す）
+    public const double MatchupCropRatio = 7.0 / 8.0;
+
     /// <summary>
     /// 対戦カード用ストリップを生成する。シーン開始3秒後（対戦キャラが大きく映る）のフレームを
-    /// 幅1080にスケールし、上半分（顔・上半身が見える高さ）をクロップしてPNG出力する。
+    /// 幅1080にスケールし、上7/8（顔から下半身近くまで）をクロップしてPNG出力する。
     /// </summary>
     public async Task CreateMatchupCardAsync(string videoPath, string outputPng)
     {
@@ -105,7 +108,7 @@ public class VideoCutterService
             "-ss", at.ToString("F1"),
             "-i", videoPath,
             "-frames:v", "1",
-            "-vf", "scale=1080:-2,crop=iw:ih/2:0:0",
+            "-vf", "scale=1080:-2,crop=iw:floor(ih*7/8/2)*2:0:0",
             "-y", outputPng
         };
         await RunFFmpegAsync(args, ThumbnailTimeout);
