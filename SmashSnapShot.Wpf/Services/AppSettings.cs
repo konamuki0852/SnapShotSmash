@@ -15,6 +15,9 @@ public class AppSettings
     public string? LastBgmFolder { get; set; }
     public string? LastShortOutputFolder { get; set; }
 
+    /// <summary>ショート編集の保持パラメータ（時間トリミングを除く）</summary>
+    public ShortFormSettings ShortForm { get; set; } = new();
+
     private static AppSettings? _instance;
     public static AppSettings Instance => _instance ??= Load();
 

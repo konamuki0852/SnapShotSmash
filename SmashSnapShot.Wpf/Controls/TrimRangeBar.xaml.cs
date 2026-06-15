@@ -91,16 +91,20 @@ public partial class TrimRangeBar : UserControl
         Canvas.SetLeft(LeftHandle, xs);
         Canvas.SetLeft(RightHandle, xe - HandleWidth);
 
-        // 除去区間(灰)を残す範囲内に描画
+        // 除去区間(灰)を残す範囲内に描画し、除去分を合計
+        var winLo = TrimStart;
+        var winHi = TrimEnd <= 0 ? Total : TrimEnd;
+        double removedSum = 0;
         RemovedLayer.Children.Clear();
         if (RemovedRanges is not null)
         {
             foreach (var item in RemovedRanges)
             {
                 var (s, en) = ReadRange(item);
-                var lo = Math.Max(s, TrimStart);
-                var hi = Math.Min(en, TrimEnd <= 0 ? Total : TrimEnd);
+                var lo = Math.Max(s, winLo);
+                var hi = Math.Min(en, winHi);
                 if (hi - lo <= 0) continue;
+                removedSum += hi - lo;
                 var rx = XOf(lo);
                 var rect = new Rectangle
                 {
@@ -112,6 +116,17 @@ public partial class TrimRangeBar : UserControl
                 RemovedLayer.Children.Add(rect);
             }
         }
+
+        // 中央にトリミング後の長さを表示
+        var kept = Math.Max(0, (winHi - winLo) - removedSum);
+        DurText.Text = FormatDuration(kept);
+    }
+
+    private static string FormatDuration(double sec)
+    {
+        var m = (int)(sec / 60);
+        var s = sec % 60;
+        return m > 0 ? $"{m}:{s:00.0}" : $"{s:0.0}秒";
     }
 
     private static (double Start, double End) ReadRange(object item)

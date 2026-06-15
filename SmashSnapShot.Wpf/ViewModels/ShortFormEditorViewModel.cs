@@ -26,10 +26,72 @@ public partial class ShortFormEditorViewModel : ObservableObject
         };
         FontFamilies = System.Windows.Media.Fonts.SystemFontFamilies
             .Select(f => f.Source).OrderBy(s => s).ToList();
+        LoadPersistedOrDefaults();
+        _ = InitAsync();
+    }
+
+    private void LoadPersistedOrDefaults()
+    {
+        var s = AppSettings.Instance.ShortForm;
+        if (s.HasData)
+        {
+            ApplySettings(s);
+            return;
+        }
         TitleLines.Add(new TextLine { Text = "" });
         CommentLines.Add(new TextLine { Text = "", FontSize = 44 });
         ApplyPreset(ShortFormPreset.YouTubeShorts);
-        _ = InitAsync();
+    }
+
+    private static TextLine CloneLine(TextLine x) => new()
+    {
+        Text = x.Text, FontFamily = x.FontFamily, FontSize = x.FontSize, Color = x.Color,
+        StrokeColor = x.StrokeColor, StrokeThickness = x.StrokeThickness,
+        Stroke2Color = x.Stroke2Color, Stroke2Thickness = x.Stroke2Thickness
+    };
+
+    private void ApplySettings(ShortFormSettings s)
+    {
+        SelectedPreset = PresetCatalog.Get(s.Preset); // ApplyPresetで既定値→以下で上書き
+        StatusBarH = s.StatusBarH; TopControlsH = s.TopControlsH; TitleH = s.TitleH; BottomControlsH = s.BottomControlsH;
+        TitleBandColor = s.TitleBandColor; CommentBandColor = s.CommentBandColor;
+        CommentEnabled = s.CommentEnabled; MatchupEnabled = s.MatchupEnabled;
+        Fps = s.Fps; UseGpu = s.UseGpu;
+
+        TitleLines.Clear();
+        foreach (var l in s.TitleLines) TitleLines.Add(CloneLine(l));
+        if (TitleLines.Count == 0) TitleLines.Add(new TextLine { Text = "" });
+
+        CommentLines.Clear();
+        foreach (var l in s.CommentLines) CommentLines.Add(CloneLine(l));
+        if (CommentLines.Count == 0) CommentLines.Add(new TextLine { Text = "", FontSize = 44 });
+
+        BgmVolume = s.BgmVolume; OrigVolume = s.OrigVolume;
+        BgmFadeIn = s.BgmFadeIn; BgmFadeOut = s.BgmFadeOut; BgmLoop = s.BgmLoop;
+        if (!string.IsNullOrEmpty(s.BgmPath) && File.Exists(s.BgmPath))
+        {
+            BgmPath = s.BgmPath; BgmInSec = s.BgmInSec; BgmOutSec = s.BgmOutSec; BgmDuration = s.BgmOutSec;
+        }
+    }
+
+    /// <summary>時間トリミング以外の設定を保存する（ウィンドウを閉じるときに呼ぶ）</summary>
+    public void SaveSettings()
+    {
+        AppSettings.Instance.ShortForm = new ShortFormSettings
+        {
+            HasData = true,
+            Preset = SelectedPreset.Preset,
+            StatusBarH = StatusBarH, TopControlsH = TopControlsH, TitleH = TitleH, BottomControlsH = BottomControlsH,
+            TitleBandColor = TitleBandColor, CommentBandColor = CommentBandColor,
+            CommentEnabled = CommentEnabled, MatchupEnabled = MatchupEnabled,
+            Fps = Fps, UseGpu = UseGpu,
+            TitleLines = TitleLines.Select(CloneLine).ToList(),
+            CommentLines = CommentLines.Select(CloneLine).ToList(),
+            BgmPath = BgmPath, BgmInSec = BgmInSec, BgmOutSec = BgmOutSec,
+            BgmVolume = BgmVolume, OrigVolume = OrigVolume,
+            BgmFadeIn = BgmFadeIn, BgmFadeOut = BgmFadeOut, BgmLoop = BgmLoop
+        };
+        AppSettings.Instance.Save();
     }
 
     public string FilePath { get; }
@@ -40,7 +102,8 @@ public partial class ShortFormEditorViewModel : ObservableObject
     {
         TotalDuration = await _cutter.GetDurationAsync(FilePath);
         TrimStart = 0;
-        TrimEnd = TotalDuration; // 既定は全体を残す
+        // 既定の残す範囲はプラットフォーム最長尺（総尺が短ければ総尺）
+        TrimEnd = Math.Min(TotalDuration, MaxDurationSec);
         var (w, h) = await _cutter.GetVideoSizeAsync(FilePath);
         if (w > 0 && h > 0)
         {
@@ -48,6 +111,13 @@ public partial class ShortFormEditorViewModel : ObservableObject
             VideoPixelHeight = scaled - (scaled % 2); // 偶数化（FFmpegの-2に合わせる）
         }
         RecomputeDuration();
+
+        // 復元したBGMの実尺を取得（スライダー上限の補正）
+        if (BgmEnabled && BgmPath is not null)
+        {
+            var d = await _cutter.GetDurationAsync(BgmPath);
+            if (d > 0) BgmDuration = d;
+        }
 
         // 対戦カード（3秒フレーム上半分）のPNGを一時フォルダに生成
         try
@@ -78,6 +148,9 @@ public partial class ShortFormEditorViewModel : ObservableObject
         TitleH = def.TitleH;
         BottomControlsH = def.BottomControlsH;
         MaxDurationSec = def.MaxDurationSec;
+        // 残す範囲の長さをそのプラットフォームの最長尺に合わせる（総尺が分かっている場合）
+        if (TotalDuration > 0)
+            TrimEnd = Math.Min(TotalDuration, TrimStart + MaxDurationSec);
         RecomputeDuration();
     }
 

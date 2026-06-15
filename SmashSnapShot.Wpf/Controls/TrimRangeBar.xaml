@@ -9,7 +9,10 @@
             <Canvas x:Name="RemovedLayer"/>
             <Border x:Name="KeepRect" Height="30" CornerRadius="4"
                     Background="#5546A758" BorderBrush="{StaticResource SuccessBrush}" BorderThickness="2"
-                    Cursor="ScrollWE" MouseLeftButtonDown="Body_Down"/>
+                    Cursor="ScrollWE" MouseLeftButtonDown="Body_Down">
+                <TextBlock x:Name="DurText" Foreground="White" FontWeight="Bold" FontSize="13"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+            </Border>
             <Border x:Name="LeftHandle" Width="14" Height="30" CornerRadius="4,0,0,4"
                     Background="{StaticResource SuccessBrush}" Cursor="SizeWE"
                     MouseLeftButtonDown="Left_Down"/>
