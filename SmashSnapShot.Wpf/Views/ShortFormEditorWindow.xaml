@@ -84,7 +84,7 @@
                 <TextBlock x:Name="TimeText" Grid.Column="2" Grid.Row="0" Text="0:00.0" VerticalAlignment="Center"
                            Foreground="{StaticResource MutedBrush}" Margin="8,0,0,0" MinWidth="48"/>
                 <!-- 残す範囲のドラッグ式トリミングバー（緑=残す / 灰=中間カット） -->
-                <ctl:TrimRangeBar Grid.Column="1" Grid.Row="1" Margin="0,6,0,0"
+                <ctl:TrimRangeBar x:Name="TrimBar" Grid.Column="1" Grid.Row="1" Margin="0,6,0,0"
                                   Total="{Binding TotalDuration}"
                                   TrimStart="{Binding TrimStart, Mode=TwoWay}"
                                   TrimEnd="{Binding TrimEnd, Mode=TwoWay}"

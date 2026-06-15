@@ -22,6 +22,13 @@ public partial class TrimRangeBar : UserControl
     private double _startX;
     private double _initStart, _initEnd;
 
+    /// <summary>
+    /// ドラッグ中の「動かしているツマミ」の時間(秒)を通知する。
+    /// 始点/本体ドラッグでは残す範囲の先頭、終点ドラッグでは末尾を返す。
+    /// プレビュー(本体動画)をその時間へシークするために使う。
+    /// </summary>
+    public event EventHandler<double>? ScrubChanged;
+
     public TrimRangeBar()
     {
         InitializeComponent();
@@ -149,7 +156,15 @@ public partial class TrimRangeBar : UserControl
         _initStart = TrimStart;
         _initEnd = TrimEnd <= 0 ? Total : TrimEnd;
         CaptureMouse();
+        RaiseScrub();
         e.Handled = true;
+    }
+
+    /// <summary>動かしているツマミ側の時間をプレビューへ通知する</summary>
+    private void RaiseScrub()
+    {
+        var t = _mode == DragMode.Right ? (TrimEnd <= 0 ? Total : TrimEnd) : TrimStart;
+        ScrubChanged?.Invoke(this, t);
     }
 
     private void OnMouseMove(object sender, MouseEventArgs e)
@@ -173,6 +188,8 @@ public partial class TrimRangeBar : UserControl
                 TrimEnd = newStart + width;
                 break;
         }
+
+        RaiseScrub();
     }
 
     private void OnMouseUp(object sender, MouseButtonEventArgs e)

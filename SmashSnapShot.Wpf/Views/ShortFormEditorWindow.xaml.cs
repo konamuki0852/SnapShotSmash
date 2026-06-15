@@ -20,6 +20,9 @@ public partial class ShortFormEditorWindow : Window
         Player.Play();
         Player.Pause();
 
+        // トリミングバーのツマミをドラッグ中、その時間の本動画フレームをプレビューに表示する
+        TrimBar.ScrubChanged += TrimBar_ScrubChanged;
+
         _timer.Tick += Timer_Tick;
         _timer.Start();
         Closed += (_, _) =>
@@ -77,6 +80,22 @@ public partial class ShortFormEditorWindow : Window
     {
         if (Math.Abs(Player.Position.TotalSeconds - e.NewValue) > 0.5)
             Player.Position = TimeSpan.FromSeconds(e.NewValue);
+    }
+
+    /// <summary>
+    /// トリミングバーのツマミをドラッグ中、その時間の本動画フレームをプレビューに表示する。
+    /// MediaElementは ScrubbingEnabled=True なので一時停止中でも Position 変更でフレームが描画される。
+    /// </summary>
+    private void TrimBar_ScrubChanged(object? sender, double seconds)
+    {
+        if (!Player.NaturalDuration.HasTimeSpan) return;
+        // ドラッグ中は再生を止めて、そのフレームを見せる
+        if (_playing) { Player.Pause(); PlayBtn.Content = "▶"; _playing = false; }
+
+        var t = Math.Clamp(seconds, 0, Player.NaturalDuration.TimeSpan.TotalSeconds);
+        Player.Position = TimeSpan.FromSeconds(t);
+        Seek.Value = t;
+        TimeText.Text = Fmt(t);
     }
 
     private void SafeArea_Toggle(object sender, RoutedEventArgs e)
