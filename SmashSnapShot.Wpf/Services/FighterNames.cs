@@ -81,7 +81,8 @@ public static class FighterNames
         ["TERRY"] = "テリー",
         ["BYLETH"] = "ベレト", // ベレス含む
         ["MINMIN"] = "ミェンミェン", ["MINMINN"] = "ミェンミェン",
-        ["STEVE"] = "スティーブ", ["ALEX"] = "スティーブ",
+        ["STEVE"] = "スティーブ", ["ALEX"] = "アレックス",
+        ["ZOMBIE"] = "ゾンビ", ["ENDERMAN"] = "エンダーマン",
         ["SEPHIROTH"] = "セフィロス",
         ["PYRA"] = "ホムラ", ["MYTHRA"] = "ヒカリ", ["PYRAMYTHRA"] = "ホムラ／ヒカリ",
         ["KAZUYA"] = "カズヤ",
