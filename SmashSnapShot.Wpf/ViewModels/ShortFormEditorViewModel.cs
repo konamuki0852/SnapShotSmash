@@ -833,7 +833,8 @@ public partial class ShortFormEditorViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            StatusMessage = ex.Message;
+            var (summary, hint, _) = FriendlyError.Describe(ex);
+            StatusMessage = string.IsNullOrEmpty(hint) ? summary : $"{summary}\n{hint}";
         }
         finally
         {

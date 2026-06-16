@@ -34,6 +34,11 @@ public static class FriendlyError
             return ("処理が時間内に終わらず中断しました。",
                     "ファイルが非常に長い／重い可能性があります。短いファイルで試すか、時間をおいて再実行してください。", raw);
 
+        // ショート書き出しの失敗
+        if (lower.Contains("書き出し") || lower.Contains("オーバーレイ"))
+            return ("動画の書き出しに失敗しました。",
+                    "設定やファイルを確認してもう一度お試しください。出力設定で GPUエンコードのオン/オフを切り替えると改善する場合があります。", raw);
+
         // FFmpeg一般エラー
         if (lower.Contains("ffmpeg"))
             return ("動画の処理に失敗しました。",
