@@ -237,10 +237,47 @@ public partial class MainViewModel : ObservableObject
         StatusMessage = "キャンセルしています...";
     }
 
+    /// <summary>
+    /// 一時フォルダ（%TEMP%）の空き容量を確認する。カット結果は入力とほぼ同容量を
+    /// 一時フォルダに書き出すため、不足しそうなら警告して続行可否を問う。
+    /// </summary>
+    private bool HasEnoughDiskSpace()
+    {
+        long totalInput = 0;
+        foreach (var f in SelectedFiles)
+        {
+            try { totalInput += new FileInfo(f).Length; } catch { }
+        }
+        if (totalInput <= 0) return true; // サイズ不明ならチェックしない
+
+        var required = (long)(totalInput * 1.1); // カット結果＋余裕
+        try
+        {
+            var root = Path.GetPathRoot(Path.GetTempPath());
+            if (string.IsNullOrEmpty(root)) return true;
+
+            var free = new DriveInfo(root).AvailableFreeSpace;
+            if (free >= required) return true;
+
+            var r = System.Windows.MessageBox.Show(
+                $"分割には一時フォルダ（{root}）に約 {FormatSize(required)} の空きが必要ですが、" +
+                $"現在の空きは約 {FormatSize(free)} です。\n" +
+                "空き容量が不足すると処理が途中で失敗することがあります。このまま続行しますか？",
+                "ディスク空き容量の確認",
+                System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning);
+            return r == System.Windows.MessageBoxResult.Yes;
+        }
+        catch
+        {
+            return true; // 空き容量を取得できない場合はブロックしない
+        }
+    }
+
     [RelayCommand(CanExecute = nameof(CanStart))]
     private async Task StartAsync()
     {
         if (SelectedFiles.Count == 0) return;
+        if (!HasEnoughDiskSpace()) return;
 
         Phase = AppPhase.Processing;
         OverallProgress = 0;
