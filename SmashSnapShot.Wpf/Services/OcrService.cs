@@ -8,14 +8,14 @@ namespace SmashSnapShot.Wpf.Services;
 
 /// <summary>
 /// 対戦カード(VS画面)からキャラ名をWindows標準OCRで推定する。
-/// 「1P/2P」の文字に依存せず、語の「位置(左/右半分)」と「大きさ(目立つ語)」で
-/// 左右のキャラ名を選ぶ。OCR言語が未導入なら利用不可。
+/// 1P(左半分)と2P(右半分)をそれぞれ切り出して別々にOCR(計2回)することで認識率を上げる。
+/// キャラ名は必ずアルファベットなので検知はASCII限定（変換後の名前は日本語）。
 /// </summary>
 public class OcrService
 {
     public static bool IsAvailable => OcrEngine.AvailableRecognizerLanguages.Count > 0;
 
-    // キャラ名でない頻出語（大文字化して比較）
+    // キャラ名でない頻出語（英字のみ・大文字化して比較）
     private static readonly HashSet<string> Stop = new()
     {
         "VS", "CPU", "COM", "GO", "GAME", "READY", "FIGHT", "SMASH",
@@ -23,46 +23,72 @@ public class OcrService
         "IP", "IIP", "ZP", "EP", "TP" // 「1P/2P」のOCR誤読除け
     };
 
-    public async Task<(string? Left, string? Right, string Raw)> DetectFightersAsync(string imagePath)
+    // 名前として採用する最小の文字サイズ比（その半分内の最大語の面積比）。小さな説明文を除外。
+    private const double MinAreaRatio = 0.4;
+
+    /// <summary>左右それぞれの名前候補語(読み順)と、診断表示用の読み取り文字列を返す。</summary>
+    public async Task<(IReadOnlyList<string> Left, IReadOnlyList<string> Right, string Raw)> DetectFightersAsync(string imagePath)
     {
         OcrEngine? engine = null;
         try { engine = OcrEngine.TryCreateFromLanguage(new Language("ja")); } catch { }
         engine ??= OcrEngine.TryCreateFromUserProfileLanguages();
-        if (engine is null) return (null, null, "");
+        if (engine is null) return (Array.Empty<string>(), Array.Empty<string>(), "");
 
         var file = await StorageFile.GetFileFromPathAsync(imagePath);
         using var stream = await file.OpenAsync(FileAccessMode.Read);
         var decoder = await BitmapDecoder.CreateAsync(stream);
-        double width = decoder.PixelWidth;
-        using var bitmap = await decoder.GetSoftwareBitmapAsync();
+        uint w = decoder.PixelWidth, h = decoder.PixelHeight;
+        uint half = w / 2;
+
+        // 1P=左半分 / 2P=右半分 を別々にOCR
+        var (leftTokens, leftRaw) = await OcrHalfAsync(engine, decoder, 0, half, h);
+        var (rightTokens, rightRaw) = await OcrHalfAsync(engine, decoder, half, w - half, h);
+
+        var raw = $"1P: {(leftRaw.Length > 0 ? leftRaw : "?")} / 2P: {(rightRaw.Length > 0 ? rightRaw : "?")}";
+        return (leftTokens, rightTokens, raw);
+    }
+
+    /// <summary>画像の指定範囲を切り出してOCRし、名前候補語(読み順)と全読み取り語を返す。</summary>
+    private static async Task<(IReadOnlyList<string> Tokens, string Raw)> OcrHalfAsync(
+        OcrEngine engine, BitmapDecoder decoder, uint x, uint width, uint height)
+    {
+        var transform = new BitmapTransform
+        {
+            Bounds = new BitmapBounds { X = x, Y = 0, Width = width, Height = height }
+        };
+        using var bitmap = await decoder.GetSoftwareBitmapAsync(
+            BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied,
+            transform, ExifOrientationMode.IgnoreExifOrientation, ColorManagementMode.DoNotColorManage);
 
         var result = await engine.RecognizeAsync(bitmap);
 
-        // 語ごとに「中心X・面積(大きさ)・整形名」を集める
-        var cands = new List<(double Cx, double Area, string Name)>();
+        var words = new List<(double X, double Area, string Name)>();
+        var all = new List<string>();
         foreach (var line in result.Lines)
         {
-            foreach (var w in line.Words)
+            foreach (var word in line.Words)
             {
-                // 数字はキャラ名のOCR誤読（例: GANONDORF→GA20200R）の可能性があるので残し、
-                // あいまい一致でワイルドカードとして使う。フィルタは英字だけで判定する。
-                var name = CleanAlnum(w.Text);
+                var name = CleanAlnum(word.Text);
+                if (name.Length > 0) all.Add(name);
                 var letters = new string(name.Where(char.IsLetter).ToArray());
                 if (letters.Length < 2 || Stop.Contains(letters.ToUpperInvariant())) continue;
-                var r = w.BoundingRect;
-                cands.Add((r.X + r.Width / 2, r.Width * r.Height, name));
+                var r = word.BoundingRect;
+                words.Add((r.X, r.Width * r.Height, name));
             }
         }
 
-        var mid = width / 2;
-        string? left = cands.Where(c => c.Cx < mid).OrderByDescending(c => c.Area).Select(c => c.Name).FirstOrDefault();
-        string? right = cands.Where(c => c.Cx >= mid).OrderByDescending(c => c.Area).Select(c => c.Name).FirstOrDefault();
+        IReadOnlyList<string> tokens = Array.Empty<string>();
+        if (words.Count > 0)
+        {
+            var maxArea = words.Max(t => t.Area);
+            tokens = words
+                .Where(t => t.Area >= maxArea * MinAreaRatio) // 名前と同程度の大きさだけ
+                .OrderBy(t => t.X)                            // 読み順（連結用）
+                .Select(t => t.Name)
+                .ToList();
+        }
 
-        // 診断表示用も、検知に使うアルファベット表記だけにする（漢字・かなのノイズは除く）
-        var raw = string.Join(" ", result.Lines.SelectMany(l => l.Words)
-            .Select(w => CleanAlnum(w.Text)).Where(t => t.Length > 0));
-
-        return (left, right, raw);
+        return (tokens, string.Join(" ", all));
     }
 
     /// <summary>

@@ -167,16 +167,45 @@ public static class FighterNames
     public static string? ToJapanese(string? name)
     {
         if (string.IsNullOrWhiteSpace(name)) return name;
-        var raw = Normalize(name); // 英数字・大文字
-        if (raw.Length == 0) return name;
+        return ToJapaneseFromTokens(new[] { name }) ?? name; // 後方互換: 不一致なら元の文字列
+    }
 
-        // 1) 完全一致（数字を除いた英字キーで）
+    /// <summary>
+    /// 同じ側で読み取った複数語から最も近いキャラ名を選ぶ。
+    /// 各語に加え、語の連結(例: DONKEY+KONG→DONKEYKONG)も候補にする。
+    /// （PIKMIN ＆ OLIMAR のように一部の語だけがキー[OLIMAR]の場合にも対応）
+    /// 閾値以上の一致が無ければ null。
+    /// </summary>
+    public static string? ToJapaneseFromTokens(IEnumerable<string> tokens)
+    {
+        var toks = tokens.Select(Normalize).Where(t => t.Length > 0).ToList();
+        if (toks.Count == 0) return null;
+
+        var candidates = new List<string>(toks);
+        if (toks.Count > 1) candidates.Add(string.Concat(toks)); // 連結も候補に
+
+        string? best = null;
+        double bestScore = 0;
+        foreach (var cand in candidates)
+        {
+            var (jp, score) = MatchOne(cand);
+            if (score > bestScore) { bestScore = score; best = jp; }
+        }
+        return bestScore >= MatchThreshold ? best : null;
+    }
+
+    /// <summary>
+    /// 1語に対する最良一致を返す。完全一致は1.0、それ以外はあいまい一致の類似度。
+    /// 数字はOCRの誤読(=任意の文字)としてワイルドカード扱い。
+    /// </summary>
+    private static (string? Jp, double Score) MatchOne(string raw)
+    {
+        // 完全一致（数字を除いた英字キーで）
         var letters = new string(raw.Where(char.IsLetter).ToArray());
         if (letters.Length > 0 && Effective.TryGetValue(letters, out var exact))
-            return exact;
+            return (exact, 1.0);
 
-        // 2) あいまい一致：数字はOCRの誤読(=任意の文字)とみなし、レーベンシュタイン
-        //    距離で最も近いキャラ名を選ぶ。完全一致でなくても似ていれば採用する。
+        // あいまい一致：レーベンシュタイン距離で最も近いキャラ名
         string? best = null;
         double bestScore = 0;
         foreach (var kv in Effective)
@@ -184,7 +213,7 @@ public static class FighterNames
             var score = Similarity(raw, kv.Key);
             if (score > bestScore) { bestScore = score; best = kv.Value; }
         }
-        return bestScore >= MatchThreshold ? best : name;
+        return (best, bestScore);
     }
 
     /// <summary>0..1 の類似度。OCR側の数字は任意の1文字に一致するワイルドカードとして扱う。</summary>

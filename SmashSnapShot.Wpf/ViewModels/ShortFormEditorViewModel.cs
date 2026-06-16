@@ -185,8 +185,8 @@ public partial class ShortFormEditorViewModel : ObservableObject
         try
         {
             var (left, right, raw) = await _ocr.DetectFightersAsync(MatchupCardPath);
-            var jl = FighterNames.ToJapanese(left);
-            var jr = FighterNames.ToJapanese(right);
+            var jl = FighterNames.ToJapaneseFromTokens(left);
+            var jr = FighterNames.ToJapaneseFromTokens(right);
             string Tag(string? n) => string.IsNullOrWhiteSpace(n) ? "(キャラ)" : n;
             TweetTags = $"#スマブラSP #{Tag(jl)} #{Tag(jr)}";
 
