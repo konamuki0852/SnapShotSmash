@@ -427,7 +427,15 @@ public partial class MainViewModel : ObservableObject
         foreach (var s in Scenes) s.IsSelected = false;
     }
 
-    private bool CanSaveSelected() => SelectedCount > 0;
+    // 長い処理中（保存など）の全画面オーバーレイ
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveSelectedCommand))]
+    private bool isBusy;
+
+    [ObservableProperty]
+    private string busyMessage = "";
+
+    private bool CanSaveSelected() => SelectedCount > 0 && !IsBusy;
 
     [RelayCommand(CanExecute = nameof(CanSaveSelected))]
     private async Task SaveSelectedAsync()
@@ -458,6 +466,8 @@ public partial class MainViewModel : ObservableObject
         }
 
         StatusMessage = "保存しています...";
+        BusyMessage = $"{selected.Count} 件を保存しています...";
+        IsBusy = true;
         try
         {
             SavedFiles.Clear();
@@ -482,6 +492,10 @@ public partial class MainViewModel : ObservableObject
         {
             ErrorMessage = $"保存中にエラーが発生しました: {ex.Message}";
             Phase = AppPhase.Error;
+        }
+        finally
+        {
+            IsBusy = false;
         }
     }
 
