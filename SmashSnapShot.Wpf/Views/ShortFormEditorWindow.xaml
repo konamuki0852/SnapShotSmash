@@ -185,26 +185,10 @@
                 <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,12">
                     <Expander Style="{StaticResource Section}" Header="レイアウト（行の高さ）">
                       <StackPanel>
-                        <DockPanel Margin="0,2">
-                            <TextBlock DockPanel.Dock="Left" Text="ステータスバー" Width="120" Foreground="{StaticResource MutedBrush}"/>
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding StatusBarH, StringFormat={}{0:F0}px}" Width="56" TextAlignment="Right"/>
-                            <Slider Minimum="0" Maximum="400" Value="{Binding StatusBarH}" VerticalAlignment="Center"/>
-                        </DockPanel>
-                        <DockPanel Margin="0,2">
-                            <TextBlock DockPanel.Dock="Left" Text="上部コントロール" Width="120" Foreground="{StaticResource MutedBrush}"/>
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding TopControlsH, StringFormat={}{0:F0}px}" Width="56" TextAlignment="Right"/>
-                            <Slider Minimum="0" Maximum="400" Value="{Binding TopControlsH}" VerticalAlignment="Center"/>
-                        </DockPanel>
-                        <DockPanel Margin="0,2">
-                            <TextBlock DockPanel.Dock="Left" Text="タイトル行" Width="120" Foreground="{StaticResource MutedBrush}"/>
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding TitleH, StringFormat={}{0:F0}px}" Width="56" TextAlignment="Right"/>
-                            <Slider Minimum="0" Maximum="700" Value="{Binding TitleH}" VerticalAlignment="Center"/>
-                        </DockPanel>
-                        <DockPanel Margin="0,2">
-                            <TextBlock DockPanel.Dock="Left" Text="下部コントロール" Width="120" Foreground="{StaticResource MutedBrush}"/>
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding BottomControlsH, StringFormat={}{0:F0}px}" Width="56" TextAlignment="Right"/>
-                            <Slider Minimum="0" Maximum="700" Value="{Binding BottomControlsH}" VerticalAlignment="Center"/>
-                        </DockPanel>
+                        <ctl:LabeledSlider Label="ステータスバー" Unit="px" Minimum="0" Maximum="400" Value="{Binding StatusBarH, Mode=TwoWay}" Margin="0,2"/>
+                        <ctl:LabeledSlider Label="上部コントロール" Unit="px" Minimum="0" Maximum="400" Value="{Binding TopControlsH, Mode=TwoWay}" Margin="0,2"/>
+                        <ctl:LabeledSlider Label="タイトル行" Unit="px" Minimum="0" Maximum="700" Value="{Binding TitleH, Mode=TwoWay}" Margin="0,2"/>
+                        <ctl:LabeledSlider Label="下部コントロール" Unit="px" Minimum="0" Maximum="700" Value="{Binding BottomControlsH, Mode=TwoWay}" Margin="0,2"/>
                         <TextBlock Text="{Binding CommentH, StringFormat=コメント行（自動）: {0:F0}px}"
                                    Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0"/>
                       </StackPanel>
@@ -242,11 +226,8 @@
                                                 <ComboBox SelectedItem="{Binding FontFamily}"
                                                           ItemsSource="{Binding DataContext.FontsView, RelativeSource={RelativeSource AncestorType=Window}}"/>
                                             </DockPanel>
-                                            <DockPanel Margin="0,8,0,0">
-                                                <TextBlock DockPanel.Dock="Left" Text="サイズ" Width="70" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
-                                                <TextBlock DockPanel.Dock="Right" Text="{Binding FontSize, StringFormat={}{0:F0}}" Width="40" TextAlignment="Right"/>
-                                                <Slider Minimum="24" Maximum="140" Value="{Binding FontSize}" VerticalAlignment="Center"/>
-                                            </DockPanel>
+                                            <ctl:LabeledSlider Label="サイズ" LabelWidth="70" Minimum="24" Maximum="140"
+                                                               Value="{Binding FontSize, Mode=TwoWay}" Margin="0,8,0,0"/>
                                             <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                                                 <TextBlock Text="文字色" VerticalAlignment="Center" Width="70" Foreground="{StaticResource MutedBrush}"/>
                                                 <ctl:ColorPicker Hex="{Binding Color, Mode=TwoWay}"/>
@@ -299,11 +280,8 @@
                                                     <ComboBox SelectedItem="{Binding FontFamily}"
                                                               ItemsSource="{Binding DataContext.FontsView, RelativeSource={RelativeSource AncestorType=Window}}"/>
                                                 </DockPanel>
-                                                <DockPanel Margin="0,8,0,0">
-                                                    <TextBlock DockPanel.Dock="Left" Text="サイズ" Width="70" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
-                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding FontSize, StringFormat={}{0:F0}}" Width="40" TextAlignment="Right"/>
-                                                    <Slider Minimum="20" Maximum="120" Value="{Binding FontSize}" VerticalAlignment="Center"/>
-                                                </DockPanel>
+                                                <ctl:LabeledSlider Label="サイズ" LabelWidth="70" Minimum="20" Maximum="120"
+                                                                   Value="{Binding FontSize, Mode=TwoWay}" Margin="0,8,0,0"/>
                                                 <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                                                     <TextBlock Text="文字色" VerticalAlignment="Center" Width="70" Foreground="{StaticResource MutedBrush}"/>
                                                     <ctl:ColorPicker Hex="{Binding Color, Mode=TwoWay}"/>
