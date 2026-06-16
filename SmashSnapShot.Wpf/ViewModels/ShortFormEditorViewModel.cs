@@ -247,6 +247,25 @@ public partial class ShortFormEditorViewModel : ObservableObject
         RecomputeDuration();
     }
 
+    /// <summary>レイアウト（帯の高さ）を現在プリセットの既定値に戻す。トリミングは変更しない。</summary>
+    [RelayCommand]
+    private void ResetLayout()
+    {
+        var def = SelectedPreset;
+        StatusBarH = def.StatusBarH;
+        TopControlsH = def.TopControlsH;
+        TitleH = def.TitleH;
+        BottomControlsH = def.BottomControlsH;
+    }
+
+    /// <summary>出力設定を既定（30fps・GPU有効）に戻す。</summary>
+    [RelayCommand]
+    private void ResetOutput()
+    {
+        Fps = 30;
+        UseGpu = true;
+    }
+
     [ObservableProperty] private double maxDurationSec = 180;
 
     // ===== レイアウト（6行: ステータスバー/上部コントロール/タイトル/動画/コメント/下部コントロール） =====

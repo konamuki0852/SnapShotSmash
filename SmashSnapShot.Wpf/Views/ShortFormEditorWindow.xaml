@@ -191,6 +191,9 @@
                         <ctl:LabeledSlider Label="下部コントロール" Unit="px" Minimum="0" Maximum="700" Value="{Binding BottomControlsH, Mode=TwoWay}" Margin="0,2"/>
                         <TextBlock Text="{Binding CommentH, StringFormat=コメント行（自動）: {0:F0}px}"
                                    Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0"/>
+                        <Button Content="レイアウトを既定に戻す" Style="{StaticResource SecondaryButton}"
+                                HorizontalAlignment="Left" Padding="10,4" Margin="0,10,0,0"
+                                Command="{Binding ResetLayoutCommand}"/>
                       </StackPanel>
                     </Expander>
                 </Border>
@@ -352,10 +355,15 @@
                 <!-- 出力 -->
                 <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,12">
                     <Expander Style="{StaticResource Section}" Header="出力">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="fps" VerticalAlignment="Center" Width="80" Foreground="{StaticResource MutedBrush}"/>
-                            <ComboBox Width="80" ItemsSource="{Binding FpsOptions}" SelectedItem="{Binding Fps}"/>
-                            <CheckBox Content="GPUエンコード（速い／不可なら自動でCPU）" IsChecked="{Binding UseGpu}" Margin="20,0,0,0"/>
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="fps" VerticalAlignment="Center" Width="80" Foreground="{StaticResource MutedBrush}"/>
+                                <ComboBox Width="80" ItemsSource="{Binding FpsOptions}" SelectedItem="{Binding Fps}"/>
+                                <CheckBox Content="GPUエンコード（速い／不可なら自動でCPU）" IsChecked="{Binding UseGpu}" Margin="20,0,0,0"/>
+                            </StackPanel>
+                            <Button Content="出力設定を既定に戻す" Style="{StaticResource SecondaryButton}"
+                                    HorizontalAlignment="Left" Padding="10,4" Margin="0,10,0,0"
+                                    Command="{Binding ResetOutputCommand}"/>
                         </StackPanel>
                     </Expander>
                 </Border>
