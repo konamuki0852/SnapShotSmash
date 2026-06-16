@@ -184,7 +184,7 @@ public partial class ShortFormEditorViewModel : ObservableObject
         }
         try
         {
-            var (left, right, raw) = await _ocr.DetectFightersAsync(MatchupCardPath);
+            var (left, right, raw, _) = await _ocr.DetectFightersAsync(MatchupCardPath);
             var jl = FighterNames.ToJapaneseFromTokens(left);
             var jr = FighterNames.ToJapaneseFromTokens(right);
             string Tag(string? n) => string.IsNullOrWhiteSpace(n) ? "(キャラ)" : n;
@@ -205,6 +205,18 @@ public partial class ShortFormEditorViewModel : ObservableObject
 
     [RelayCommand]
     private async Task RedetectTags() => await DetectFightersAsync();
+
+    /// <summary>
+    /// OCRの前処理（名前バンドの元画像・白文字2値化後）を一時生成して、確認用の画像一覧を返す。
+    /// </summary>
+    public async Task<IReadOnlyList<OcrDebugImage>> BuildOcrDebugAsync()
+    {
+        if (MatchupCardPath is null || !File.Exists(MatchupCardPath) || !OcrService.IsAvailable)
+            return Array.Empty<OcrDebugImage>();
+        var dir = Path.Combine(TempDir, "ocrdebug");
+        var (_, _, _, debug) = await _ocr.DetectFightersAsync(MatchupCardPath, dir);
+        return debug;
+    }
 
     [RelayCommand]
     private void CopyTags()
@@ -320,6 +332,7 @@ public partial class ShortFormEditorViewModel : ObservableObject
         {
             try { if (p is not null && File.Exists(p)) File.Delete(p); } catch { }
         }
+        try { Directory.Delete(Path.Combine(TempDir, "ocrdebug"), true); } catch { }
     }
 
     // ===== タイトル（複数行。行ごとに色/フォント/サイズ/縁取りを指定可。帯色は共通） =====

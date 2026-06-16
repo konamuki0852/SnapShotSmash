@@ -394,6 +394,8 @@
                                     Command="{Binding CopyTagsCommand}"/>
                             <Button Content="キャラ名マップを編集" Style="{StaticResource SecondaryButton}" Padding="12,5" Margin="8,0,0,0"
                                     Click="EditFighterMap_Click"/>
+                            <Button Content="OCR画像を確認" Style="{StaticResource SecondaryButton}" Padding="12,5" Margin="8,0,0,0"
+                                    Click="ShowOcrImages_Click"/>
                         </StackPanel>
                         <TextBlock Text="対戦カードの「1P/2P」名から自動推定します。誤りは直接編集してください。"
                                    Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap"/>

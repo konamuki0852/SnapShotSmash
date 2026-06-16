@@ -122,6 +122,18 @@ public partial class ShortFormEditorWindow : Window
             await ViewModel.RedetectTagsCommand.ExecuteAsync(null); // 新しいマップで再推定
     }
 
+    private async void ShowOcrImages_Click(object sender, RoutedEventArgs e)
+    {
+        var images = await ViewModel.BuildOcrDebugAsync();
+        if (images.Count == 0)
+        {
+            MessageBox.Show("OCR画像を生成できませんでした（OCR言語が未導入か、対戦カードがありません）。",
+                "OCR画像の確認", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        new OcrDebugWindow(images) { Owner = this }.Show();
+    }
+
     private void CutStart_Click(object sender, RoutedEventArgs e)
         => ViewModel.MarkRemoveStart(Player.Position.TotalSeconds);
 

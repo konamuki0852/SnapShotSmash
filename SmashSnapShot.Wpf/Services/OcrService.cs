@@ -1,11 +1,15 @@
-using System.Runtime.InteropServices;
+using System.IO;
 using Windows.Globalization;
 using Windows.Graphics.Imaging;
 using Windows.Media.Ocr;
+using Windows.Security.Cryptography;
 using Windows.Storage;
 using Windows.Storage.Streams;
 
 namespace SmashSnapShot.Wpf.Services;
+
+/// <summary>OCR前処理の確認用デバッグ画像（ラベルと一時ファイルパス）。</summary>
+public record OcrDebugImage(string Label, string Path);
 
 /// <summary>
 /// 対戦カード(VS画面)からキャラ名をWindows標準OCRで推定する。
@@ -38,13 +42,20 @@ public class OcrService
     // 白文字とみなす min(R,G,B) のしきい値（火の粉=高彩度は min が低く除外される）
     private const int WhiteThreshold = 190;
 
-    /// <summary>左右それぞれの名前候補語(読み順)と、診断表示用の読み取り文字列を返す。</summary>
-    public async Task<(IReadOnlyList<string> Left, IReadOnlyList<string> Right, string Raw)> DetectFightersAsync(string imagePath)
+    /// <summary>
+    /// 左右それぞれの名前候補語(読み順)・診断用文字列・（debugDir指定時は）前処理確認画像を返す。
+    /// </summary>
+    public async Task<(IReadOnlyList<string> Left, IReadOnlyList<string> Right, string Raw, IReadOnlyList<OcrDebugImage> Debug)>
+        DetectFightersAsync(string imagePath, string? debugDir = null)
     {
+        var debug = new List<OcrDebugImage>();
+
         OcrEngine? engine = null;
         try { engine = OcrEngine.TryCreateFromLanguage(new Language("ja")); } catch { }
         engine ??= OcrEngine.TryCreateFromUserProfileLanguages();
-        if (engine is null) return (Array.Empty<string>(), Array.Empty<string>(), "");
+        if (engine is null) return (Array.Empty<string>(), Array.Empty<string>(), "", debug);
+
+        if (debugDir != null) Directory.CreateDirectory(debugDir);
 
         var file = await StorageFile.GetFileFromPathAsync(imagePath);
         using var stream = await file.OpenAsync(FileAccessMode.Read);
@@ -59,8 +70,8 @@ public class OcrService
         while (scale > 1 && (w * scale > maxDim || band * scale > maxDim)) scale--;
 
         // 1P=左半分 / 2P=右半分 を別々にOCR（いずれも上部バンドのみ・白文字2値化）
-        var (leftTokens, leftRaw) = await OcrRegionAsync(engine, decoder, 0, half, w, h, band, scale);
-        var (rightTokens, rightRaw) = await OcrRegionAsync(engine, decoder, half, w - half, w, h, band, scale);
+        var (leftTokens, leftRaw) = await OcrRegionAsync(engine, decoder, 0, half, w, h, band, scale, debugDir, "1P", debug);
+        var (rightTokens, rightRaw) = await OcrRegionAsync(engine, decoder, half, w - half, w, h, band, scale, debugDir, "2P", debug);
 
         // 片側でも空なら全体OCR(バンド・拡大)で位置から補完する
         if (leftTokens.Count == 0 || rightTokens.Count == 0)
@@ -71,12 +82,13 @@ public class OcrService
         }
 
         var raw = $"1P: {(leftRaw.Length > 0 ? leftRaw : "?")} / 2P: {(rightRaw.Length > 0 ? rightRaw : "?")}";
-        return (leftTokens, rightTokens, raw);
+        return (leftTokens, rightTokens, raw, debug);
     }
 
     /// <summary>上部バンドの指定範囲を拡大・白文字2値化してOCRし、名前候補語(読み順)と全読み取り語を返す。</summary>
     private static async Task<(IReadOnlyList<string> Tokens, string Raw)> OcrRegionAsync(
-        OcrEngine engine, BitmapDecoder decoder, uint x, uint width, uint fullW, uint fullH, uint band, uint scale)
+        OcrEngine engine, BitmapDecoder decoder, uint x, uint width, uint fullW, uint fullH, uint band, uint scale,
+        string? debugDir, string sideLabel, List<OcrDebugImage> debug)
     {
         var transform = new BitmapTransform
         {
@@ -85,8 +97,19 @@ public class OcrService
             InterpolationMode = BitmapInterpolationMode.Fant,
             Bounds = new BitmapBounds { X = x * scale, Y = 0, Width = width * scale, Height = band * scale }
         };
+        using var src = await decoder.GetSoftwareBitmapAsync(
+            BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied,
+            transform, ExifOrientationMode.IgnoreExifOrientation, ColorManagementMode.DoNotColorManage);
+        using var binarized = IsolateWhiteText(src);
+
+        if (debugDir != null)
+        {
+            await SaveDebugAsync(src, debugDir, $"{sideLabel}_1_src.png", $"{sideLabel} 元画像（名前バンド）", debug);
+            await SaveDebugAsync(binarized, debugDir, $"{sideLabel}_2_bin.png", $"{sideLabel} 前処理後（OCR入力）", debug);
+        }
+
         var all = new List<string>();
-        var words = await RecognizeWordsAsync(engine, decoder, transform, all);
+        var words = CollectWords(await engine.RecognizeAsync(binarized), all);
         return (SelectTokens(words), string.Join(" ", all));
     }
 
@@ -101,26 +124,22 @@ public class OcrService
             InterpolationMode = BitmapInterpolationMode.Fant,
             Bounds = new BitmapBounds { X = 0, Y = 0, Width = fullW * scale, Height = band * scale }
         };
+        using var src = await decoder.GetSoftwareBitmapAsync(
+            BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied,
+            transform, ExifOrientationMode.IgnoreExifOrientation, ColorManagementMode.DoNotColorManage);
+        using var binarized = IsolateWhiteText(src);
+
         var all = new List<string>();
-        var words = await RecognizeWordsAsync(engine, decoder, transform, all);
+        var words = CollectWords(await engine.RecognizeAsync(binarized), all);
         double mid = fullW * scale / 2.0;
         var left = SelectTokens(words.Where(t => t.X + t.W / 2 < mid).ToList());
         var right = SelectTokens(words.Where(t => t.X + t.W / 2 >= mid).ToList());
         return (left, right);
     }
 
-    /// <summary>切り出し→白文字2値化→OCRを実行し、名前候補となりうる語を集める。allには全ASCII語。</summary>
-    private static async Task<List<(double X, double W, double Area, string Name)>> RecognizeWordsAsync(
-        OcrEngine engine, BitmapDecoder decoder, BitmapTransform transform, List<string> all)
+    /// <summary>OCR結果から名前候補となりうる語(左X・幅・面積・整形名)を集める。allには全ASCII語。</summary>
+    private static List<(double X, double W, double Area, string Name)> CollectWords(OcrResult result, List<string> all)
     {
-        using var bitmap = await decoder.GetSoftwareBitmapAsync(
-            BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied,
-            transform, ExifOrientationMode.IgnoreExifOrientation, ColorManagementMode.DoNotColorManage);
-
-        IsolateWhiteText(bitmap); // 火の粉を除去して白文字のみのクリーンな2値画像に
-
-        var result = await engine.RecognizeAsync(bitmap);
-
         var words = new List<(double X, double W, double Area, string Name)>();
         foreach (var line in result.Lines)
         {
@@ -153,25 +172,26 @@ public class OcrService
     /// 白文字だけを抜き出して黒文字/白背景の2値画像にする。
     /// min(R,G,B) が高い画素(=明るく低彩度=白)を文字とし、火の粉(高彩度)や黒背景を除去。
     /// 火の粉で途切れた線はモルフォロジクローズで補修する。
+    /// 画素アクセスはCsWinRTで確実に動く CopyToBuffer / CryptographicBuffer 経由で行う。
     /// </summary>
-    private static unsafe void IsolateWhiteText(SoftwareBitmap bitmap)
+    private static SoftwareBitmap IsolateWhiteText(SoftwareBitmap src)
     {
-        using var buffer = bitmap.LockBuffer(BitmapBufferAccessMode.ReadWrite);
-        using var reference = buffer.CreateReference();
-        ((IMemoryBufferByteAccess)reference).GetBuffer(out byte* data, out uint capacity);
+        int width = src.PixelWidth, height = src.PixelHeight;
+        var ibuf = new Windows.Storage.Streams.Buffer((uint)(width * height * 4));
+        src.CopyToBuffer(ibuf);
+        CryptographicBuffer.CopyToByteArray(ibuf, out byte[] bytes);
 
-        var desc = buffer.GetPlaneDescription(0);
-        int width = desc.Width, height = desc.Height, stride = desc.Stride, start = desc.StartIndex;
+        int stride = bytes.Length / height; // 入力にパディングがあっても対応
 
         // 1) min(R,G,B) でしきい値判定 → 文字マスク
         var mask = new bool[width * height];
         for (int y = 0; y < height; y++)
         {
-            int row = start + stride * y;
+            int row = y * stride;
             for (int x = 0; x < width; x++)
             {
                 int idx = row + x * 4; // BGRA
-                int b = data[idx], g = data[idx + 1], r = data[idx + 2];
+                int b = bytes[idx], g = bytes[idx + 1], r = bytes[idx + 2];
                 int min = b < g ? (b < r ? b : r) : (g < r ? g : r);
                 mask[y * width + x] = min >= WhiteThreshold;
             }
@@ -180,17 +200,20 @@ public class OcrService
         // 2) クローズ(膨張→収縮)で火の粉による線の途切れを繋ぐ
         var closed = Erode(Dilate(mask, width, height), width, height);
 
-        // 3) 書き戻し: 文字→黒, それ以外→白（OCRが得意な黒文字/白背景に）
+        // 3) 黒文字/白背景に整える（OCRが得意な形）。出力はパディング無しの密パック。
+        var outBytes = new byte[width * height * 4];
         for (int y = 0; y < height; y++)
         {
-            int row = start + stride * y;
             for (int x = 0; x < width; x++)
             {
-                int idx = row + x * 4;
+                int idx = (y * width + x) * 4;
                 byte v = closed[y * width + x] ? (byte)0 : (byte)255;
-                data[idx] = v; data[idx + 1] = v; data[idx + 2] = v; data[idx + 3] = 255;
+                outBytes[idx] = v; outBytes[idx + 1] = v; outBytes[idx + 2] = v; outBytes[idx + 3] = 255;
             }
         }
+
+        var outBuf = CryptographicBuffer.CreateFromByteArray(outBytes);
+        return SoftwareBitmap.CreateCopyFromBuffer(outBuf, BitmapPixelFormat.Bgra8, width, height, BitmapAlphaMode.Premultiplied);
     }
 
     private static bool[] Dilate(bool[] m, int w, int h)
@@ -229,6 +252,24 @@ public class OcrService
         return o;
     }
 
+    /// <summary>SoftwareBitmapをPNGで一時保存し、確認用リストに追加する（失敗は無視）。</summary>
+    private static async Task SaveDebugAsync(SoftwareBitmap bmp, string dir, string fileName, string label, List<OcrDebugImage> debug)
+    {
+        try
+        {
+            var folder = await StorageFolder.GetFolderFromPathAsync(dir);
+            var file = await folder.CreateFileAsync(fileName, CreationCollisionOption.ReplaceExisting);
+            using (var fs = await file.OpenAsync(FileAccessMode.ReadWrite))
+            {
+                var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, fs);
+                encoder.SetSoftwareBitmap(bmp);
+                await encoder.FlushAsync();
+            }
+            debug.Add(new OcrDebugImage(label, file.Path));
+        }
+        catch { /* デバッグ画像の保存失敗は致命的でないため無視 */ }
+    }
+
     /// <summary>
     /// ASCII英数字以外を除去（漢字・かな・記号・空白）。
     /// 画像のキャラ名は必ずアルファベットなので検知はASCII限定。
@@ -239,13 +280,4 @@ public class OcrService
 
     private static bool IsAsciiAlnum(char c) =>
         c is (>= 'A' and <= 'Z') or (>= 'a' and <= 'z') or (>= '0' and <= '9');
-}
-
-/// <summary>SoftwareBitmapの画素バッファへ直接アクセスするためのCOMインターフェース。</summary>
-[ComImport]
-[Guid("5B0D3235-4DBA-4D44-865E-8F1D0E4FD04D")]
-[InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-unsafe interface IMemoryBufferByteAccess
-{
-    void GetBuffer(out byte* buffer, out uint capacity);
 }
