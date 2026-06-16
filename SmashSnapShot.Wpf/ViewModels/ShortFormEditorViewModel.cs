@@ -674,17 +674,13 @@ public partial class ShortFormEditorViewModel : ObservableObject
     /// <summary>
     /// 既定の書き出しファイル名を組み立てる：
     /// 元ファイル名 + プラットフォーム略称(X.com→X / YouTube→Y) + ツイート用タグ。
+    /// ＃と空白はファイル名にそのまま使う（Windowsで有効な文字）。
     /// </summary>
     private string BuildExportFileName()
     {
         var orig = Path.GetFileNameWithoutExtension(FilePath);
         var platform = SelectedPreset.Preset == ShortFormPreset.YouTubeShorts ? "Y" : "X";
-
-        // ツイート用タグ: # を除き、空白区切りの語を _ で連結
-        var tagWords = (TweetTags ?? "")
-            .Replace("#", " ")
-            .Split(new[] { ' ', '　', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
-        var tags = string.Join("_", tagWords);
+        var tags = (TweetTags ?? "").Trim(); // ＃・空白はそのまま
 
         var combined = string.Join("_",
             new[] { orig, platform, tags }.Where(s => !string.IsNullOrWhiteSpace(s)));
@@ -693,6 +689,7 @@ public partial class ShortFormEditorViewModel : ObservableObject
         return safe + ".mp4";
     }
 
+    /// <summary>ファイル名に使えない文字だけ除去（＃・空白は有効なので残す）。</summary>
     private static string SanitizeFileName(string name)
     {
         var invalid = Path.GetInvalidFileNameChars();
