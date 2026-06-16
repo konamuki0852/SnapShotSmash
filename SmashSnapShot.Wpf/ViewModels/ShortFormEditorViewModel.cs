@@ -671,6 +671,35 @@ public partial class ShortFormEditorViewModel : ObservableObject
     [ObservableProperty] private string? resultPath;
 
     /// <summary>保存先を選ぶ（検証＋ダイアログ）。キャンセル/不正ならnull。</summary>
+    /// <summary>
+    /// 既定の書き出しファイル名を組み立てる：
+    /// 元ファイル名 + プラットフォーム略称(X.com→X / YouTube→Y) + ツイート用タグ。
+    /// </summary>
+    private string BuildExportFileName()
+    {
+        var orig = Path.GetFileNameWithoutExtension(FilePath);
+        var platform = SelectedPreset.Preset == ShortFormPreset.YouTubeShorts ? "Y" : "X";
+
+        // ツイート用タグ: # を除き、空白区切りの語を _ で連結
+        var tagWords = (TweetTags ?? "")
+            .Replace("#", " ")
+            .Split(new[] { ' ', '　', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+        var tags = string.Join("_", tagWords);
+
+        var combined = string.Join("_",
+            new[] { orig, platform, tags }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        var safe = SanitizeFileName(combined);
+        if (safe.Length > 120) safe = safe[..120]; // 長すぎ防止
+        return safe + ".mp4";
+    }
+
+    private static string SanitizeFileName(string name)
+    {
+        var invalid = Path.GetInvalidFileNameChars();
+        var cleaned = new string(name.Where(c => !invalid.Contains(c)).ToArray()).Trim();
+        return cleaned.Length == 0 ? "short" : cleaned;
+    }
+
     public string? PrepareExportPath()
     {
         var keep = ComputeKeepRanges();
@@ -685,7 +714,7 @@ public partial class ShortFormEditorViewModel : ObservableObject
         {
             Title = "ショート動画の保存先",
             Filter = "MP4動画|*.mp4",
-            FileName = $"{Path.GetFileNameWithoutExtension(FilePath)}_short.mp4",
+            FileName = BuildExportFileName(),
             InitialDirectory = AppSettings.ExistingOrNull(AppSettings.Instance.LastShortOutputFolder)
                                ?? Path.GetDirectoryName(FilePath) ?? ""
         };
