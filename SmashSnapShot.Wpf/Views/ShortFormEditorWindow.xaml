@@ -170,6 +170,12 @@
         <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
             <StackPanel>
 
+                <!-- 設定（歯車）: レイアウトなど普段触らない項目は別ウィンドウへ -->
+                <Button Content="⚙ レイアウト設定" Style="{StaticResource SecondaryButton}"
+                        HorizontalAlignment="Right" Padding="12,5" Margin="0,0,0,8"
+                        ToolTip="行の高さ（レイアウト）を別ウィンドウで調整"
+                        Click="OpenLayoutSettings_Click"/>
+
                 <!-- プリセット -->
                 <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,12">
                     <Expander Style="{StaticResource Section}" Header="プリセット">
@@ -186,23 +192,6 @@
                                         Command="{Binding LoadPresetCommand}"/>
                             </StackPanel>
                         </StackPanel>
-                    </Expander>
-                </Border>
-
-                <!-- レイアウト（6行構成） -->
-                <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,12">
-                    <Expander Style="{StaticResource Section}" Header="レイアウト（行の高さ）">
-                      <StackPanel>
-                        <ctl:LabeledSlider Label="ステータスバー" Unit="px" Minimum="0" Maximum="400" Value="{Binding StatusBarH, Mode=TwoWay}" Margin="0,2"/>
-                        <ctl:LabeledSlider Label="上部コントロール" Unit="px" Minimum="0" Maximum="400" Value="{Binding TopControlsH, Mode=TwoWay}" Margin="0,2"/>
-                        <ctl:LabeledSlider Label="タイトル行" Unit="px" Minimum="0" Maximum="700" Value="{Binding TitleH, Mode=TwoWay}" Margin="0,2"/>
-                        <ctl:LabeledSlider Label="下部コントロール" Unit="px" Minimum="0" Maximum="700" Value="{Binding BottomControlsH, Mode=TwoWay}" Margin="0,2"/>
-                        <TextBlock Text="{Binding CommentH, StringFormat=コメント行（自動）: {0:F0}px}"
-                                   Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0"/>
-                        <Button Content="レイアウトを既定に戻す" Style="{StaticResource SecondaryButton}"
-                                HorizontalAlignment="Left" Padding="10,4" Margin="0,10,0,0"
-                                Command="{Binding ResetLayoutCommand}"/>
-                      </StackPanel>
                     </Expander>
                 </Border>
 

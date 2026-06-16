@@ -147,6 +147,9 @@ public partial class ShortFormEditorWindow : Window
         TimeText.Text = Fmt(t);
     }
 
+    private void OpenLayoutSettings_Click(object sender, RoutedEventArgs e)
+        => new LayoutSettingsWindow(ViewModel) { Owner = this }.ShowDialog();
+
     private void SafeArea_Toggle(object sender, RoutedEventArgs e)
         => SafeAreaLayer.Visibility = ((System.Windows.Controls.CheckBox)sender).IsChecked == true
             ? Visibility.Visible : Visibility.Collapsed;
