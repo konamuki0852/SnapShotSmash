@@ -19,7 +19,8 @@ public class OcrService
     private static readonly HashSet<string> Stop = new()
     {
         "VS", "CPU", "COM", "GO", "GAME", "READY", "FIGHT", "SMASH",
-        "PUSH", "START", "TIME", "OK", "P", "PP", "READYTOFIGHT"
+        "PUSH", "START", "TIME", "OK", "P", "PP", "READYTOFIGHT",
+        "IP", "IIP", "ZP", "EP", "TP" // 「1P/2P」のOCR誤読除け
     };
 
     public async Task<(string? Left, string? Right, string Raw)> DetectFightersAsync(string imagePath)
@@ -43,8 +44,11 @@ public class OcrService
         {
             foreach (var w in line.Words)
             {
-                var name = Clean(w.Text);
-                if (name.Length < 2 || Stop.Contains(name.ToUpperInvariant())) continue;
+                // 数字はキャラ名のOCR誤読（例: GANONDORF→GA20200R）の可能性があるので残し、
+                // あいまい一致でワイルドカードとして使う。フィルタは英字だけで判定する。
+                var name = CleanAlnum(w.Text);
+                var letters = new string(name.Where(char.IsLetter).ToArray());
+                if (letters.Length < 2 || Stop.Contains(letters.ToUpperInvariant())) continue;
                 var r = w.BoundingRect;
                 cands.Add((r.X + r.Width / 2, r.Width * r.Height, name));
             }
@@ -57,7 +61,7 @@ public class OcrService
         return (left, right, result.Text);
     }
 
-    /// <summary>文字(英字・かな・漢字)以外を除去。"1P"→"P"、"49%"→"" となる。</summary>
-    private static string Clean(string s) =>
-        new(s.Where(char.IsLetter).ToArray());
+    /// <summary>英数字以外を除去（記号・空白）。数字はあいまい一致のワイルドカード用に残す。</summary>
+    private static string CleanAlnum(string s) =>
+        new(s.Where(char.IsLetterOrDigit).ToArray());
 }

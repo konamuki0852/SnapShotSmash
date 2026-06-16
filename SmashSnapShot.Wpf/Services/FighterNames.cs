@@ -161,10 +161,58 @@ public static class FighterNames
         Invalidate();
     }
 
+    // あいまい一致を採用する最小類似度（0..1）。これ未満は元の文字列を返す。
+    private const double MatchThreshold = 0.6;
+
     public static string? ToJapanese(string? name)
     {
         if (string.IsNullOrWhiteSpace(name)) return name;
-        var key = Normalize(name);
-        return Effective.TryGetValue(key, out var jp) ? jp : name;
+        var raw = Normalize(name); // 英数字・大文字
+        if (raw.Length == 0) return name;
+
+        // 1) 完全一致（数字を除いた英字キーで）
+        var letters = new string(raw.Where(char.IsLetter).ToArray());
+        if (letters.Length > 0 && Effective.TryGetValue(letters, out var exact))
+            return exact;
+
+        // 2) あいまい一致：数字はOCRの誤読(=任意の文字)とみなし、レーベンシュタイン
+        //    距離で最も近いキャラ名を選ぶ。完全一致でなくても似ていれば採用する。
+        string? best = null;
+        double bestScore = 0;
+        foreach (var kv in Effective)
+        {
+            var score = Similarity(raw, kv.Key);
+            if (score > bestScore) { bestScore = score; best = kv.Value; }
+        }
+        return bestScore >= MatchThreshold ? best : name;
+    }
+
+    /// <summary>0..1 の類似度。OCR側の数字は任意の1文字に一致するワイルドカードとして扱う。</summary>
+    private static double Similarity(string ocr, string key)
+    {
+        int max = Math.Max(ocr.Length, key.Length);
+        return max == 0 ? 0 : 1.0 - (double)WildcardDistance(ocr, key) / max;
+    }
+
+    /// <summary>レーベンシュタイン距離。ocr側の数字は任意文字に0コストで一致する。</summary>
+    private static int WildcardDistance(string ocr, string key)
+    {
+        int n = ocr.Length, m = key.Length;
+        var prev = new int[m + 1];
+        var cur = new int[m + 1];
+        for (int j = 0; j <= m; j++) prev[j] = j;
+        for (int i = 1; i <= n; i++)
+        {
+            cur[0] = i;
+            var c = ocr[i - 1];
+            bool wild = char.IsDigit(c); // 読めなかった文字＝任意文字
+            for (int j = 1; j <= m; j++)
+            {
+                int sub = wild || c == key[j - 1] ? 0 : 1;
+                cur[j] = Math.Min(Math.Min(prev[j] + 1, cur[j - 1] + 1), prev[j - 1] + sub);
+            }
+            (prev, cur) = (cur, prev);
+        }
+        return prev[m];
     }
 }
