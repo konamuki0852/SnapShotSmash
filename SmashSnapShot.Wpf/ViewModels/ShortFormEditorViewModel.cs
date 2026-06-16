@@ -583,6 +583,24 @@ public partial class ShortFormEditorViewModel : ObservableObject
         RedoCommand.NotifyCanExecuteChanged();
     }
 
+    /// <summary>
+    /// プレビュー再生位置の補正先を返す（残す範囲のみ連続再生するため）。
+    /// 残す範囲内なら null（そのまま再生）、手前のギャップなら次の残す範囲の先頭、
+    /// 最後の残す範囲を越えたら double.PositiveInfinity（再生終了）。
+    /// </summary>
+    public double? ResolvePlaybackPosition(double pos)
+    {
+        var keep = ComputeKeepRanges();
+        if (keep.Count == 0) return null;
+        const double eps = 0.02;
+        foreach (var (s, e) in keep)
+        {
+            if (pos < s - eps) return s;     // 手前のギャップ → この残す範囲の先頭へ
+            if (pos <= e + eps) return null; // 残す範囲内 → そのまま再生
+        }
+        return double.PositiveInfinity;      // 末尾を越えた → 終了
+    }
+
     private List<(double Start, double End)> ComputeKeepRanges()
     {
         var (lo, hi) = EffectiveBounds();

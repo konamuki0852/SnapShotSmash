@@ -44,6 +44,30 @@ public partial class ShortFormEditorWindow : Window
 
     private void Timer_Tick(object? sender, EventArgs e)
     {
+        // 再生中は「残す範囲」だけを連続再生（削除区間・トリミング外をスキップ）
+        if (_playing && !_dragging && Player.NaturalDuration.HasTimeSpan)
+        {
+            var pos = Player.Position.TotalSeconds;
+            var resolved = ViewModel.ResolvePlaybackPosition(pos);
+            if (resolved is double target)
+            {
+                if (double.IsPositiveInfinity(target))
+                {
+                    // 末尾に到達 → 残す範囲の先頭へ戻して停止
+                    var start = ViewModel.ResolvePlaybackPosition(0);
+                    var startPos = start is double d && !double.IsInfinity(d) ? d : 0;
+                    Player.Position = TimeSpan.FromSeconds(startPos);
+                    Player.Pause();
+                    _playing = false;
+                    PlayBtn.Content = "▶";
+                }
+                else if (target > pos + 0.05)
+                {
+                    Player.Position = TimeSpan.FromSeconds(target); // ギャップをスキップ
+                }
+            }
+        }
+
         if (!_dragging && Player.NaturalDuration.HasTimeSpan)
             Seek.Value = Player.Position.TotalSeconds;
         TimeText.Text = Fmt(Player.Position.TotalSeconds);
