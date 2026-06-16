@@ -35,6 +35,17 @@
             <Border Style="{StaticResource Card}"
                     Visibility="{Binding Phase, Converter={StaticResource PhaseVis}, ConverterParameter=SelectFile}">
                 <StackPanel>
+                    <!-- 使い方の流れ（初見ユーザー向けの簡単な手順） -->
+                    <Border Background="{StaticResource Surface2Brush}" CornerRadius="8" Padding="14,10" Margin="0,0,0,14">
+                        <WrapPanel HorizontalAlignment="Center">
+                            <TextBlock VerticalAlignment="Center"><Run Text="① " Foreground="{StaticResource SuccessBrush}" FontWeight="Bold"/><Run Text="録画をドロップ / 選択"/></TextBlock>
+                            <TextBlock Text="→" Foreground="{StaticResource MutedBrush}" Margin="12,0" VerticalAlignment="Center"/>
+                            <TextBlock VerticalAlignment="Center"><Run Text="② " Foreground="{StaticResource SuccessBrush}" FontWeight="Bold"/><Run Text="試合シーンを選ぶ"/></TextBlock>
+                            <TextBlock Text="→" Foreground="{StaticResource MutedBrush}" Margin="12,0" VerticalAlignment="Center"/>
+                            <TextBlock VerticalAlignment="Center"><Run Text="③ " Foreground="{StaticResource SuccessBrush}" FontWeight="Bold"/><Run Text="保存 / ショート動画化"/></TextBlock>
+                        </WrapPanel>
+                    </Border>
+
                     <Border x:Name="DropZone" Background="{StaticResource Surface2Brush}" CornerRadius="10" Padding="32" Margin="0,0,0,16"
                             BorderBrush="Transparent" BorderThickness="2">
                         <StackPanel>
