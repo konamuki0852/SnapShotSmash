@@ -21,7 +21,11 @@
                                    Stroke2Thickness="{Binding Stroke2Thickness}"
                                    TextAlignment="Center"
                                    HorizontalAlignment="Stretch"
-                                   Margin="48,2"/>
+                                   Margin="48,2">
+                <ctl:OutlinedTextBlock.RenderTransform>
+                    <TranslateTransform X="{Binding OffsetX}" Y="{Binding OffsetY}"/>
+                </ctl:OutlinedTextBlock.RenderTransform>
+            </ctl:OutlinedTextBlock>
         </DataTemplate>
     </UserControl.Resources>
 

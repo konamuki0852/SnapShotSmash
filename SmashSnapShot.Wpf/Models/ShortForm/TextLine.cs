@@ -15,4 +15,8 @@ public partial class TextLine : ObservableObject
     [ObservableProperty] private double strokeThickness = 0;
     [ObservableProperty] private string stroke2Color = "FFFFFF";
     [ObservableProperty] private double stroke2Thickness = 0;
+
+    // 行の位置オフセット（1080x1920キャンバス基準の px。中央基準から水平/垂直に移動）
+    [ObservableProperty] private double offsetX = 0;
+    [ObservableProperty] private double offsetY = 0;
 }

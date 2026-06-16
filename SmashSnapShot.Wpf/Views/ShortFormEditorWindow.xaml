@@ -231,6 +231,10 @@
                                             </DockPanel>
                                             <ctl:LabeledSlider Label="サイズ" LabelWidth="70" Minimum="24" Maximum="140"
                                                                Value="{Binding FontSize, Mode=TwoWay}" Margin="0,8,0,0"/>
+                                            <ctl:LabeledSlider Label="位置X" LabelWidth="70" Minimum="-600" Maximum="600"
+                                                               Value="{Binding OffsetX, Mode=TwoWay}" Margin="0,8,0,0"/>
+                                            <ctl:LabeledSlider Label="位置Y" LabelWidth="70" Minimum="-600" Maximum="600"
+                                                               Value="{Binding OffsetY, Mode=TwoWay}" Margin="0,4,0,0"/>
                                             <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                                                 <TextBlock Text="文字色" VerticalAlignment="Center" Width="70" Foreground="{StaticResource MutedBrush}"/>
                                                 <ctl:ColorPicker Hex="{Binding Color, Mode=TwoWay}"/>
@@ -285,6 +289,10 @@
                                                 </DockPanel>
                                                 <ctl:LabeledSlider Label="サイズ" LabelWidth="70" Minimum="20" Maximum="120"
                                                                    Value="{Binding FontSize, Mode=TwoWay}" Margin="0,8,0,0"/>
+                                                <ctl:LabeledSlider Label="位置X" LabelWidth="70" Minimum="-600" Maximum="600"
+                                                                   Value="{Binding OffsetX, Mode=TwoWay}" Margin="0,8,0,0"/>
+                                                <ctl:LabeledSlider Label="位置Y" LabelWidth="70" Minimum="-600" Maximum="600"
+                                                                   Value="{Binding OffsetY, Mode=TwoWay}" Margin="0,4,0,0"/>
                                                 <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                                                     <TextBlock Text="文字色" VerticalAlignment="Center" Width="70" Foreground="{StaticResource MutedBrush}"/>
                                                     <ctl:ColorPicker Hex="{Binding Color, Mode=TwoWay}"/>

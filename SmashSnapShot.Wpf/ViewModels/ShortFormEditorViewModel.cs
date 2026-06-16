@@ -50,7 +50,8 @@ public partial class ShortFormEditorViewModel : ObservableObject
     {
         Text = x.Text, FontFamily = x.FontFamily, FontSize = x.FontSize, Color = x.Color,
         StrokeColor = x.StrokeColor, StrokeThickness = x.StrokeThickness,
-        Stroke2Color = x.Stroke2Color, Stroke2Thickness = x.Stroke2Thickness
+        Stroke2Color = x.Stroke2Color, Stroke2Thickness = x.Stroke2Thickness,
+        OffsetX = x.OffsetX, OffsetY = x.OffsetY
     };
 
     private void ApplySettings(ShortFormSettings s)
