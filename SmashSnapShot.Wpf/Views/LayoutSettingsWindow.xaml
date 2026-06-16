@@ -29,6 +29,6 @@
         </StackPanel>
 
         <Button Grid.Row="1" Content="閉じる" Style="{StaticResource PrimaryButton}"
-                HorizontalAlignment="Right" Padding="16,6" Margin="0,16,0,0" Click="Close_Click"/>
+                HorizontalAlignment="Right" Padding="16,6" Margin="0,16,0,0" IsCancel="True" Click="Close_Click"/>
     </Grid>
 </Window>

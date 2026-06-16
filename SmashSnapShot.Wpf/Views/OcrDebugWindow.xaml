@@ -5,7 +5,7 @@
         Title="OCR画像の確認" Width="760" Height="780" MinWidth="520" MinHeight="420"
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}"
-        FontFamily="Yu Gothic UI">
+        FontFamily="Yu Gothic UI" PreviewKeyDown="Window_PreviewKeyDown">
     <Window.Resources>
         <conv:PathToImageConverter x:Key="DbgImg" DecodePixelWidth="1000"/>
     </Window.Resources>

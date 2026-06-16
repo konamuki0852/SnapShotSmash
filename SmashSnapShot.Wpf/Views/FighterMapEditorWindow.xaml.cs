@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Input;
 using SmashSnapShot.Wpf.ViewModels;
 
 namespace SmashSnapShot.Wpf.Views;
@@ -9,6 +10,16 @@ public partial class FighterMapEditorWindow : Window
     {
         InitializeComponent();
         DataContext = new FighterMapEditorViewModel();
+    }
+
+    // Enter で行を追加（連続入力しやすく）。Esc はキャンセル（IsCancel）に委譲。
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && DataContext is FighterMapEditorViewModel vm)
+        {
+            vm.AddCommand.Execute(null);
+            e.Handled = true;
+        }
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e)
