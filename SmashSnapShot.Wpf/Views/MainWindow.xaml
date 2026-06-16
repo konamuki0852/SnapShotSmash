@@ -23,12 +23,23 @@
             <TextBlock Text="スマブラSPの連続対戦録画を、1試合ごとに自動カット"
                        Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" Margin="0,4,0,20"/>
 
-            <!-- FFmpeg警告 -->
+            <!-- FFmpeg警告（理由・入手・配置先の案内＋操作ボタン） -->
             <Border Background="{StaticResource WarnBgBrush}" BorderBrush="{StaticResource WarnBrush}"
-                    BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,0,0,16"
+                    BorderThickness="1" CornerRadius="8" Padding="14,12" Margin="0,0,0,16"
                     Visibility="{Binding FfmpegMissing, Converter={StaticResource BoolVis}}">
-                <TextBlock TextWrapping="Wrap" Foreground="{StaticResource WarnBrush}"
-                           Text="⚠ FFmpegが見つかりません。ffmpeg.exe / ffprobe.exe をこのアプリと同じフォルダに置くか、PATHに追加してください。"/>
+                <StackPanel>
+                    <TextBlock Text="⚠ FFmpeg が見つかりません" Foreground="{StaticResource WarnBrush}" FontWeight="Bold"/>
+                    <TextBlock TextWrapping="Wrap" Foreground="{StaticResource WarnBrush}" Margin="0,6,0,0"
+                               Text="このアプリは動画の解析・カット・書き出しに無料ツール FFmpeg を使います。次の手順で導入してください："/>
+                    <TextBlock TextWrapping="Wrap" Foreground="{StaticResource WarnBrush}" Margin="0,6,0,0"
+                               Text="① 下の「FFmpegを入手」からWindows版をダウンロード（zip）　② 中の ffmpeg.exe / ffprobe.exe を取り出す　③ 「アプリのフォルダを開く」で開いた場所に置いて、アプリを再起動"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <Button Content="FFmpegを入手" Style="{StaticResource SecondaryButton}" Padding="12,5"
+                                Command="{Binding OpenFFmpegDownloadCommand}"/>
+                        <Button Content="アプリのフォルダを開く" Style="{StaticResource SecondaryButton}" Padding="12,5" Margin="8,0,0,0"
+                                Command="{Binding OpenAppFolderCommand}"/>
+                    </StackPanel>
+                </StackPanel>
             </Border>
 
             <!-- ① ファイル選択 -->

@@ -97,6 +97,23 @@ public partial class MainViewModel : ObservableObject
         FfmpegMissing = !await FFmpegLocator.IsAvailableAsync();
     }
 
+    // FFmpegの公式ダウンロード案内ページ（Windowsビルドへのリンクあり）
+    private const string FfmpegDownloadUrl = "https://ffmpeg.org/download.html";
+
+    /// <summary>FFmpeg入手ページをブラウザで開く。</summary>
+    [RelayCommand]
+    private void OpenFFmpegDownload()
+    {
+        try { Process.Start(new ProcessStartInfo(FfmpegDownloadUrl) { UseShellExecute = true }); } catch { }
+    }
+
+    /// <summary>このアプリのフォルダ（ffmpeg.exe/ffprobe.exe の配置先）をエクスプローラーで開く。</summary>
+    [RelayCommand]
+    private void OpenAppFolder()
+    {
+        try { Process.Start(new ProcessStartInfo("explorer.exe", AppContext.BaseDirectory) { UseShellExecute = true }); } catch { }
+    }
+
     /// <summary>ファイル追加（ダイアログ・D&D共通、複数可）。重複は無視して蓄積する。</summary>
     public void SetFiles(IEnumerable<string> paths)
     {
