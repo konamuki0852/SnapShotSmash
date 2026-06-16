@@ -77,7 +77,8 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
                 <Button x:Name="PlayBtn" Grid.Column="0" Grid.Row="0" Content="▶" Width="44"
-                        Style="{StaticResource SecondaryButton}" Click="PlayPause_Click" Margin="0,0,8,0"/>
+                        Style="{StaticResource SecondaryButton}" Click="PlayPause_Click" Margin="0,0,8,0"
+                        ToolTip="再生 / 一時停止"/>
                 <Slider x:Name="Seek" Grid.Column="1" Grid.Row="0" VerticalAlignment="Center" IsMoveToPointEnabled="True"
                         Thumb.DragStarted="Seek_DragStarted" Thumb.DragCompleted="Seek_DragCompleted"
                         ValueChanged="Seek_ValueChanged"/>
