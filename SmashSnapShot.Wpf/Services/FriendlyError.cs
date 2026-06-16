@@ -1,0 +1,46 @@
+namespace SmashSnapShot.Wpf.Services;
+
+/// <summary>
+/// 例外メッセージ（生のFFmpeg出力を含む）を、一般ユーザー向けの
+/// 「要約・対処ヒント・技術詳細」に整形する。
+/// </summary>
+public static class FriendlyError
+{
+    public static (string Summary, string Hint, string Detail) Describe(Exception ex)
+    {
+        var raw = ex.Message ?? "";
+        var lower = raw.ToLowerInvariant();
+
+        // FFmpegを起動できない（未導入・パス不正）
+        if (ex is System.ComponentModel.Win32Exception
+            || lower.Contains("起動に失敗") || lower.Contains("cannot find") || lower.Contains("no such file"))
+            return ("FFmpeg を起動できませんでした。",
+                    "ホーム画面の案内に従って ffmpeg.exe / ffprobe.exe を導入し、アプリを再起動してください。", raw);
+
+        // 読み込めない/壊れた動画
+        if (lower.Contains("動画として読み込め") || lower.Contains("invalid data")
+            || lower.Contains("could not find codec") || lower.Contains("moov atom not found"))
+            return ("この動画ファイルを読み込めませんでした。",
+                    "ファイルが壊れていないか、対応形式（mp4 / mov / mkv 等）か確認してください。別のファイルでも試せます。", raw);
+
+        // ディスク容量不足
+        if (lower.Contains("no space") || lower.Contains("空き容量") || lower.Contains("disk full")
+            || lower.Contains("not enough space") || lower.Contains("stream was too long"))
+            return ("ディスクの空き容量が不足している可能性があります。",
+                    "一時フォルダ（%TEMP%）と保存先の空きを確保してください。分割は入力の数倍の容量を使うことがあります。", raw);
+
+        // タイムアウト
+        if (lower.Contains("タイムアウト") || lower.Contains("完了しなかった"))
+            return ("処理が時間内に終わらず中断しました。",
+                    "ファイルが非常に長い／重い可能性があります。短いファイルで試すか、時間をおいて再実行してください。", raw);
+
+        // FFmpeg一般エラー
+        if (lower.Contains("ffmpeg"))
+            return ("動画の処理に失敗しました。",
+                    "ファイルが壊れている可能性があります。別のファイルでお試しください。詳しくは下の技術情報をご確認ください。", raw);
+
+        // その他
+        return ("予期しないエラーが発生しました。",
+                "もう一度お試しください。繰り返す場合は下の技術情報をご確認ください。", raw);
+    }
+}

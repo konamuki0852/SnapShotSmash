@@ -92,6 +92,12 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private string errorMessage = "";
 
+    [ObservableProperty]
+    private string errorHint = "";
+
+    [ObservableProperty]
+    private string errorDetail = "";
+
     private async Task CheckFFmpegAsync()
     {
         FfmpegMissing = !await FFmpegLocator.IsAvailableAsync();
@@ -228,7 +234,10 @@ public partial class MainViewModel : ObservableObject
         catch (Exception ex)
         {
             _processing.CleanupWorkDir();
-            ErrorMessage = ex.Message;
+            var (summary, hint, detail) = FriendlyError.Describe(ex);
+            ErrorMessage = summary;
+            ErrorHint = hint;
+            ErrorDetail = detail;
             Phase = AppPhase.Error;
         }
     }

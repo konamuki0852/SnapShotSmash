@@ -223,9 +223,21 @@
                     Visibility="{Binding Phase, Converter={StaticResource PhaseVis}, ConverterParameter=Error}">
                 <StackPanel>
                     <TextBlock Text="⚠" FontSize="44" Foreground="{StaticResource WarnBrush}" HorizontalAlignment="Center"/>
-                    <TextBlock Text="{Binding ErrorMessage}" HorizontalAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,16"/>
+                    <TextBlock Text="{Binding ErrorMessage}" FontSize="16" FontWeight="SemiBold"
+                               HorizontalAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                    <TextBlock Text="{Binding ErrorHint}" Foreground="{StaticResource MutedBrush}"
+                               HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,0"
+                               MaxWidth="560"
+                               Visibility="{Binding ErrorHint, Converter={StaticResource NotNullVis}}"/>
+                    <Expander Header="詳細（技術情報）" Margin="0,12,0,0" MaxWidth="620" HorizontalAlignment="Center"
+                              Visibility="{Binding ErrorDetail, Converter={StaticResource NotNullVis}}">
+                        <TextBox Text="{Binding ErrorDetail, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
+                                 BorderThickness="0" Background="{StaticResource Surface2Brush}"
+                                 Foreground="{StaticResource MutedBrush}" FontSize="12" Padding="10"
+                                 MaxHeight="160" VerticalScrollBarVisibility="Auto" Margin="0,6,0,0"/>
+                    </Expander>
                     <Button Content="やり直す" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Center"
-                            Command="{Binding ResetCommand}"/>
+                            Margin="0,16,0,0" Command="{Binding ResetCommand}"/>
                 </StackPanel>
             </Border>
 
