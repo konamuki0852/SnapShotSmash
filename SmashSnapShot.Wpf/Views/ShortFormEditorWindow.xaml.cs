@@ -163,6 +163,24 @@ public partial class ShortFormEditorWindow : Window
         var render = ViewModel.RenderToAsync(path); // 書き出し開始（非同期）
         modal.ShowDialog();                         // 完了までモーダル表示（処理中は閉じられない）
         await render;
+
+        if (modal.EditAnother)
+            OpenAnotherVideo();
+    }
+
+    /// <summary>別の動画を選び、新しいショート編集ウィンドウを開いて現在のウィンドウを閉じる。</summary>
+    private void OpenAnotherVideo()
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "ショート動画化する別の動画を選択",
+            Filter = "動画ファイル|*.mp4;*.mov;*.mkv;*.ts;*.m2ts;*.avi;*.webm"
+        };
+        if (dialog.ShowDialog() != true) return; // キャンセル時は現在の編集を継続
+
+        ViewModel.SaveSettings(); // 現在のパラメータを次の動画へ引き継ぐ
+        new ShortFormEditorWindow(dialog.FileName).Show();
+        Close();
     }
 
     private void ThumbFromPlayer_Click(object sender, RoutedEventArgs e)

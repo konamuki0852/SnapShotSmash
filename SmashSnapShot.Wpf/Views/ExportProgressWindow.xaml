@@ -32,6 +32,8 @@
                     <Button Content="保存先を開く" Style="{StaticResource SecondaryButton}" Margin="0,0,10,0"
                             Command="{Binding OpenResultFolderCommand}"
                             Visibility="{Binding ResultPath, Converter={StaticResource NNVis}}"/>
+                    <Button Content="別の動画を編集" Style="{StaticResource SecondaryButton}" Margin="0,0,10,0"
+                            Click="EditAnother_Click"/>
                     <Button Content="閉じる" Style="{StaticResource PrimaryButton}" Click="Close_Click"/>
                 </StackPanel>
             </StackPanel>

@@ -12,7 +12,16 @@ public partial class ExportProgressWindow : Window
         InitializeComponent();
     }
 
+    /// <summary>「別の動画を編集」が押されたか（呼び出し元が次の動画を開く）。</summary>
+    public bool EditAnother { get; private set; }
+
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
+
+    private void EditAnother_Click(object sender, RoutedEventArgs e)
+    {
+        EditAnother = true;
+        Close();
+    }
 
     private void Window_Closing(object sender, CancelEventArgs e)
     {
