@@ -8,7 +8,7 @@
         Background="{StaticResource BgBrush}"
         Foreground="{StaticResource TextBrush}"
         FontFamily="Yu Gothic UI"
-        AllowDrop="True" Drop="Window_Drop" DragOver="Window_DragOver">
+        AllowDrop="True" Drop="Window_Drop" DragOver="Window_DragOver" DragLeave="Window_DragLeave">
 
     <Window.DataContext>
         <vm:MainViewModel/>
@@ -35,7 +35,8 @@
             <Border Style="{StaticResource Card}"
                     Visibility="{Binding Phase, Converter={StaticResource PhaseVis}, ConverterParameter=SelectFile}">
                 <StackPanel>
-                    <Border Background="{StaticResource Surface2Brush}" CornerRadius="10" Padding="32" Margin="0,0,0,16">
+                    <Border x:Name="DropZone" Background="{StaticResource Surface2Brush}" CornerRadius="10" Padding="32" Margin="0,0,0,16"
+                            BorderBrush="Transparent" BorderThickness="2">
                         <StackPanel>
                             <TextBlock Text="🎮" FontSize="40" HorizontalAlignment="Center" Margin="0,0,0,8"/>
                             <TextBlock Text="ここに録画ファイルをドラッグ＆ドロップ（複数可）" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center"/>
