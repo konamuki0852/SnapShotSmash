@@ -58,6 +58,24 @@ public partial class MainViewModel : ObservableObject
     private static string FmtSpan(TimeSpan t) =>
         t.TotalHours >= 1 ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}" : $"{t.Minutes}:{t.Seconds:00}";
 
+    /// <summary>バージョン表示のツールチップ（表記の意味＋ビルド/更新日）。</summary>
+    public string VersionTooltip
+    {
+        get
+        {
+            var date = "";
+            try
+            {
+                var path = System.Reflection.Assembly.GetExecutingAssembly().Location;
+                if (!string.IsNullOrEmpty(path))
+                    date = File.GetLastWriteTime(path).ToString("yyyy-MM-dd");
+            }
+            catch { }
+            const string fmt = "バージョン表記: Major.Minor.Fix.Debug（Debug はコード変更ごとに増えます）";
+            return date.Length > 0 ? $"{fmt}\n更新日: {date}" : fmt;
+        }
+    }
+
     public string AppVersion => $"v{AppInfo.Version}";
 
     [ObservableProperty]

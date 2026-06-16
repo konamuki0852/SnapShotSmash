@@ -255,9 +255,10 @@
         </StackPanel>
     </ScrollViewer>
 
-    <!-- バージョン（左上） -->
+    <!-- バージョン（左上）。ホバーで表記の意味・更新日を表示 -->
     <TextBlock Text="{Binding AppVersion}" HorizontalAlignment="Left" VerticalAlignment="Top"
-               Margin="12,8,0,0" FontSize="12" Foreground="{StaticResource MutedBrush}" IsHitTestVisible="False"/>
+               Margin="12,8,0,0" FontSize="12" Foreground="{StaticResource MutedBrush}"
+               ToolTip="{Binding VersionTooltip}"/>
 
     <!-- 使い方（右上） -->
     <Button Content="？ 使い方" Style="{StaticResource SecondaryButton}" Padding="10,4"
