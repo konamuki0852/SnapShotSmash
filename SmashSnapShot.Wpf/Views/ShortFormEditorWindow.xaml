@@ -93,9 +93,11 @@
             </Grid>
 
             <CheckBox Content="セーフエリアを表示（ボタンが被る領域）" Margin="0,10,0,0"
-                      Checked="SafeArea_Toggle" Unchecked="SafeArea_Toggle"/>
+                      Checked="SafeArea_Toggle" Unchecked="SafeArea_Toggle"
+                      ToolTip="各SNSのUI（ステータスバー・操作ボタン等）が重なる領域を破線で表示します。書き出し結果には含まれません。"/>
             <CheckBox Content="対戦カード（冒頭のキャラ）を下部に合成" Margin="0,8,0,0"
-                      IsChecked="{Binding MatchupEnabled}"/>
+                      IsChecked="{Binding MatchupEnabled}"
+                      ToolTip="試合冒頭のVS画面（対戦キャラ）を切り出し、動画下部に重ねて合成します。"/>
 
             <!-- サムネイル（出力動画のカバー画像。時間で1場面を指定） -->
             <Border Style="{StaticResource Card}" Padding="14" Margin="0,12,0,0">
@@ -362,9 +364,12 @@
                     <Expander Style="{StaticResource Section}" Header="出力">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="fps" VerticalAlignment="Center" Width="80" Foreground="{StaticResource MutedBrush}"/>
-                                <ComboBox Width="80" ItemsSource="{Binding FpsOptions}" SelectedItem="{Binding Fps}"/>
-                                <CheckBox Content="GPUエンコード（速い／不可なら自動でCPU）" IsChecked="{Binding UseGpu}" Margin="20,0,0,0"/>
+                                <TextBlock Text="fps" VerticalAlignment="Center" Width="80" Foreground="{StaticResource MutedBrush}"
+                                           ToolTip="動画のフレームレート。60は滑らかですがファイルが大きく書き出しも遅くなります。迷ったら30。"/>
+                                <ComboBox Width="80" ItemsSource="{Binding FpsOptions}" SelectedItem="{Binding Fps}"
+                                          ToolTip="動画のフレームレート。60は滑らかですがファイルが大きく書き出しも遅くなります。迷ったら30。"/>
+                                <CheckBox Content="GPUエンコード（速い／不可なら自動でCPU）" IsChecked="{Binding UseGpu}" Margin="20,0,0,0"
+                                          ToolTip="GPU(NVIDIA等)で高速に書き出します。対応しない環境では自動的にCPU(高品質・低速)に切り替わります。"/>
                             </StackPanel>
                             <Button Content="出力設定を既定に戻す" Style="{StaticResource SecondaryButton}"
                                     HorizontalAlignment="Left" Padding="10,4" Margin="0,10,0,0"
