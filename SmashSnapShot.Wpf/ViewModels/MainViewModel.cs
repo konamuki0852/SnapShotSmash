@@ -161,6 +161,14 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void ClearFiles()
     {
+        if (SelectedFiles.Count > 0)
+        {
+            var r = System.Windows.MessageBox.Show(
+                $"選択中の {SelectedFiles.Count} 件を一覧から外します。よろしいですか？\n（パソコン上のファイル自体は削除されません）",
+                "ファイル一覧のクリア",
+                System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question);
+            if (r != System.Windows.MessageBoxResult.Yes) return;
+        }
         SelectedFiles.Clear();
         UpdateFileInfo();
         StartCommand.NotifyCanExecuteChanged();
@@ -353,6 +361,17 @@ public partial class MainViewModel : ObservableObject
         AppSettings.Instance.LastSaveFolder = destDir;
         AppSettings.Instance.Save();
         var selected = Scenes.Where(s => s.IsSelected).ToList();
+
+        // 保存先に同名ファイルがある場合は上書き確認
+        var conflicts = selected.Count(s => File.Exists(Path.Combine(destDir, Path.GetFileName(s.Info.FilePath))));
+        if (conflicts > 0)
+        {
+            var r = System.Windows.MessageBox.Show(
+                $"保存先に同名のファイルが {conflicts} 件あります。上書きしますか？",
+                "上書きの確認",
+                System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning);
+            if (r != System.Windows.MessageBoxResult.Yes) return;
+        }
 
         StatusMessage = "保存しています...";
         try
