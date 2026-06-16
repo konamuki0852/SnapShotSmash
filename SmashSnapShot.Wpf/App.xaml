@@ -26,6 +26,7 @@
         <conv:PathToImageConverter x:Key="PathToImage"/>
         <!-- 多数（数百）のサムネイル用に小さく展開してメモリ削減 -->
         <conv:PathToImageConverter x:Key="PathToThumb" DecodePixelWidth="240"/>
+        <conv:PathToImageConverter x:Key="PathToThumbLarge" DecodePixelWidth="480"/>
         <conv:NotNullToVisibilityConverter x:Key="NotNullVis"/>
         <BooleanToVisibilityConverter x:Key="BoolVis"/>
 
@@ -95,6 +96,26 @@
         <Style x:Key="SceneCard" TargetType="CheckBox">
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Margin" Value="6"/>
+            <!-- ホバーでサムネを拡大表示し内容を確認できる（選択はクリックのまま） -->
+            <Setter Property="ToolTipService.InitialShowDelay" Value="350"/>
+            <Setter Property="ToolTipService.ShowDuration" Value="30000"/>
+            <Setter Property="ToolTip">
+                <Setter.Value>
+                    <ToolTip Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource LineBrush}"
+                             BorderThickness="1" Foreground="{StaticResource TextBrush}" Padding="8">
+                        <StackPanel MaxWidth="500">
+                            <Border Background="Black" CornerRadius="6" ClipToBounds="True">
+                                <Image Source="{Binding Info.ThumbPath, Converter={StaticResource PathToThumbLarge}}"
+                                       Stretch="Uniform" MaxHeight="280"/>
+                            </Border>
+                            <TextBlock Text="{Binding Title}" FontWeight="Bold" Margin="2,6,0,0"/>
+                            <TextBlock Text="{Binding DurationText}" Foreground="{StaticResource MutedBrush}" Margin="2,0,0,0"/>
+                            <TextBlock Text="{Binding SourceName}" Foreground="{StaticResource MutedBrush}" FontSize="11"
+                                       Margin="2,2,0,0" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                    </ToolTip>
+                </Setter.Value>
+            </Setter>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="CheckBox">
