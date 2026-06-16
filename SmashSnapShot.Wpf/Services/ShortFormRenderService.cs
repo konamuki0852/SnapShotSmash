@@ -33,11 +33,11 @@ public class ShortFormRenderService
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromHours(2);
 
-    public async Task RenderAsync(ShortFormRenderRequest req, IProgress<int>? progress = null)
+    public async Task RenderAsync(ShortFormRenderRequest req, IProgress<int>? progress = null, CancellationToken ct = default)
     {
-        var (exit, err) = await RunAsync(req, useGpu: req.UseGpu, progress);
+        var (exit, err) = await RunAsync(req, useGpu: req.UseGpu, progress, ct);
         if (exit != 0 && req.UseGpu)
-            (exit, err) = await RunAsync(req, useGpu: false, progress); // GPU不可ならCPUで再試行
+            (exit, err) = await RunAsync(req, useGpu: false, progress, ct); // GPU不可ならCPUで再試行
 
         if (exit != 0)
         {
@@ -111,7 +111,7 @@ public class ShortFormRenderService
     }
 
     private async Task<(int ExitCode, string Stderr)> RunAsync(
-        ShortFormRenderRequest req, bool useGpu, IProgress<int>? progress)
+        ShortFormRenderRequest req, bool useGpu, IProgress<int>? progress, CancellationToken ct = default)
     {
         var psi = new ProcessStartInfo(FFmpegLocator.FFmpegPath)
         {
@@ -161,7 +161,8 @@ public class ShortFormRenderService
         a.Add("-y"); a.Add(req.OutputPath);
 
         using var process = Process.Start(psi) ?? throw new InvalidOperationException("FFmpegの起動に失敗しました。");
-        using var cts = new CancellationTokenSource(Timeout);
+        using var timeoutCts = new CancellationTokenSource(Timeout);
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(timeoutCts.Token, ct);
 
         var sb = new StringBuilder();
         var timeRegex = new Regex(@"time=(\d+):(\d+):(\d+(?:\.\d+)?)");
@@ -197,6 +198,7 @@ public class ShortFormRenderService
         catch (OperationCanceledException)
         {
             try { process.Kill(entireProcessTree: true); } catch { }
+            if (ct.IsCancellationRequested) throw new OperationCanceledException(ct);
             throw new InvalidOperationException("書き出しがタイムアウトしました。");
         }
 

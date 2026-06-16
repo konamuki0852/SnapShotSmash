@@ -775,6 +775,17 @@ public partial class ShortFormEditorViewModel : ObservableObject
         return dialog.FileName;
     }
 
+    // 書き出しのキャンセル用
+    private CancellationTokenSource? _renderCts;
+
+    /// <summary>実行中の書き出しを中止する。</summary>
+    [RelayCommand]
+    private void CancelRender()
+    {
+        _renderCts?.Cancel();
+        StatusMessage = "キャンセルしています...";
+    }
+
     /// <summary>指定の保存先へレンダリングする（進捗はExportProgress/StatusMessageに反映）。</summary>
     public async Task RenderToAsync(string outputPath)
     {
@@ -782,6 +793,10 @@ public partial class ShortFormEditorViewModel : ObservableObject
         ExportProgress = 0;
         ResultPath = null;
         StatusMessage = "オーバーレイを生成中...";
+
+        _renderCts?.Dispose();
+        _renderCts = new CancellationTokenSource();
+        var ct = _renderCts.Token;
 
         // オーバーレイPNGはUIスレッドで生成（このVMをDataContextに）
         string overlayPng;
@@ -811,7 +826,7 @@ public partial class ShortFormEditorViewModel : ObservableObject
         var progress = new Progress<int>(p => { ExportProgress = p; });
         try
         {
-            await _render.RenderAsync(request, progress);
+            await _render.RenderAsync(request, progress, ct);
 
             // 指定時間のフレームを出力動画のカバー画像として埋め込む
             try
@@ -831,6 +846,13 @@ public partial class ShortFormEditorViewModel : ObservableObject
             StatusMessage = "ショート動画を書き出しました！";
             ExportProgress = 100;
         }
+        catch (OperationCanceledException)
+        {
+            // 中止: 書きかけの出力ファイルを片付ける
+            try { if (File.Exists(outputPath)) File.Delete(outputPath); } catch { }
+            ExportProgress = 0;
+            StatusMessage = "書き出しをキャンセルしました。";
+        }
         catch (Exception ex)
         {
             var (summary, hint, _) = FriendlyError.Describe(ex);
@@ -839,6 +861,8 @@ public partial class ShortFormEditorViewModel : ObservableObject
         finally
         {
             IsExporting = false;
+            _renderCts?.Dispose();
+            _renderCts = null;
             try { File.Delete(overlayPng); } catch { }
         }
     }
