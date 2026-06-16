@@ -18,6 +18,9 @@ public partial class MainWindow : Window
     // ドロップ可能を示すハイライト用のテーマ由来ブラシ（薄い緑のにじみ）
     private Brush? _dropTint;
 
+    private void OpenHelp_Click(object sender, RoutedEventArgs e)
+        => new HelpWindow { Owner = this }.ShowDialog();
+
     private void Window_DragOver(object sender, DragEventArgs e)
     {
         var ok = e.Data.GetDataPresent(DataFormats.FileDrop);

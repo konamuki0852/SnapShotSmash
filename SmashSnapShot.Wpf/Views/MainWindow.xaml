@@ -258,5 +258,10 @@
     <!-- バージョン（左上） -->
     <TextBlock Text="{Binding AppVersion}" HorizontalAlignment="Left" VerticalAlignment="Top"
                Margin="12,8,0,0" FontSize="12" Foreground="{StaticResource MutedBrush}" IsHitTestVisible="False"/>
+
+    <!-- 使い方（右上） -->
+    <Button Content="？ 使い方" Style="{StaticResource SecondaryButton}" Padding="10,4"
+            HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,12,0"
+            ToolTip="アプリの使い方を表示" Click="OpenHelp_Click"/>
   </Grid>
 </Window>
