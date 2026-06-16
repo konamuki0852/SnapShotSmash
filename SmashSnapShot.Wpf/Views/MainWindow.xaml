@@ -117,6 +117,9 @@
                     <ProgressBar Style="{StaticResource MainProgressBar}" Value="{Binding OverallProgress}" Maximum="100" Margin="0,16"/>
                     <TextBlock Text="{Binding DetailMessage}" Foreground="{StaticResource MutedBrush}"
                                HorizontalAlignment="Center" TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding ProgressTimeText}" Foreground="{StaticResource MutedBrush}"
+                               HorizontalAlignment="Center" FontSize="13" Margin="0,8,0,0"
+                               Visibility="{Binding ProgressTimeText, Converter={StaticResource NotNullVis}}"/>
                     <ItemsControl ItemsSource="{Binding Steps}" HorizontalAlignment="Center" Margin="0,18,0,0">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>

@@ -28,10 +28,35 @@ public partial class MainViewModel : ObservableObject
 
     private readonly VideoProcessingService _processing = new();
 
+    // 処理中の経過/残り時間表示用
+    private DateTime _processingStart;
+    private readonly System.Windows.Threading.DispatcherTimer _progressTimer = new()
+    {
+        Interval = TimeSpan.FromSeconds(1)
+    };
+
     public MainViewModel()
     {
+        _progressTimer.Tick += UpdateProgressTime;
         _ = CheckFFmpegAsync();
     }
+
+    /// <summary>経過時間と（進捗から推定した）残り時間を更新する。</summary>
+    private void UpdateProgressTime(object? sender, EventArgs e)
+    {
+        var elapsed = DateTime.Now - _processingStart;
+        var text = $"経過 {FmtSpan(elapsed)}";
+        var p = OverallProgress;
+        if (p is >= 3 and < 100)
+        {
+            var remain = TimeSpan.FromSeconds(elapsed.TotalSeconds * (100 - p) / p);
+            text += $" ・ 残り約 {FmtSpan(remain)}";
+        }
+        ProgressTimeText = text;
+    }
+
+    private static string FmtSpan(TimeSpan t) =>
+        t.TotalHours >= 1 ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}" : $"{t.Minutes}:{t.Seconds:00}";
 
     public string AppVersion => $"v{AppInfo.Version}";
 
@@ -63,6 +88,9 @@ public partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     private double overallProgress;
+
+    [ObservableProperty]
+    private string progressTimeText = "";
 
     public ObservableCollection<StepViewModel> Steps { get; } = new();
 
@@ -232,6 +260,10 @@ public partial class MainViewModel : ObservableObject
         _cts = new CancellationTokenSource();
         var ct = _cts.Token;
 
+        _processingStart = DateTime.Now;
+        ProgressTimeText = "";
+        _progressTimer.Start();
+
         try
         {
             Scenes.Clear();
@@ -274,6 +306,7 @@ public partial class MainViewModel : ObservableObject
         }
         finally
         {
+            _progressTimer.Stop();
             _cts?.Dispose();
             _cts = null;
         }
