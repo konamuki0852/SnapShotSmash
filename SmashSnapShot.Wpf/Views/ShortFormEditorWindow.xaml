@@ -338,16 +338,10 @@
                                 <TextBlock DockPanel.Dock="Right" Text="{Binding BgmOutSec, StringFormat={}{0:F1}s}" Width="50" TextAlignment="Right"/>
                                 <Slider Minimum="0" Maximum="{Binding BgmDuration}" Value="{Binding BgmOutSec}" VerticalAlignment="Center"/>
                             </DockPanel>
-                            <DockPanel Margin="0,2">
-                                <TextBlock DockPanel.Dock="Left" Text="BGM音量" Width="90" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
-                                <TextBlock DockPanel.Dock="Right" Text="{Binding BgmVolume, StringFormat={}{0:P0}}" Width="50" TextAlignment="Right"/>
-                                <Slider Minimum="0" Maximum="1.5" Value="{Binding BgmVolume}" VerticalAlignment="Center"/>
-                            </DockPanel>
-                            <DockPanel Margin="0,2">
-                                <TextBlock DockPanel.Dock="Left" Text="元音声の音量" Width="90" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
-                                <TextBlock DockPanel.Dock="Right" Text="{Binding OrigVolume, StringFormat={}{0:P0}}" Width="50" TextAlignment="Right"/>
-                                <Slider Minimum="0" Maximum="1.5" Value="{Binding OrigVolume}" VerticalAlignment="Center"/>
-                            </DockPanel>
+                            <ctl:LabeledSlider Label="BGM音量" LabelWidth="90" Unit="%" IsPercent="True"
+                                               Minimum="0" Maximum="1.5" Value="{Binding BgmVolume, Mode=TwoWay}" Margin="0,2"/>
+                            <ctl:LabeledSlider Label="元音声の音量" LabelWidth="90" Unit="%" IsPercent="True"
+                                               Minimum="0" Maximum="1.5" Value="{Binding OrigVolume, Mode=TwoWay}" Margin="0,2"/>
                             <DockPanel Margin="0,2">
                                 <TextBlock DockPanel.Dock="Left" Text="フェードアウト" Width="90" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
                                 <TextBlock DockPanel.Dock="Right" Text="{Binding BgmFadeOut, StringFormat={}{0:F1}s}" Width="50" TextAlignment="Right"/>

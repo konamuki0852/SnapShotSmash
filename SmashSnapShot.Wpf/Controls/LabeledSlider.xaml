@@ -7,9 +7,9 @@
                    Text="{Binding Label, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
         <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Margin="3,0,0,0" Foreground="{StaticResource MutedBrush}"
                    Text="{Binding Unit, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
-        <!-- 数値を直接入力できるボックス（スライダーと双方向同期） -->
-        <TextBox DockPanel.Dock="Right" Width="46" VerticalAlignment="Center" TextAlignment="Right"
-                 Text="{Binding Value, RelativeSource={RelativeSource AncestorType=UserControl}, StringFormat={}{0:0}, UpdateSourceTrigger=LostFocus}"/>
+        <!-- 数値を直接入力できるボックス（コードビハインドでValueと同期。%表示にも対応） -->
+        <TextBox x:Name="Box" DockPanel.Dock="Right" Width="46" VerticalAlignment="Center" TextAlignment="Right"
+                 LostFocus="Box_LostFocus" KeyDown="Box_KeyDown"/>
         <Slider VerticalAlignment="Center" Margin="0,0,8,0"
                 Minimum="{Binding Minimum, RelativeSource={RelativeSource AncestorType=UserControl}}"
                 Maximum="{Binding Maximum, RelativeSource={RelativeSource AncestorType=UserControl}}"
