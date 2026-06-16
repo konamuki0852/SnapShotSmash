@@ -21,17 +21,18 @@ public class VideoProcessingService
     public async Task<List<SceneInfo>> ProcessAsync(
         string inputPath,
         string baseFileName,
-        IProgress<ProcessingProgress> progress)
+        IProgress<ProcessingProgress> progress,
+        CancellationToken ct = default)
     {
         // ffprobeで動画として読めるか検証（拡張子偽装・破損ファイル対策）
-        var totalDuration = await _cutter.GetDurationAsync(inputPath);
+        var totalDuration = await _cutter.GetDurationAsync(inputPath, ct);
         if (totalDuration <= 0)
             throw new InvalidOperationException("動画として読み込めないファイルです。");
 
         progress.Report(new("detecting", 0, null, null, "暗転（試合の切れ目）を検出しています..."));
         var detectProgress = new Progress<int>(p =>
             progress.Report(new("detecting", p, null, null, null)));
-        var cutPoints = await _detector.DetectCutPointsAsync(inputPath, detectProgress);
+        var cutPoints = await _detector.DetectCutPointsAsync(inputPath, detectProgress, ct);
 
         var total = cutPoints.Count + 1;
         progress.Report(new("cutting", null, 0, total, $"{total} 個のシーンを検出しました。カットしています..."));
@@ -42,7 +43,7 @@ public class VideoProcessingService
 
         var cutProgress = new Progress<(int current, int total)>(p =>
             progress.Report(new("cutting", null, p.current, p.total, null)));
-        var files = await _cutter.CutAsync(inputPath, cutPoints, workDir, baseFileName, cutProgress);
+        var files = await _cutter.CutAsync(inputPath, cutPoints, workDir, baseFileName, cutProgress, ct);
 
         progress.Report(new("thumbnails", null, 0, files.Count, "プレビューを生成しています..."));
 
@@ -54,18 +55,19 @@ public class VideoProcessingService
         int done = 0;
         var tasks = files.Select(async (file, i) =>
         {
-            await sem.WaitAsync();
+            await sem.WaitAsync(ct);
             try
             {
                 var thumbPath = Path.Combine(thumbDir, $"{i}.jpg");
-                var duration = await _cutter.GetDurationAsync(file);
+                var duration = await _cutter.GetDurationAsync(file, ct);
                 // 極端に短い/キーフレームの無いシーンはフレームを持たずサムネ生成に失敗しうる。
-                // その場合でも処理全体は止めず、そのシーンはサムネ無しで残す。
+                // その場合でも処理全体は止めず、そのシーンはサムネ無しで残す（キャンセルは中断）。
                 try
                 {
-                    await _cutter.CreateThumbnailAsync(file, thumbPath);
-                    await _cutter.EmbedThumbnailAsync(file, thumbPath);
+                    await _cutter.CreateThumbnailAsync(file, thumbPath, ct);
+                    await _cutter.EmbedThumbnailAsync(file, thumbPath, ct);
                 }
+                catch (OperationCanceledException) { throw; }
                 catch { /* このシーンのサムネはスキップ */ }
                 var thumb = File.Exists(thumbPath) ? thumbPath : "";
                 var current = Interlocked.Increment(ref done);

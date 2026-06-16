@@ -16,18 +16,18 @@ public class VideoDetectorService
     // 長時間録画でも検出が終わらない場合の保険
     private static readonly TimeSpan DetectTimeout = TimeSpan.FromHours(4);
 
-    public async Task<List<TimeSpan>> DetectCutPointsAsync(string inputPath, IProgress<int>? progress = null)
+    public async Task<List<TimeSpan>> DetectCutPointsAsync(string inputPath, IProgress<int>? progress = null, CancellationToken ct = default)
     {
         // GPUデコードを優先し、非対応環境ではCPUデコードにフォールバック
-        var (exitCode, stderr) = await RunFFmpegBlackDetectAsync(inputPath, progress, useHwAccel: true);
+        var (exitCode, stderr) = await RunFFmpegBlackDetectAsync(inputPath, progress, useHwAccel: true, ct);
         if (exitCode != 0)
-            (_, stderr) = await RunFFmpegBlackDetectAsync(inputPath, progress, useHwAccel: false);
+            (_, stderr) = await RunFFmpegBlackDetectAsync(inputPath, progress, useHwAccel: false, ct);
 
         var segments = ParseBlackSegments(stderr);
         return segments.Select(s => s.Start + (s.End - s.Start) / 2).ToList();
     }
 
-    private static async Task<(int ExitCode, string Stderr)> RunFFmpegBlackDetectAsync(string inputPath, IProgress<int>? progress, bool useHwAccel)
+    private static async Task<(int ExitCode, string Stderr)> RunFFmpegBlackDetectAsync(string inputPath, IProgress<int>? progress, bool useHwAccel, CancellationToken ct = default)
     {
         var psi = new ProcessStartInfo(FFmpegLocator.FFmpegPath)
         {
@@ -56,6 +56,7 @@ public class VideoDetectorService
 
         using var process = Process.Start(psi) ?? throw new InvalidOperationException("FFmpegの起動に失敗しました。FFmpegがインストールされているか確認してください。");
         using var timeoutCts = new CancellationTokenSource(DetectTimeout);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(timeoutCts.Token, ct);
 
         // stderr を1行ずつ読み、Duration と time= から進捗率を算出する
         var sb = new StringBuilder();
@@ -67,7 +68,7 @@ public class VideoDetectorService
         var buffer = new char[4096];
         var lineBuf = new StringBuilder();
         int read;
-        while ((read = await ReadWithTimeoutAsync(process, buffer, timeoutCts.Token)) > 0)
+        while ((read = await ReadWithTimeoutAsync(process, buffer, linked.Token, ct)) > 0)
         {
             sb.Append(buffer, 0, read);
             lineBuf.Append(buffer, 0, read);
@@ -107,8 +108,8 @@ public class VideoDetectorService
         return (process.ExitCode, sb.ToString());
     }
 
-    /// <summary>stderr読み取りにタイムアウトを適用。超過時はプロセスツリーごとKillする</summary>
-    private static async Task<int> ReadWithTimeoutAsync(Process process, char[] buffer, CancellationToken token)
+    /// <summary>stderr読み取りにタイムアウト/キャンセルを適用。超過時はプロセスツリーごとKillする</summary>
+    private static async Task<int> ReadWithTimeoutAsync(Process process, char[] buffer, CancellationToken token, CancellationToken userCt)
     {
         try
         {
@@ -117,6 +118,7 @@ public class VideoDetectorService
         catch (OperationCanceledException)
         {
             try { process.Kill(entireProcessTree: true); } catch { }
+            if (userCt.IsCancellationRequested) throw new OperationCanceledException(userCt);
             throw new InvalidOperationException("暗転検出がタイムアウトしました。");
         }
     }

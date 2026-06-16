@@ -15,7 +15,8 @@ public class VideoCutterService
         List<TimeSpan> cutPoints,
         string outputDir,
         string baseFileName,
-        IProgress<(int current, int total)>? progress = null)
+        IProgress<(int current, int total)>? progress = null,
+        CancellationToken ct = default)
     {
         var segments = BuildSegments(cutPoints);
         var timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
@@ -23,6 +24,7 @@ public class VideoCutterService
 
         for (int i = 0; i < segments.Count; i++)
         {
+            ct.ThrowIfCancellationRequested();
             progress?.Report((i + 1, segments.Count));
             var (start, end) = segments[i];
             var matchNumber = (i + 1).ToString("D3");
@@ -42,7 +44,7 @@ public class VideoCutterService
             }
             args.AddRange(["-c", "copy", "-avoid_negative_ts", "make_zero", "-y", outFile]);
 
-            await RunFFmpegAsync(args, CutTimeout);
+            await RunFFmpegAsync(args, CutTimeout, ct: ct);
             outputFiles.Add(outFile);
         }
 
@@ -72,9 +74,9 @@ public class VideoCutterService
     private const double ThumbnailAtSeconds = 3.0;
 
     /// <summary>シーン開始3秒後（対戦キャラが大きく映る位置）からサムネイルJPEGを生成する</summary>
-    public async Task CreateThumbnailAsync(string videoPath, string outputJpg)
+    public async Task CreateThumbnailAsync(string videoPath, string outputJpg, CancellationToken ct = default)
     {
-        var duration = await GetDurationAsync(videoPath);
+        var duration = await GetDurationAsync(videoPath, ct);
         // 3秒地点を基本に。短いシーンは中間、1秒未満は先頭フレーム（フレーム欠落回避）
         var at = duration > ThumbnailAtSeconds ? ThumbnailAtSeconds
                : duration > 1 ? duration / 2 : 0;
@@ -88,7 +90,7 @@ public class VideoCutterService
             "-vf", "scale=640:-2",
             "-y", outputJpg
         };
-        await RunFFmpegAsync(args, ThumbnailTimeout);
+        await RunFFmpegAsync(args, ThumbnailTimeout, ct: ct);
     }
 
     /// <summary>動画の指定時間(秒)のフレームを1枚JPEGで取り出す（サムネイル指定用）。</summary>
@@ -135,7 +137,7 @@ public class VideoCutterService
     }
 
     /// <summary>サムネイルをmp4にカバー画像として埋め込む（エクスプローラー等のプレビュー用）</summary>
-    public async Task EmbedThumbnailAsync(string videoPath, string thumbJpg)
+    public async Task EmbedThumbnailAsync(string videoPath, string thumbJpg, CancellationToken ct = default)
     {
         var tempOut = videoPath + ".tmp.mp4";
         var args = new List<string>
@@ -150,7 +152,7 @@ public class VideoCutterService
             "-y", tempOut
         };
 
-        var (exitCode, _) = await RunFFmpegAsync(args, CutTimeout, throwOnError: false);
+        var (exitCode, _) = await RunFFmpegAsync(args, CutTimeout, throwOnError: false, ct: ct);
 
         if (exitCode == 0 && File.Exists(tempOut))
         {
@@ -212,7 +214,7 @@ public class VideoCutterService
         return (0, 0);
     }
 
-    public async Task<double> GetDurationAsync(string videoPath)
+    public async Task<double> GetDurationAsync(string videoPath, CancellationToken ct = default)
     {
         var psi = new ProcessStartInfo(FFmpegLocator.FFprobePath)
         {
@@ -233,15 +235,17 @@ public class VideoCutterService
         using var process = Process.Start(psi) ?? throw new InvalidOperationException("ffprobeの起動に失敗しました。");
         var outputTask = process.StandardOutput.ReadToEndAsync();
 
-        using var cts = new CancellationTokenSource(ProbeTimeout);
+        using var timeoutCts = new CancellationTokenSource(ProbeTimeout);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(timeoutCts.Token, ct);
         try
         {
-            await process.WaitForExitAsync(cts.Token);
+            await process.WaitForExitAsync(linked.Token);
         }
         catch (OperationCanceledException)
         {
             try { process.Kill(entireProcessTree: true); } catch { }
-            return 0;
+            if (ct.IsCancellationRequested) throw new OperationCanceledException(ct);
+            return 0; // タイムアウトは0扱い（従来動作）
         }
 
         var output = await outputTask;
@@ -255,7 +259,7 @@ public class VideoCutterService
     /// タイムアウト時はプロセスツリーごとKillする。
     /// </summary>
     private static async Task<(int ExitCode, string Stderr)> RunFFmpegAsync(
-        IReadOnlyList<string> args, TimeSpan timeout, bool throwOnError = true)
+        IReadOnlyList<string> args, TimeSpan timeout, bool throwOnError = true, CancellationToken ct = default)
     {
         var psi = new ProcessStartInfo(FFmpegLocator.FFmpegPath)
         {
@@ -269,14 +273,17 @@ public class VideoCutterService
         using var process = Process.Start(psi) ?? throw new InvalidOperationException("FFmpegの起動に失敗しました。");
         var stderrTask = process.StandardError.ReadToEndAsync();
 
-        using var cts = new CancellationTokenSource(timeout);
+        // タイムアウトとユーザーのキャンセルを併せて監視する
+        using var timeoutCts = new CancellationTokenSource(timeout);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(timeoutCts.Token, ct);
         try
         {
-            await process.WaitForExitAsync(cts.Token);
+            await process.WaitForExitAsync(linked.Token);
         }
         catch (OperationCanceledException)
         {
             try { process.Kill(entireProcessTree: true); } catch { }
+            if (ct.IsCancellationRequested) throw new OperationCanceledException(ct);
             throw new InvalidOperationException($"FFmpegが{timeout.TotalMinutes:F0}分以内に完了しなかったため中断しました。");
         }
 

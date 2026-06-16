@@ -139,6 +139,8 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    <Button Content="キャンセル" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Center"
+                            Margin="0,18,0,0" Command="{Binding CancelCommand}"/>
                 </StackPanel>
             </Border>
 

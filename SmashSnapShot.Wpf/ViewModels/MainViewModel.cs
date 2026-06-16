@@ -190,6 +190,17 @@ public partial class MainViewModel : ObservableObject
 
     private bool CanStart() => SelectedFiles.Count > 0;
 
+    // 実行中の処理をキャンセルするためのトークン
+    private CancellationTokenSource? _cts;
+
+    /// <summary>実行中のカット処理を中止する。</summary>
+    [RelayCommand]
+    private void Cancel()
+    {
+        _cts?.Cancel();
+        StatusMessage = "キャンセルしています...";
+    }
+
     [RelayCommand(CanExecute = nameof(CanStart))]
     private async Task StartAsync()
     {
@@ -209,6 +220,10 @@ public partial class MainViewModel : ObservableObject
         _fileCount = files.Count;
         var progress = new Progress<ProcessingProgress>(OnProgress);
 
+        _cts?.Dispose();
+        _cts = new CancellationTokenSource();
+        var ct = _cts.Token;
+
         try
         {
             Scenes.Clear();
@@ -220,7 +235,7 @@ public partial class MainViewModel : ObservableObject
                 // ファイルごとにステップ表示をリセット
                 foreach (var s in Steps) { s.State = StepState.Pending; s.Detail = ""; }
 
-                var scenes = await _processing.ProcessAsync(input, baseFileName, progress);
+                var scenes = await _processing.ProcessAsync(input, baseFileName, progress, ct);
                 foreach (var sc in scenes)
                 {
                     var vm = new SceneViewModel(globalIndex++, sc, preselected: sc.DurationSec > BattleMinSeconds);
@@ -231,6 +246,15 @@ public partial class MainViewModel : ObservableObject
             UpdateSelectedCount();
             Phase = AppPhase.Review;
         }
+        catch (OperationCanceledException)
+        {
+            // ユーザーによる中止: 作業ファイルを片付け、選択画面へ戻す（ファイル選択は保持）
+            _processing.CleanupWorkDir();
+            Scenes.Clear();
+            StatusMessage = "";
+            DetailMessage = "";
+            Phase = AppPhase.SelectFile;
+        }
         catch (Exception ex)
         {
             _processing.CleanupWorkDir();
@@ -239,6 +263,11 @@ public partial class MainViewModel : ObservableObject
             ErrorHint = hint;
             ErrorDetail = detail;
             Phase = AppPhase.Error;
+        }
+        finally
+        {
+            _cts?.Dispose();
+            _cts = null;
         }
     }
 
