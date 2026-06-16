@@ -177,6 +177,14 @@
                             <ComboBox ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}"
                                       DisplayMemberPath="DisplayName"/>
                             <TextBlock Text="{Binding ResultDurationText}" Foreground="{StaticResource MutedBrush}" Margin="0,8,0,0"/>
+                            <TextBlock Text="現在の全パラメータ（位置・色・フォント・レイアウト・BGM・出力など）をファイルに保存／読み込みできます。"
+                                       Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,10,0,4"/>
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="設定を保存..." Style="{StaticResource SecondaryButton}" Padding="12,5"
+                                        Command="{Binding SavePresetCommand}"/>
+                                <Button Content="設定を読込..." Style="{StaticResource SecondaryButton}" Padding="12,5" Margin="8,0,0,0"
+                                        Command="{Binding LoadPresetCommand}"/>
+                            </StackPanel>
                         </StackPanel>
                     </Expander>
                 </Border>

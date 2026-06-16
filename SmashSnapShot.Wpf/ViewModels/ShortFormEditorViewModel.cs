@@ -78,23 +78,94 @@ public partial class ShortFormEditorViewModel : ObservableObject
         }
     }
 
+    /// <summary>現在の全パラメータ（時間トリミングを除く）をDTOにまとめる。</summary>
+    private ShortFormSettings BuildSettings() => new()
+    {
+        HasData = true,
+        Preset = SelectedPreset.Preset,
+        StatusBarH = StatusBarH, TopControlsH = TopControlsH, TitleH = TitleH, BottomControlsH = BottomControlsH,
+        TitleBandColor = TitleBandColor, CommentBandColor = CommentBandColor,
+        CommentEnabled = CommentEnabled, MatchupEnabled = MatchupEnabled,
+        Fps = Fps, UseGpu = UseGpu,
+        TitleLines = TitleLines.Select(CloneLine).ToList(),
+        CommentLines = CommentLines.Select(CloneLine).ToList(),
+        BgmPath = BgmPath, BgmInSec = BgmInSec, BgmOutSec = BgmOutSec,
+        BgmVolume = BgmVolume, OrigVolume = OrigVolume,
+        BgmFadeIn = BgmFadeIn, BgmFadeOut = BgmFadeOut, BgmLoop = BgmLoop
+    };
+
     /// <summary>時間トリミング以外の設定を保存する（ウィンドウを閉じるときに呼ぶ）</summary>
     public void SaveSettings()
     {
-        AppSettings.Instance.ShortForm = new ShortFormSettings
+        AppSettings.Instance.ShortForm = BuildSettings();
+        AppSettings.Instance.Save();
+    }
+
+    // ===== 名前付きプリセット（全パラメータをファイルに保存/読込） =====
+    private static string PresetDir()
+    {
+        var last = AppSettings.ExistingOrNull(AppSettings.Instance.LastShortPresetFolder);
+        if (last is not null) return last;
+        var def = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SmashSnapShot", "presets");
+        Directory.CreateDirectory(def);
+        return def;
+    }
+
+    [RelayCommand]
+    private void SavePreset()
+    {
+        var dialog = new Microsoft.Win32.SaveFileDialog
         {
-            HasData = true,
-            Preset = SelectedPreset.Preset,
-            StatusBarH = StatusBarH, TopControlsH = TopControlsH, TitleH = TitleH, BottomControlsH = BottomControlsH,
-            TitleBandColor = TitleBandColor, CommentBandColor = CommentBandColor,
-            CommentEnabled = CommentEnabled, MatchupEnabled = MatchupEnabled,
-            Fps = Fps, UseGpu = UseGpu,
-            TitleLines = TitleLines.Select(CloneLine).ToList(),
-            CommentLines = CommentLines.Select(CloneLine).ToList(),
-            BgmPath = BgmPath, BgmInSec = BgmInSec, BgmOutSec = BgmOutSec,
-            BgmVolume = BgmVolume, OrigVolume = OrigVolume,
-            BgmFadeIn = BgmFadeIn, BgmFadeOut = BgmFadeOut, BgmLoop = BgmLoop
+            Title = "ショート設定プリセットを保存",
+            Filter = "ショート設定 (*.json)|*.json",
+            FileName = "myshort.json",
+            InitialDirectory = PresetDir()
         };
+        if (dialog.ShowDialog() != true) return;
+        try
+        {
+            var json = System.Text.Json.JsonSerializer.Serialize(
+                BuildSettings(), new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+            File.WriteAllText(dialog.FileName, json);
+            RememberPresetFolder(dialog.FileName);
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show($"保存に失敗しました: {ex.Message}", "プリセット保存",
+                System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+        }
+    }
+
+    [RelayCommand]
+    private void LoadPreset()
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "ショート設定プリセットを読み込み",
+            Filter = "ショート設定 (*.json)|*.json",
+            InitialDirectory = PresetDir()
+        };
+        if (dialog.ShowDialog() != true) return;
+        try
+        {
+            var s = System.Text.Json.JsonSerializer.Deserialize<ShortFormSettings>(File.ReadAllText(dialog.FileName));
+            if (s is null) throw new InvalidOperationException("内容を読み取れませんでした。");
+            ApplySettings(s);
+            RememberPresetFolder(dialog.FileName);
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show($"読み込みに失敗しました: {ex.Message}", "プリセット読込",
+                System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+        }
+    }
+
+    private static void RememberPresetFolder(string filePath)
+    {
+        var dir = Path.GetDirectoryName(filePath);
+        if (string.IsNullOrEmpty(dir)) return;
+        AppSettings.Instance.LastShortPresetFolder = dir;
         AppSettings.Instance.Save();
     }
 

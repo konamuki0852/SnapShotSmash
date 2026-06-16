@@ -14,6 +14,7 @@ public class AppSettings
     public string? LastClipFolder { get; set; }
     public string? LastBgmFolder { get; set; }
     public string? LastShortOutputFolder { get; set; }
+    public string? LastShortPresetFolder { get; set; }
 
     /// <summary>ショート編集の保持パラメータ（時間トリミングを除く）</summary>
     public ShortFormSettings ShortForm { get; set; } = new();
