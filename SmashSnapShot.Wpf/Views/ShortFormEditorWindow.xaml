@@ -399,8 +399,14 @@
 
                 <!-- 書き出し（進捗はモーダルで表示） -->
                 <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,4">
-                    <Button Content="ショート動画を書き出す" Style="{StaticResource PrimaryButton}"
-                            HorizontalAlignment="Center" Click="Export_Click"/>
+                    <StackPanel>
+                        <TextBlock Text="{Binding ExportFileNamePreview, StringFormat=ファイル名: {0}}"
+                                   Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap"
+                                   TextAlignment="Center" Margin="0,0,0,10"
+                                   ToolTip="保存時のダイアログでファイル名は変更できます。"/>
+                        <Button Content="ショート動画を書き出す" Style="{StaticResource PrimaryButton}"
+                                HorizontalAlignment="Center" Click="Export_Click"/>
+                    </StackPanel>
                 </Border>
 
             </StackPanel>

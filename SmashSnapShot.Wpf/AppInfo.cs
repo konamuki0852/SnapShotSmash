@@ -7,5 +7,5 @@ namespace SmashSnapShot.Wpf;
 /// </summary>
 public static class AppInfo
 {
-    public const string Version = "0.0.0.56";
+    public const string Version = "0.0.0.57";
 }

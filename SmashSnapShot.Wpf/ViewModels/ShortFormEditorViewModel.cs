@@ -242,7 +242,9 @@ public partial class ShortFormEditorViewModel : ObservableObject
     }
 
     // ===== ツイート用タグ =====
-    [ObservableProperty] private string tweetTags = "#スマブラSP #(自キャラ) #(相手キャラ)";
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ExportFileNamePreview))]
+    private string tweetTags = "#スマブラSP #(自キャラ) #(相手キャラ)";
     [ObservableProperty] private string tagStatus = "";
 
     private async Task DetectFightersAsync()
@@ -316,6 +318,7 @@ public partial class ShortFormEditorViewModel : ObservableObject
     public IReadOnlyList<PresetDefinition> Presets => PresetCatalog.All;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ExportFileNamePreview))]
     private PresetDefinition selectedPreset = PresetCatalog.Get(ShortFormPreset.YouTubeShorts);
 
     partial void OnSelectedPresetChanged(PresetDefinition value) => ApplyPreset(value.Preset);
@@ -725,6 +728,9 @@ public partial class ShortFormEditorViewModel : ObservableObject
     /// 元ファイル名 + プラットフォーム略称(X.com→X / YouTube→Y) + ツイート用タグ。
     /// ＃と空白はファイル名にそのまま使う（Windowsで有効な文字）。
     /// </summary>
+    /// <summary>書き出しファイル名のプレビュー（プリセットやタグの変更で更新）。</summary>
+    public string ExportFileNamePreview => BuildExportFileName();
+
     private string BuildExportFileName()
     {
         var orig = Path.GetFileNameWithoutExtension(FilePath);
