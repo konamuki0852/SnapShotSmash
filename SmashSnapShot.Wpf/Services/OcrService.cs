@@ -58,10 +58,21 @@ public class OcrService
         string? left = cands.Where(c => c.Cx < mid).OrderByDescending(c => c.Area).Select(c => c.Name).FirstOrDefault();
         string? right = cands.Where(c => c.Cx >= mid).OrderByDescending(c => c.Area).Select(c => c.Name).FirstOrDefault();
 
-        return (left, right, result.Text);
+        // 診断表示用も、検知に使うアルファベット表記だけにする（漢字・かなのノイズは除く）
+        var raw = string.Join(" ", result.Lines.SelectMany(l => l.Words)
+            .Select(w => CleanAlnum(w.Text)).Where(t => t.Length > 0));
+
+        return (left, right, raw);
     }
 
-    /// <summary>英数字以外を除去（記号・空白）。数字はあいまい一致のワイルドカード用に残す。</summary>
+    /// <summary>
+    /// ASCII英数字以外を除去（漢字・かな・記号・空白）。
+    /// 画像のキャラ名は必ずアルファベットなので検知はASCII限定。
+    /// 数字はOCR誤読としてあいまい一致のワイルドカードに使うため残す。
+    /// </summary>
     private static string CleanAlnum(string s) =>
-        new(s.Where(char.IsLetterOrDigit).ToArray());
+        new(s.Where(IsAsciiAlnum).ToArray());
+
+    private static bool IsAsciiAlnum(char c) =>
+        c is (>= 'A' and <= 'Z') or (>= 'a' and <= 'z') or (>= '0' and <= '9');
 }
