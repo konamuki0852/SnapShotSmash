@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Threading;
 using SmashSnapShot.Wpf.ViewModels;
 
@@ -92,6 +93,55 @@ public partial class ShortFormEditorWindow : Window
         if (_playing) { Player.Pause(); PlayBtn.Content = "▶"; _playing = false; }
 
         var t = Math.Clamp(seconds, 0, Player.NaturalDuration.TimeSpan.TotalSeconds);
+        Player.Position = TimeSpan.FromSeconds(t);
+        Seek.Value = t;
+        TimeText.Text = Fmt(t);
+    }
+
+    /// <summary>
+    /// キーボードショートカット: Space=再生/停止、←/→=コマ送り、Ctrl+Z/Y=取消/やり直し。
+    /// テキスト入力中は無効、スライダー操作中は矢印キーを優先する。
+    /// </summary>
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        var focused = Keyboard.FocusedElement;
+        if (focused is TextBox) return; // テキスト編集を優先
+
+        var ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
+        switch (e.Key)
+        {
+            case Key.Z when ctrl:
+                if (ViewModel.UndoCommand.CanExecute(null)) ViewModel.UndoCommand.Execute(null);
+                e.Handled = true;
+                break;
+            case Key.Y when ctrl:
+                if (ViewModel.RedoCommand.CanExecute(null)) ViewModel.RedoCommand.Execute(null);
+                e.Handled = true;
+                break;
+            case Key.Space:
+                PlayPause_Click(this, new RoutedEventArgs());
+                e.Handled = true;
+                break;
+            case Key.Left when focused is not Slider:
+                StepFrame(-1);
+                e.Handled = true;
+                break;
+            case Key.Right when focused is not Slider:
+                StepFrame(+1);
+                e.Handled = true;
+                break;
+        }
+    }
+
+    /// <summary>1フレーム単位で前後にコマ送りする（一時停止してフレーム表示）。</summary>
+    private void StepFrame(int direction)
+    {
+        if (!Player.NaturalDuration.HasTimeSpan) return;
+        if (_playing) { Player.Pause(); PlayBtn.Content = "▶"; _playing = false; }
+
+        var step = 1.0 / 30.0; // 約1フレーム
+        var t = Math.Clamp(Player.Position.TotalSeconds + direction * step,
+                           0, Player.NaturalDuration.TimeSpan.TotalSeconds);
         Player.Position = TimeSpan.FromSeconds(t);
         Seek.Value = t;
         TimeText.Text = Fmt(t);

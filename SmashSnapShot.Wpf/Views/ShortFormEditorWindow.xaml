@@ -7,7 +7,7 @@
         Title="ショート動画化" Width="1200" Height="900" MinWidth="980" MinHeight="680"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}"
-        FontFamily="Yu Gothic UI">
+        FontFamily="Yu Gothic UI" PreviewKeyDown="Window_PreviewKeyDown">
 
     <Window.Resources>
         <conv:DoubleToGridLengthConverter x:Key="GL"/>
