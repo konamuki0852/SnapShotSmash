@@ -9,6 +9,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Services.WindowPlacementService.Apply(this, "Main");
+        Closing += (_, _) => Services.WindowPlacementService.Save(this, "Main");
     }
 
     private MainViewModel ViewModel => (MainViewModel)DataContext;

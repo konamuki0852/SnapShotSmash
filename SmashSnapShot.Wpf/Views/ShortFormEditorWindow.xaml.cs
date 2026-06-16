@@ -17,6 +17,9 @@ public partial class ShortFormEditorWindow : Window
         InitializeComponent();
         DataContext = new ShortFormEditorViewModel(filePath);
 
+        Services.WindowPlacementService.Apply(this, "ShortEditor");
+        Closing += (_, _) => Services.WindowPlacementService.Save(this, "ShortEditor");
+
         Player.Source = new Uri(filePath);
         Player.Play();
         Player.Pause();

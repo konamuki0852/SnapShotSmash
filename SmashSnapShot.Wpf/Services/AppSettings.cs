@@ -19,6 +19,18 @@ public class AppSettings
     /// <summary>ショート編集の保持パラメータ（時間トリミングを除く）</summary>
     public ShortFormSettings ShortForm { get; set; } = new();
 
+    /// <summary>ウィンドウごとの位置・サイズ記憶（キー: "Main" / "ShortEditor" など）</summary>
+    public Dictionary<string, WindowPlacement>? WindowPlacements { get; set; }
+
+    public WindowPlacement? GetWindowPlacement(string key) =>
+        WindowPlacements is not null && WindowPlacements.TryGetValue(key, out var p) ? p : null;
+
+    public void SetWindowPlacement(string key, WindowPlacement placement)
+    {
+        WindowPlacements ??= new();
+        WindowPlacements[key] = placement;
+    }
+
     /// <summary>
     /// キャラ名マップのユーザー変更（既定との差分）。
     /// キー=認識文字(正規化前でも可) / 値=日本語名。値が空文字なら既定項目の削除を表す。
