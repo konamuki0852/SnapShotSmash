@@ -618,6 +618,21 @@ public partial class ShortFormEditorViewModel : ObservableObject
     [ObservableProperty] private double bgmInSec;
     [ObservableProperty] private double bgmOutSec = 60;
     [ObservableProperty] private double bgmDuration;
+
+    // BGMの開始(IN)は終了(OUT)より前に保つ（IN>=OUTだと区間が空になり不正）
+    private const double BgmMinGap = 0.1;
+
+    partial void OnBgmInSecChanged(double value)
+    {
+        if (BgmOutSec > 0 && value > BgmOutSec - BgmMinGap)
+            BgmInSec = Math.Max(0, BgmOutSec - BgmMinGap);
+    }
+
+    partial void OnBgmOutSecChanged(double value)
+    {
+        if (value < BgmInSec + BgmMinGap)
+            BgmOutSec = BgmInSec + BgmMinGap;
+    }
     [ObservableProperty] private double bgmVolume = 0.6;
     [ObservableProperty] private double origVolume = 1.0;
     [ObservableProperty] private double bgmFadeIn = 0;
