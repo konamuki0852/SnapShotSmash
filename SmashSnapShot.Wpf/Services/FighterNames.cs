@@ -104,9 +104,13 @@ public static class FighterNames
         }
     }
 
-    /// <summary>キーを正規化（英数字のみ・大文字）。</summary>
+    /// <summary>
+    /// キーを正規化（英数字のみ・大文字）。キャラ名に数字は無いため「0」は誤読のO（オー）として置換。
+    /// 残りの数字はあいまい一致でワイルドカードとして扱う。
+    /// </summary>
     public static string Normalize(string? s) =>
-        string.IsNullOrEmpty(s) ? "" : new string(s.Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
+        string.IsNullOrEmpty(s) ? ""
+        : new string(s.Where(char.IsLetterOrDigit).Select(c => c == '0' ? 'O' : char.ToUpperInvariant(c)).ToArray());
 
     private static void Rebuild()
     {

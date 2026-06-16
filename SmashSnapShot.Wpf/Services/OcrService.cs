@@ -273,10 +273,11 @@ public class OcrService
     /// <summary>
     /// ASCII英数字以外を除去（漢字・かな・記号・空白）。
     /// 画像のキャラ名は必ずアルファベットなので検知はASCII限定。
-    /// 数字はOCR誤読としてあいまい一致のワイルドカードに使うため残す。
+    /// キャラ名に数字は無いため「0」は誤読のO（オー）として置換。
+    /// 残りの数字はOCR誤読としてあいまい一致のワイルドカードに使うため残す。
     /// </summary>
     private static string CleanAlnum(string s) =>
-        new(s.Where(IsAsciiAlnum).ToArray());
+        new(s.Where(IsAsciiAlnum).Select(c => c == '0' ? 'O' : c).ToArray());
 
     private static bool IsAsciiAlnum(char c) =>
         c is (>= 'A' and <= 'Z') or (>= 'a' and <= 'z') or (>= '0' and <= '9');
