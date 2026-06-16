@@ -413,6 +413,20 @@ public partial class MainViewModel : ObservableObject
 
     private void UpdateSelectedCount() => SelectedCount = Scenes.Count(s => s.IsSelected);
 
+    /// <summary>全シーンを選択する（多数のシーンの一括選別用）。</summary>
+    [RelayCommand]
+    private void SelectAll()
+    {
+        foreach (var s in Scenes) s.IsSelected = true;
+    }
+
+    /// <summary>全シーンの選択を解除する。</summary>
+    [RelayCommand]
+    private void DeselectAll()
+    {
+        foreach (var s in Scenes) s.IsSelected = false;
+    }
+
     private bool CanSaveSelected() => SelectedCount > 0;
 
     [RelayCommand(CanExecute = nameof(CanSaveSelected))]
