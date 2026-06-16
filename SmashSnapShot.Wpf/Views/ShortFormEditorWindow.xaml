@@ -411,5 +411,13 @@
 
             </StackPanel>
         </ScrollViewer>
+
+        <!-- 非ブロッキングのトースト通知（数秒で自動的に消える） -->
+        <Border Grid.Column="0" Grid.ColumnSpan="2" VerticalAlignment="Bottom" HorizontalAlignment="Center"
+                Margin="0,0,0,24" Padding="18,10" CornerRadius="20" IsHitTestVisible="False"
+                Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1"
+                Visibility="{Binding Toast, Converter={StaticResource NNVis}}">
+            <TextBlock Text="{Binding Toast}" Foreground="{StaticResource TextBrush}" FontWeight="SemiBold"/>
+        </Border>
     </Grid>
 </Window>

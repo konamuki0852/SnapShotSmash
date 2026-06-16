@@ -18,6 +18,7 @@ public partial class ShortFormEditorViewModel : ObservableObject
     public ShortFormEditorViewModel(string filePath)
     {
         FilePath = filePath;
+        _toastTimer.Tick += (_, _) => { Toast = ""; _toastTimer.Stop(); };
         RemoveRanges.CollectionChanged += (_, e) =>
         {
             if (e.NewItems is not null)
@@ -129,6 +130,7 @@ public partial class ShortFormEditorViewModel : ObservableObject
                 BuildSettings(), new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
             File.WriteAllText(dialog.FileName, json);
             RememberPresetFolder(dialog.FileName);
+            ShowToast("プリセットを保存しました");
         }
         catch (Exception ex)
         {
@@ -153,6 +155,7 @@ public partial class ShortFormEditorViewModel : ObservableObject
             if (s is null) throw new InvalidOperationException("内容を読み取れませんでした。");
             ApplySettings(s);
             RememberPresetFolder(dialog.FileName);
+            ShowToast("プリセットを読み込みました");
         }
         catch (Exception ex)
         {
@@ -293,7 +296,20 @@ public partial class ShortFormEditorViewModel : ObservableObject
     [RelayCommand]
     private void CopyTags()
     {
-        try { System.Windows.Clipboard.SetText(TweetTags ?? ""); } catch { }
+        try { System.Windows.Clipboard.SetText(TweetTags ?? ""); ShowToast("タグをコピーしました"); } catch { }
+    }
+
+    // ===== 通知トースト（非ブロッキング・数秒で自動的に消える） =====
+    [ObservableProperty] private string toast = "";
+    private readonly System.Windows.Threading.DispatcherTimer _toastTimer =
+        new() { Interval = TimeSpan.FromSeconds(2.5) };
+
+    /// <summary>成功などの一時的な通知を表示する（一定時間で自動クリア）。</summary>
+    public void ShowToast(string message)
+    {
+        Toast = message;
+        _toastTimer.Stop();
+        _toastTimer.Start();
     }
 
     // ===== プリセット =====
