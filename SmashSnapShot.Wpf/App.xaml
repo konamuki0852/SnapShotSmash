@@ -32,7 +32,20 @@
         <BooleanToVisibilityConverter x:Key="BoolVis"/>
 
         <!-- メインボタン -->
+        <!-- キーボード操作時の明確なフォーカスリング（アドーナーなのでレイアウトはずれない） -->
+        <Style x:Key="FocusRing">
+            <Setter Property="Control.Template">
+                <Setter.Value>
+                    <ControlTemplate>
+                        <Border CornerRadius="9" Margin="-2" BorderBrush="#FFFFFF" BorderThickness="2"
+                                SnapsToDevicePixels="True"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="PrimaryButton" TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
             <Setter Property="Background" Value="{StaticResource AccentBrush}"/>
             <Setter Property="Foreground" Value="White"/>
             <Setter Property="FontWeight" Value="Bold"/>
@@ -60,6 +73,7 @@
 
         <!-- サブボタン -->
         <Style x:Key="SecondaryButton" TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
             <Setter Property="FontSize" Value="13"/>
@@ -95,6 +109,7 @@
 
         <!-- シーン選択カード（CheckBoxを丸ごとカード化） -->
         <Style x:Key="SceneCard" TargetType="CheckBox">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Margin" Value="6"/>
             <!-- ホバーでサムネを拡大表示し内容を確認できる（選択はクリックのまま） -->
