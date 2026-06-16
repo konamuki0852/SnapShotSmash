@@ -8,6 +8,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <!-- OCR前処理(白文字2値化)でSoftwareBitmapの画素を直接走査するため -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>SmashSnapShot</AssemblyName>
     <RootNamespace>SmashSnapShot.Wpf</RootNamespace>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
