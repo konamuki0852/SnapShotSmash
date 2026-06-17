@@ -357,6 +357,7 @@ public partial class MainViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            AppLog.Error("ProcessPipeline", ex);
             _processing.CleanupWorkDir();
             var (summary, hint, detail) = FriendlyError.Describe(ex);
             ErrorMessage = summary;
@@ -513,6 +514,7 @@ public partial class MainViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            AppLog.Error("SaveSelectedScenes", ex);
             ErrorMessage = $"保存中にエラーが発生しました: {ex.Message}";
             Phase = AppPhase.Error;
         }

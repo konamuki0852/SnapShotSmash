@@ -43,6 +43,7 @@ public partial class ShortFormEditorViewModel
         }
         catch (Exception ex)
         {
+            AppLog.Error("DetectFighters", ex);
             TagStatus = $"推定に失敗: {ex.Message}";
         }
     }

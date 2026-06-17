@@ -14,6 +14,7 @@ public partial class App : Application
 
         DispatcherUnhandledException += (_, args) =>
         {
+            AppLog.Error("UnhandledException", args.Exception);
             MessageBox.Show($"予期しないエラーが発生しました:\n{args.Exception.Message}",
                 AppPaths.AppName, MessageBoxButton.OK, MessageBoxImage.Error);
             args.Handled = true;

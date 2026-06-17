@@ -123,6 +123,7 @@ public partial class ShortFormEditorViewModel
         }
         catch (Exception ex)
         {
+            AppLog.Error("OverlayRender", ex);
             StatusMessage = $"オーバーレイ生成に失敗しました: {ex.Message}";
             IsExporting = false;
             return;
@@ -172,6 +173,7 @@ public partial class ShortFormEditorViewModel
         }
         catch (Exception ex)
         {
+            AppLog.Error("ShortFormRender", ex);
             var (summary, hint, _) = FriendlyError.Describe(ex);
             StatusMessage = string.IsNullOrEmpty(hint) ? summary : $"{summary}\n{hint}";
         }

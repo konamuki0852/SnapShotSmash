@@ -94,6 +94,7 @@ public partial class ShortFormEditorViewModel
         }
         catch (Exception ex)
         {
+            AppLog.Error("SavePreset", ex);
             System.Windows.MessageBox.Show($"保存に失敗しました: {ex.Message}", "プリセット保存",
                 System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
         }
@@ -119,6 +120,7 @@ public partial class ShortFormEditorViewModel
         }
         catch (Exception ex)
         {
+            AppLog.Error("LoadPreset", ex);
             System.Windows.MessageBox.Show($"読み込みに失敗しました: {ex.Message}", "プリセット読込",
                 System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
         }

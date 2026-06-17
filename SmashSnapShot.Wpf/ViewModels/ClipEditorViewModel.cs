@@ -134,6 +134,7 @@ public partial class ClipEditorViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            AppLog.Error("ClipCut", ex);
             ResultMessage = $"カットに失敗しました: {ex.Message}";
         }
         finally
