@@ -3,11 +3,27 @@
 [Oo]bj/
 publish/
 app/
+*.msi
 
-# IDE
+# IDE / エディタ
 .vs/
 .vscode/
+.idea/
 *.user
+*.suo
+
+# テスト
+[Tt]est[Rr]esults/
+*.trx
+
+# OS生成ファイル
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# ログ・キャッシュ
+*.log
+*.cache
 
 # カット済み動画・一時ファイル
 outputs/
