@@ -166,7 +166,7 @@ public partial class MainViewModel : ObservableObject
         try { Process.Start(new ProcessStartInfo("explorer.exe", AppContext.BaseDirectory) { UseShellExecute = true }); } catch { }
     }
 
-    /// <summary>ファイル追加（ダイアログ・D&D共通、複数可）。重複は無視して蓄積する。</summary>
+    /// <summary>ファイル追加（ダイアログ・D&amp;D共通、複数可）。重複は無視して蓄積する。</summary>
     public void SetFiles(IEnumerable<string> paths)
     {
         if (Phase != AppPhase.SelectFile) return;

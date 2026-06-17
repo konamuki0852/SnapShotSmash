@@ -11,6 +11,16 @@
     <AssemblyName>SmashSnapShot</AssemblyName>
     <RootNamespace>SmashSnapShot.Wpf</RootNamespace>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+
+    <!-- コード品質: .NETアナライザと.editorconfigのスタイル規約をビルドで適用 -->
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- IDE0005（不要なusings）をビルドで検出するために必要。
+         CS1591（公開メンバーのXMLドキュメント未記載）はD6で対応するため一時的に抑制 -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

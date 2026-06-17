@@ -4,7 +4,6 @@ using Windows.Graphics.Imaging;
 using Windows.Media.Ocr;
 using Windows.Security.Cryptography;
 using Windows.Storage;
-using Windows.Storage.Streams;
 
 namespace SmashSnapShot.Wpf.Services;
 
