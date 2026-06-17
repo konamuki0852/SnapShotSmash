@@ -4,6 +4,7 @@ using SmashSnapShot.Wpf.ViewModels;
 
 namespace SmashSnapShot.Wpf.Views;
 
+/// <summary>メインウィンドウ。<see cref="ViewModels.MainViewModel"/> をDataContextに、フェーズ切替で1画面に集約。</summary>
 public partial class MainWindow : Window
 {
     public MainWindow()

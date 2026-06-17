@@ -8,8 +8,13 @@ using SmashSnapShot.Wpf.Views;
 
 namespace SmashSnapShot.Wpf.ViewModels;
 
+/// <summary>メイン画面のフェーズ（1ウィンドウを状態で切り替える）。</summary>
 public enum AppPhase { SelectFile, Processing, Review, Done, Error }
 
+/// <summary>
+/// メイン画面のViewModel。ファイル選択→検出/カット/サムネのパイプライン実行→
+/// 結果レビュー→保存までのフェーズ管理・進捗・キャンセル・ディスク容量チェックを担う。
+/// </summary>
 public partial class MainViewModel : ObservableObject
 {
     // この秒数を超えるシーンを「対戦」として自動選択する

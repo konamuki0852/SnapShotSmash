@@ -1,5 +1,6 @@
 namespace SmashSnapShot.Wpf.Models.ShortForm;
 
+/// <summary>ショート動画の出力先プラットフォーム（既定レイアウトと最長尺が異なる）。</summary>
 public enum ShortFormPreset
 {
     YouTubeShorts,
@@ -20,6 +21,7 @@ public record PresetDefinition(
     double BottomControlsH, // アプリ下部コントロール（予約・黒）
     double MaxDurationSec);
 
+/// <summary>プラットフォーム別の既定レイアウト（<see cref="PresetDefinition"/>）の一覧と取得。キャンバスは1080x1920固定。</summary>
 public static class PresetCatalog
 {
     public const int CanvasWidth = 1080;

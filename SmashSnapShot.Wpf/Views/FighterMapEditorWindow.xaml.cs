@@ -4,6 +4,7 @@ using SmashSnapShot.Wpf.ViewModels;
 
 namespace SmashSnapShot.Wpf.Views;
 
+/// <summary>OCR認識文字→日本語キャラ名の割り当てマップを編集するウィンドウ。</summary>
 public partial class FighterMapEditorWindow : Window
 {
     public FighterMapEditorWindow()

@@ -4,6 +4,7 @@ using SmashSnapShot.Wpf.ViewModels;
 
 namespace SmashSnapShot.Wpf.Views;
 
+/// <summary>X共有用クリップの範囲指定・無劣化カット編集ウィンドウ（動画ごとに開く）。</summary>
 public partial class ClipEditorWindow : Window
 {
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(200) };

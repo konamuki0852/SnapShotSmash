@@ -4,8 +4,13 @@ using System.Text.RegularExpressions;
 
 namespace SmashSnapShot.Wpf.Services;
 
+/// <summary>検出された暗転区間（開始・終了）。試合の切れ目の候補になる。</summary>
 public record BlackSegment(TimeSpan Start, TimeSpan End);
 
+/// <summary>
+/// FFmpeg の blackdetect で暗転区間を検出する。スマブラの試合間にある暗転を手がかりに、
+/// 連続録画から試合のカット点を求める（進捗％つき・タイムアウト＋プロセスツリーKill付き）。
+/// </summary>
 public class VideoDetectorService
 {
     // スマブラの試合間は通常1秒以上の暗転

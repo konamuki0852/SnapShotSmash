@@ -3,6 +3,10 @@ using System.IO;
 
 namespace SmashSnapShot.Wpf.Services;
 
+/// <summary>
+/// FFmpeg/ffprobe を使った動画操作のまとめ役：無劣化カット（-c copy）、サムネ抽出、
+/// mp4カバー埋め込み、対戦カード生成、尺・解像度の取得。各呼び出しはタイムアウト＋プロセスツリーKill付き。
+/// </summary>
 public class VideoCutterService
 {
     // FFmpegが応答しなくなった場合の保険（プロセスツリーごとKill）

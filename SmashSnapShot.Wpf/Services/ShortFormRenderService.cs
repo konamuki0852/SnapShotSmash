@@ -5,10 +5,12 @@ using System.Text.RegularExpressions;
 
 namespace SmashSnapShot.Wpf.Services;
 
+/// <summary>BGM合成の指定（ファイル・使用区間[In,Out]・音量・フェード・ループ可否）。</summary>
 public record BgmOptions(
     string Path, double InSec, double OutSec,
     double Volume, double FadeIn, double FadeOut, bool Loop);
 
+/// <summary>ショート動画レンダリング1回分の入力一式（入力動画・オーバーレイ・残す区間・BGM・出力先など）。</summary>
 public record ShortFormRenderRequest(
     string InputPath,
     string OverlayPngPath,

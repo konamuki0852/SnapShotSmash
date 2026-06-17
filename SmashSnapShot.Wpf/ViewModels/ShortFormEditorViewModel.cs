@@ -5,15 +5,19 @@ using SmashSnapShot.Wpf.Services;
 
 namespace SmashSnapShot.Wpf.ViewModels;
 
-// ショート動画化エディタのViewModel。責務ごとに partial で分割している:
-//   .Settings  … 設定の永続化・名前付きプリセットの保存/読込
-//   .Layout    … プリセット選択・6行レイアウト・対戦カード・サムネイル
-//   .Text      … タイトル/コメントの複数行
-//   .Trim      … 残す範囲のトリミング・中間カット・戻る/やり直し
-//   .Bgm       … BGM
-//   .Tags      … 対戦カードOCRによるツイート用タグ
-//   .Export    … 出力設定・書き出し（レンダリング）
-// 本ファイルは初期化・フォント選択・トースト通知・一時ファイル後始末など全体の土台を担う。
+/// <summary>
+/// ショート動画化エディタのViewModel。責務ごとに <c>partial</c> で分割している:
+/// <list type="bullet">
+///   <item><c>.Settings</c> — 設定の永続化・名前付きプリセットの保存/読込</item>
+///   <item><c>.Layout</c> — プリセット選択・6行レイアウト・対戦カード・サムネイル</item>
+///   <item><c>.Text</c> — タイトル/コメントの複数行</item>
+///   <item><c>.Trim</c> — 残す範囲のトリミング・中間カット・戻る/やり直し</item>
+///   <item><c>.Bgm</c> — BGM</item>
+///   <item><c>.Tags</c> — 対戦カードOCRによるツイート用タグ</item>
+///   <item><c>.Export</c> — 出力設定・書き出し（レンダリング）</item>
+/// </list>
+/// 本ファイルは初期化・フォント選択・トースト通知・一時ファイル後始末など全体の土台を担う。
+/// </summary>
 public partial class ShortFormEditorViewModel : ObservableObject
 {
     private readonly VideoCutterService _cutter = new();

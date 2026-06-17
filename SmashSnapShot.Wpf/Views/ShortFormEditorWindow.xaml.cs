@@ -6,6 +6,7 @@ using SmashSnapShot.Wpf.ViewModels;
 
 namespace SmashSnapShot.Wpf.Views;
 
+/// <summary>ショート動画化エディタのウィンドウ（プレビュー・トリミング・装飾・書き出し）。</summary>
 public partial class ShortFormEditorWindow : Window
 {
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(200) };

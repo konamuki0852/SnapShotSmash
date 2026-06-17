@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace SmashSnapShot.Wpf.ViewModels;
 
+/// <summary>進捗ステップの状態（未着手 / 実行中 / 完了）。</summary>
 public enum StepState { Pending, Active, Done }
 
 /// <summary>進捗画面のステップ表示1行分（✔ 完了 / ▶ 実行中 / ・未着手）</summary>

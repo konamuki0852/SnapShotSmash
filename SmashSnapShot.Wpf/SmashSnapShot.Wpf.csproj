@@ -17,8 +17,9 @@
     <AnalysisLevel>latest</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <!-- IDE0005（不要なusings）をビルドで検出するために必要。
-         CS1591（公開メンバーのXMLドキュメント未記載）はD6で対応するため一時的に抑制 -->
+    <!-- IDE0005（不要なusings）をビルドで検出するために GenerateDocumentationFile を有効化。
+         本プロジェクトはライブラリでなく実行アプリのため、全公開メンバーへのXMLドキュメントは必須とせず、
+         主要な型・公開クラスにのみ付与する方針（D6）。よって CS1591（XMLドキュメント未記載）は意図的に抑制。 -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
