@@ -81,6 +81,8 @@ csharp_new_line_before_finally = true
 
 # --- 不要コードの検出（警告） ---
 dotnet_diagnostic.IDE0005.severity = warning   # 不要な using
+dotnet_diagnostic.IDE0051.severity = warning   # 未使用の private メンバー（デッドコード防止）
+dotnet_diagnostic.IDE0052.severity = warning   # 読み取られない private フィールド（デッドコード防止）
 dotnet_code_quality_unused_parameters = non_public:suggestion
 
 ############################
