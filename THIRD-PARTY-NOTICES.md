@@ -15,7 +15,15 @@
 
 ## NuGet パッケージ
 
-- **CommunityToolkit.Mvvm** — MIT License — <https://github.com/CommunityToolkit/dotnet>
+- **CommunityToolkit.Mvvm** 8.4.0 — MIT License — <https://github.com/CommunityToolkit/dotnet>
+  （唯一の明示的な NuGet 依存。`[ObservableProperty]` / `[RelayCommand]` 等の MVVM ソースジェネレータ）
 
-> Windows OCR 等の WinRT API は、ターゲットフレームワーク `net9.0-windows10.0.19041.0` に付随する
-> Windows SDK プロジェクション（Microsoft 提供）を利用します。NuGet 依存の網羅整理は RELEASE-TODO の B3 で実施します。
+## .NET / Windows ランタイム（Microsoft）
+
+- **.NET 9 ランタイム** — MIT License — self-contained 配布時にアプリへ同梱 — <https://github.com/dotnet/runtime>
+- **Windows App SDK / WinRT プロジェクション**（`Microsoft.Windows.SDK.NET` / `WinRT.Runtime`）— MIT License —
+  ターゲットフレームワーク `net9.0-windows10.0.19041.0` に付随。Windows 標準 OCR（`Windows.Media.Ocr`）等の
+  利用に必要 — <https://github.com/microsoft/CsWinRT>
+
+いずれも寛容ライセンス（MIT 等）であり、本アプリ（MIT）との配布上の競合はありません。
+アプリのアイコン（`Assets/app.ico`）は本プロジェクトで生成した自作物です（`tools/generate-icon.ps1`）。
