@@ -3,6 +3,7 @@ using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SmashSnapShot.Wpf.Models.ShortForm;
+using SmashSnapShot.Wpf.Resources;
 using SmashSnapShot.Wpf.Services;
 
 namespace SmashSnapShot.Wpf.ViewModels;
@@ -100,7 +101,7 @@ public partial class ShortFormEditorViewModel
     private void CancelRender()
     {
         _renderCts?.Cancel();
-        StatusMessage = "キャンセルしています...";
+        StatusMessage = UiStrings.CancelingStatus;
     }
 
     /// <summary>指定の保存先へレンダリングする（進捗はExportProgress/StatusMessageに反映）。</summary>

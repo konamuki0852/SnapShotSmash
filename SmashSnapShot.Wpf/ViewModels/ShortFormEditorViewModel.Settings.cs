@@ -1,6 +1,7 @@
 using System.IO;
 using CommunityToolkit.Mvvm.Input;
 using SmashSnapShot.Wpf.Models.ShortForm;
+using SmashSnapShot.Wpf.Resources;
 using SmashSnapShot.Wpf.Services;
 
 namespace SmashSnapShot.Wpf.ViewModels;
@@ -79,7 +80,7 @@ public partial class ShortFormEditorViewModel
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
             Title = "ショート設定プリセットを保存",
-            Filter = "ショート設定 (*.json)|*.json",
+            Filter = UiStrings.ShortPresetFilter,
             FileName = "myshort.json",
             InitialDirectory = PresetDir()
         };
@@ -106,7 +107,7 @@ public partial class ShortFormEditorViewModel
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
             Title = "ショート設定プリセットを読み込み",
-            Filter = "ショート設定 (*.json)|*.json",
+            Filter = UiStrings.ShortPresetFilter,
             InitialDirectory = PresetDir()
         };
         if (dialog.ShowDialog() != true) return;

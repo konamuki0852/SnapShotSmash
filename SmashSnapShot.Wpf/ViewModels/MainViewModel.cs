@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SmashSnapShot.Wpf.Resources;
 using SmashSnapShot.Wpf.Services;
 using SmashSnapShot.Wpf.Views;
 
@@ -238,7 +239,7 @@ public partial class MainViewModel : ObservableObject
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
             Title = "録画ファイルを選択（複数可）",
-            Filter = "動画ファイル|*.mp4;*.mov;*.mkv;*.ts;*.m2ts;*.avi;*.webm",
+            Filter = UiStrings.VideoFileFilter,
             Multiselect = true,
             // 読み込み元フォルダは保存先とは別に記憶する
             InitialDirectory = AppSettings.ExistingOrNull(AppSettings.Instance.LastOpenFolder) ?? ""
@@ -257,7 +258,7 @@ public partial class MainViewModel : ObservableObject
     private void Cancel()
     {
         _cts?.Cancel();
-        StatusMessage = "キャンセルしています...";
+        StatusMessage = UiStrings.CancelingStatus;
     }
 
     /// <summary>
@@ -557,7 +558,7 @@ public partial class MainViewModel : ObservableObject
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
             Title = title,
-            Filter = "動画ファイル|*.mp4;*.mov;*.mkv;*.ts;*.m2ts;*.avi;*.webm",
+            Filter = UiStrings.VideoFileFilter,
             InitialDirectory = PickInitialDir()
         };
         return dialog.ShowDialog() == true ? dialog.FileName : null;

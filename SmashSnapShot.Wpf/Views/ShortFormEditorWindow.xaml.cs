@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
+using SmashSnapShot.Wpf.Resources;
 using SmashSnapShot.Wpf.ViewModels;
 
 namespace SmashSnapShot.Wpf.Views;
@@ -202,7 +203,7 @@ public partial class ShortFormEditorWindow : Window
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
             Title = "ショート動画化する別の動画を選択",
-            Filter = "動画ファイル|*.mp4;*.mov;*.mkv;*.ts;*.m2ts;*.avi;*.webm"
+            Filter = UiStrings.VideoFileFilter
         };
         if (dialog.ShowDialog() != true) return; // キャンセル時は現在の編集を継続
 
