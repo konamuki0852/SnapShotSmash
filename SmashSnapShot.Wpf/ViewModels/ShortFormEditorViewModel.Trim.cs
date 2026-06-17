@@ -23,17 +23,6 @@ public partial class ShortFormEditorViewModel
     partial void OnTrimStartChanged(double value) => RecomputeDuration();
     partial void OnTrimEndChanged(double value) => RecomputeDuration();
 
-    /// <summary>有効な残す範囲の下限/上限（クランプ済み）</summary>
-    private (double Lo, double Hi) EffectiveBounds()
-    {
-        var total = TotalDuration;
-        if (total <= 0) return (0, 0);
-        var lo = Math.Clamp(TrimStart, 0, total);
-        var hi = TrimEnd <= 0 ? total : Math.Clamp(TrimEnd, 0, total);
-        if (hi < lo) (lo, hi) = (hi, lo);
-        return (lo, hi);
-    }
-
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ResultDurationText))]
     [NotifyPropertyChangedFor(nameof(OverLimit))]
@@ -141,41 +130,10 @@ public partial class ShortFormEditorViewModel
         return double.PositiveInfinity;      // 末尾を越えた → 終了
     }
 
-    private List<(double Start, double End)> ComputeKeepRanges()
-    {
-        var (lo, hi) = EffectiveBounds();
-        if (hi - lo <= 0.05) return new() { (lo, lo) };
-
-        // 中間カット(除去区間)を残す範囲[lo,hi]内にクランプ
-        var removes = RemoveRanges
-            .Select(r => (Start: Math.Clamp(Math.Min(r.Start, r.End), lo, hi),
-                          End: Math.Clamp(Math.Max(r.Start, r.End), lo, hi)))
-            .Where(r => r.End - r.Start > 0.05)
-            .OrderBy(r => r.Start)
-            .ToList();
-
-        // 重なりをマージ
-        var merged = new List<(double Start, double End)>();
-        foreach (var r in removes)
-        {
-            if (merged.Count > 0 && r.Start <= merged[^1].End)
-                merged[^1] = (merged[^1].Start, Math.Max(merged[^1].End, r.End));
-            else
-                merged.Add(r);
-        }
-
-        // [lo,hi] から除去区間を引いた補集合 = 残す区間
-        var keep = new List<(double, double)>();
-        double cursor = lo;
-        foreach (var r in merged)
-        {
-            if (r.Start - cursor > 0.05) keep.Add((cursor, r.Start));
-            cursor = r.End;
-        }
-        if (hi - cursor > 0.05) keep.Add((cursor, hi));
-        if (keep.Count == 0) keep.Add((lo, hi));
-        return keep;
-    }
+    // 残す範囲の算出は純粋ロジックの KeepRangeCalculator に委譲（テスト対象）
+    private List<(double Start, double End)> ComputeKeepRanges() =>
+        KeepRangeCalculator.Compute(TotalDuration, TrimStart, TrimEnd,
+            RemoveRanges.Select(r => (r.Start, r.End)));
 
     private void RecomputeDuration() =>
         ResultDuration = ComputeKeepRanges().Sum(r => r.Item2 - r.Item1);

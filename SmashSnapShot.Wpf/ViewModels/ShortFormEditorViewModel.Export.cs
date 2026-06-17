@@ -35,34 +35,12 @@ public partial class ShortFormEditorViewModel
     [ObservableProperty] private string statusMessage = "";
     [ObservableProperty] private string? resultPath;
 
-    /// <summary>
-    /// 既定の書き出しファイル名を組み立てる：
-    /// 元ファイル名 + プラットフォーム略称(X.com→X / YouTube→Y) + ツイート用タグ。
-    /// ＃と空白はファイル名にそのまま使う（Windowsで有効な文字）。
-    /// </summary>
     /// <summary>書き出しファイル名のプレビュー（プリセットやタグの変更で更新）。</summary>
     public string ExportFileNamePreview => BuildExportFileName();
 
-    private string BuildExportFileName()
-    {
-        var orig = Path.GetFileNameWithoutExtension(FilePath);
-        var platform = SelectedPreset.Preset == ShortFormPreset.YouTubeShorts ? "Y" : "X";
-        var tags = (TweetTags ?? "").Trim(); // ＃・空白はそのまま
-
-        var combined = string.Join("_",
-            new[] { orig, platform, tags }.Where(s => !string.IsNullOrWhiteSpace(s)));
-        var safe = SanitizeFileName(combined);
-        if (safe.Length > 120) safe = safe[..120]; // 長すぎ防止
-        return safe + ".mp4";
-    }
-
-    /// <summary>ファイル名に使えない文字だけ除去（＃・空白は有効なので残す）。</summary>
-    private static string SanitizeFileName(string name)
-    {
-        var invalid = Path.GetInvalidFileNameChars();
-        var cleaned = new string(name.Where(c => !invalid.Contains(c)).ToArray()).Trim();
-        return cleaned.Length == 0 ? "short" : cleaned;
-    }
+    // ファイル名の組み立ては純粋ロジックの ExportFileName に委譲（テスト対象）
+    private string BuildExportFileName() =>
+        ExportFileName.Build(Path.GetFileNameWithoutExtension(FilePath), SelectedPreset.Preset, TweetTags);
 
     public string? PrepareExportPath()
     {

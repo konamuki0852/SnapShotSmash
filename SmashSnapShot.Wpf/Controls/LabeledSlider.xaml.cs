@@ -51,7 +51,7 @@ public partial class LabeledSlider : UserControl
     {
         if (Box is null) return;
         _updating = true;
-        Box.Text = IsPercent ? Math.Round(Value * 100).ToString("0") : Value.ToString("0");
+        Box.Text = SliderValueConversion.ToDisplay(Value, IsPercent);
         _updating = false;
     }
 
@@ -66,11 +66,8 @@ public partial class LabeledSlider : UserControl
     private void Commit()
     {
         if (_updating || Box is null) return;
-        if (double.TryParse(Box.Text, out var v))
-        {
-            var val = IsPercent ? v / 100.0 : v;
-            Value = Math.Clamp(val, Minimum, Maximum);
-        }
+        if (SliderValueConversion.TryParseToValue(Box.Text, IsPercent, Minimum, Maximum) is double v)
+            Value = v;
         RefreshText(); // 不正入力や正規化を表示に反映
     }
 }
