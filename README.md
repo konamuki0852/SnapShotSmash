@@ -32,5 +32,6 @@ dotnet run
 
 | プロジェクト | 状態 |
 |---|---|
-| `SmashSnapShot.Wpf/` | 現行のWPF (.NET 9) デスクトップアプリ |
-| `SmashSnapShot/` | 旧ASP.NET Core Web版（移行元・参照用に保持） |
+| `SmashSnapShot.Wpf/` | WPF (.NET 9) デスクトップアプリ（本体） |
+
+> 旧ASP.NET Core Web版（移行元）は別リポジトリ [Lg_SmashSnapShot](https://github.com/konamuki0852/Lg_SmashSnapShot) へ退避しました。
