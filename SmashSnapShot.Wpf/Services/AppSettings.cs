@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using SmashSnapShot.Wpf.Models.ShortForm;
 
 namespace SmashSnapShot.Wpf.Services;
 

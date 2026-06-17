@@ -1,6 +1,4 @@
-using SmashSnapShot.Wpf.Models.ShortForm;
-
-namespace SmashSnapShot.Wpf.Services;
+namespace SmashSnapShot.Wpf.Models.ShortForm;
 
 /// <summary>
 /// ショート編集の永続化パラメータ（時間トリミングを除く）。
