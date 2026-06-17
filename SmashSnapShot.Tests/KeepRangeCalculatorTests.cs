@@ -21,6 +21,30 @@ public class KeepRangeCalculatorTests
     }
 
     [Fact]
+    public void EffectiveBounds_NonPositiveTotal_IsZeroRange()
+    {
+        var (lo, hi) = KeepRangeCalculator.EffectiveBounds(0, 5, 50);
+        Assert.Equal(0, lo);
+        Assert.Equal(0, hi);
+    }
+
+    [Fact]
+    public void EffectiveBounds_TrimStartBeyondTotal_ClampedToTotal()
+    {
+        var (lo, hi) = KeepRangeCalculator.EffectiveBounds(100, 150, 0);
+        Assert.Equal(100, lo);
+        Assert.Equal(100, hi);
+    }
+
+    [Fact]
+    public void EffectiveBounds_NegativeTrimStart_ClampedToZero()
+    {
+        var (lo, hi) = KeepRangeCalculator.EffectiveBounds(100, -10, 50);
+        Assert.Equal(0, lo);
+        Assert.Equal(50, hi);
+    }
+
+    [Fact]
     public void Compute_NoRemoves_KeepsWholeTrimmedRange()
     {
         var keep = KeepRangeCalculator.Compute(100, 10, 90, Array.Empty<(double, double)>());

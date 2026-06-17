@@ -21,9 +21,6 @@ public partial class MainViewModel : ObservableObject
     // この秒数を超えるシーンを「対戦」として自動選択する
     private const double BattleMinSeconds = 20;
 
-    private static readonly HashSet<string> AllowedExtensions =
-        new(StringComparer.OrdinalIgnoreCase) { ".mp4", ".mov", ".mkv", ".ts", ".m2ts", ".avi", ".webm" };
-
     // 全体プログレスバーの各ステージ重み（開始位置, 幅）
     private static readonly Dictionary<string, (double Start, double Width)> StageWeights = new()
     {
@@ -181,7 +178,7 @@ public partial class MainViewModel : ObservableObject
         string? lastDir = null;
         foreach (var path in paths)
         {
-            if (!AllowedExtensions.Contains(Path.GetExtension(path))) { skipped++; continue; }
+            if (!VideoFileTypes.IsAllowed(path)) { skipped++; continue; }
             if (SelectedFiles.Contains(path)) continue;
             SelectedFiles.Add(path);
             lastDir = Path.GetDirectoryName(path);
