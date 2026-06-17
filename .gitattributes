@@ -1,0 +1,40 @@
+# 改行コードの正規化（リポジトリ内はLFに統一、チェックアウトは環境に追従）
+* text=auto
+
+# ソース・テキスト（リポジトリ内はLF）
+*.cs        text
+*.xaml      text
+*.csproj    text
+*.sln       text
+*.md        text
+*.json      text
+*.xml       text
+*.config    text
+*.yml       text
+*.yaml      text
+*.editorconfig text
+
+# Windows用スクリプトはCRLF
+*.bat       text eol=crlf
+*.cmd       text eol=crlf
+*.ps1       text eol=crlf
+
+# シェルスクリプトはLF
+*.sh        text eol=lf
+
+# バイナリ（正規化しない）
+*.ico       binary
+*.png       binary
+*.jpg       binary
+*.jpeg      binary
+*.gif       binary
+*.bmp       binary
+*.dll       binary
+*.exe       binary
+*.pdb       binary
+*.mp4       binary
+*.mov       binary
+*.mkv       binary
+*.zip       binary
+*.ttf       binary
+*.otf       binary
