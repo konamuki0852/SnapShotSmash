@@ -43,6 +43,7 @@ dotnet run
 
 - 開発・引き継ぎの要点は [CLAUDE.md](CLAUDE.md) に集約（セッション開始時に自動読込）。
 - 設計の詳細は [docs/設計書.md](docs/設計書.md)、セキュリティは [docs/セキュリティ対策.md](docs/セキュリティ対策.md)。
+- プライバシー方針は [PRIVACY.md](PRIVACY.md)（処理はすべてローカル完結／テレメトリ無し）。
 - **ビルドは `dotnet build -c Release`**（実行中アプリがDebug出力をロックするため）。
 
 ## 構成
