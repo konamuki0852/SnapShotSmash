@@ -1,1 +1,0 @@
-powershell -ExecutionPolicy Bypass -File C:\work\SmashSnapShot\update-exe.ps1
