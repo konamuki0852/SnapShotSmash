@@ -37,7 +37,7 @@ public class VideoProcessingService
         var total = cutPoints.Count + 1;
         progress.Report(new("cutting", null, 0, total, $"{total} 個のシーンを検出しました。カットしています..."));
 
-        var workDir = Path.Combine(Path.GetTempPath(), "SmashSnapShot", Guid.NewGuid().ToString("N"));
+        var workDir = AppPaths.NewWorkDir();
         Directory.CreateDirectory(workDir);
         _workDirs.Add(workDir);
 

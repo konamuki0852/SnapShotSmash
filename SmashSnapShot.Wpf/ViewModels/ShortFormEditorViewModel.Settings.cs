@@ -68,8 +68,7 @@ public partial class ShortFormEditorViewModel
     {
         var last = AppSettings.ExistingOrNull(AppSettings.Instance.LastShortPresetFolder);
         if (last is not null) return last;
-        var def = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SmashSnapShot", "presets");
+        var def = Path.Combine(AppPaths.AppDataDir, "presets");
         Directory.CreateDirectory(def);
         return def;
     }

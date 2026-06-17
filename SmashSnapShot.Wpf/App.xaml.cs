@@ -15,7 +15,7 @@ public partial class App : Application
         DispatcherUnhandledException += (_, args) =>
         {
             MessageBox.Show($"予期しないエラーが発生しました:\n{args.Exception.Message}",
-                "SmashSnapShot", MessageBoxButton.OK, MessageBoxImage.Error);
+                AppPaths.AppName, MessageBoxButton.OK, MessageBoxImage.Error);
             args.Handled = true;
         };
     }

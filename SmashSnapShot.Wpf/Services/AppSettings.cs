@@ -41,9 +41,7 @@ public class AppSettings
     private static AppSettings? _instance;
     public static AppSettings Instance => _instance ??= Load();
 
-    private static string SettingsPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "SmashSnapShot", "settings.json");
+    private static string SettingsPath => Path.Combine(AppPaths.AppDataDir, "settings.json");
 
     private static AppSettings Load()
     {

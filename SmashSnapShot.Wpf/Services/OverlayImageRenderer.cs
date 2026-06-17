@@ -31,8 +31,7 @@ public static class OverlayImageRenderer
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(rtb));
 
-        var dir = Path.Combine(Path.GetTempPath(), "SmashSnapShot", "shortform");
-        Directory.CreateDirectory(dir);
+        var dir = AppPaths.EnsureShortFormTempDir();
         var path = Path.Combine(dir, $"overlay_{Guid.NewGuid():N}.png");
         using var fs = File.Create(path);
         encoder.Save(fs);

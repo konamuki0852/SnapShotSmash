@@ -57,15 +57,7 @@ public partial class ShortFormEditorViewModel : ObservableObject
     public IReadOnlyList<string> FontFamilies { get; }
 
     /// <summary>このウィンドウ用の一時フォルダ（対戦カード・サムネイル画像を置く）</summary>
-    private static string TempDir
-    {
-        get
-        {
-            var dir = Path.Combine(Path.GetTempPath(), "SmashSnapShot", "shortform");
-            Directory.CreateDirectory(dir);
-            return dir;
-        }
-    }
+    private static string TempDir => AppPaths.EnsureShortFormTempDir();
 
     /// <summary>フォント選択用の絞り込み付きビュー（全フォント選択で共有）</summary>
     public System.ComponentModel.ICollectionView FontsView { get; }

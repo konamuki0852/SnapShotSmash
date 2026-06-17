@@ -14,7 +14,7 @@ public static class TempCleanup
     {
         try
         {
-            var root = Path.Combine(Path.GetTempPath(), "SmashSnapShot");
+            var root = AppPaths.TempRoot;
             if (!Directory.Exists(root)) return;
 
             var cutoff = DateTime.UtcNow - MaxAge;
