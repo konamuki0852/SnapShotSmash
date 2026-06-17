@@ -7,8 +7,11 @@
 
 ## 必要なもの
 
-- .NET 9 SDK
-- FFmpeg / ffprobe（PATHに通っているか、アプリと同じフォルダに配置）
+- **FFmpeg / ffprobe**（**本アプリには同梱していません**。各自でインストールし、PATHを通すか、
+  `SmashSnapShot.exe` と同じフォルダに `ffmpeg.exe` / `ffprobe.exe` を配置してください）。
+  入手: <https://ffmpeg.org/download.html>（FFmpegは LGPL/GPL ライセンス。詳細は
+  [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)）。未導入時はアプリ起動時に案内が出ます。
+- 開発する場合は .NET 9 SDK。配布版（self-contained）は .NET ランタイムのインストール不要。
 
 ## 使い方（WPF版・現行）
 
