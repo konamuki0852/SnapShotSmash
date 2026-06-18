@@ -1,9 +1,89 @@
 # SmashSnapShot
 
-スマブラSPの連続対戦録画を、1試合ごとに自動カットするWindowsアプリ。
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/konamuki0852/SmashSnapShot/actions/workflows/ci.yml/badge.svg)](https://github.com/konamuki0852/SmashSnapShot/actions/workflows/ci.yml)
 
-試合間の暗転を検出して自動分割し、対戦シーンだけを選んで保存。X共有用の
-140秒以内クリップも無劣化で切り出せる。
+**スマブラSPの連続対戦録画を、1試合ごとに自動カットする Windows アプリ。**
+
+試合間の暗転を検出して動画を自動分割し、対戦シーンだけを選んで保存できます。
+X 共有用の 140 秒クリップや、9:16 のショート動画も作成できます。処理はすべて
+**手元の PC で完結**し、録画やクリップを外部に送信しません。
+
+> 非公式のファンメイドツールです（任天堂とは無関係）。詳細は[免責・商標について](#免責商標について)を参照。
+
+## スクリーンショット
+
+> 準備中（操作画面のスクリーンショット／GIF を追加予定）。
+
+## 主な機能
+
+- **自動分割** — 試合間の暗転を FFmpeg の `blackdetect` で検出し、1 試合ごとにカット。
+- **対戦シーンの選別** — サムネイル付き一覧から保存する試合を選択（一定長以上の対戦は既定で選択）。
+- **無劣化保存** — 再エンコードなし（`-c copy`）でそのままの画質で書き出し。
+- **X 用クリップ編集** — 範囲を指定して 140 秒以内のクリップを切り出し（X 無料枠向け）。
+- **ショート動画化** — 9:16 レイアウトに整え、タイトル/コメント（複数行・色・縁取り）、
+  対戦カード合成、サムネイル指定、BGM、設定プリセットの保存/読込に対応。
+- **キャラ名の自動認識** — 対戦カードを Windows 標準 OCR で読み取り、X 投稿用タグを生成
+  （認識マップはアプリ内で編集可能）。
+- **ローカル完結** — 動画処理・OCR は端末内で実行。テレメトリ・外部送信なし
+  （[PRIVACY.md](PRIVACY.md)）。
+
+## 動作環境
+
+- **Windows 10 / 11**（x64）。
+- **FFmpeg / ffprobe** — 本アプリには**同梱していません**。各自で用意してください（下記）。
+- 配布版（self-contained）は **.NET ランタイムのインストール不要**。
+
+## インストール
+
+1. **本体を入手**
+   GitHub の **Releases** から最新版（self-contained。MSI インストーラ または zip）を入手します。
+   zip の場合は任意のフォルダへ展開してください。
+
+2. **FFmpeg を用意**（必須・別途）
+   [ffmpeg.org/download.html](https://ffmpeg.org/download.html) から Windows 版を入手し、
+   次のいずれかにします。
+   - `ffmpeg.exe` / `ffprobe.exe` を **`SmashSnapShot.exe` と同じフォルダ**に置く、または
+   - FFmpeg のあるフォルダを **PATH に通す**。
+
+   未導入のまま起動すると、アプリが導入方法を案内します。
+   （FFmpeg のライセンスは LGPL/GPL。詳細は [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)）
+
+3. **起動**
+   `SmashSnapShot.exe` を実行します。
+
+> 署名なしのため、初回起動時に SmartScreen の警告が出る場合があります
+> （「詳細情報」→「実行」で起動できます）。
+
+## 使い方
+
+1. 録画ファイルをウィンドウに**ドラッグ&ドロップ**（または「録画ファイルを選択」）。
+2. **「開始」**で自動分割。進捗が表示されます。
+3. 一覧から保存したい**対戦シーンを選択**し、**保存先フォルダ**を選んでコピー。
+4. 必要に応じて、保存済み動画から **「X 用にカット編集」** や **「ショート動画化」** を実行。
+
+手順の詳細・確認観点は [docs/手動テスト手順.md](docs/手動テスト手順.md) も参考になります。
+
+## ビルド（開発者向け）
+
+```powershell
+git clone https://github.com/konamuki0852/SmashSnapShot.git
+cd SmashSnapShot
+
+dotnet build SmashSnapShot.sln -c Release   # ビルド（警告ゼロを強制）
+dotnet test SmashSnapShot.Tests/SmashSnapShot.Tests.csproj -c Release   # テスト
+dotnet run --project SmashSnapShot.Wpf      # 実行
+```
+
+- 必要: **.NET 9 SDK**（Windows）。
+- ビルドは `-c Release` を使用（実行中アプリが Debug 出力をロックするため）。
+- 設計の詳細は [docs/設計書.md](docs/設計書.md)、セキュリティ方針は [docs/セキュリティ対策.md](docs/セキュリティ対策.md)。
+
+## ライセンス
+
+- 本ソフトウェアは **MIT License**（[LICENSE](LICENSE)）。
+- 利用する外部コンポーネント（FFmpeg=LGPL/GPL、CommunityToolkit.Mvvm=MIT 等）は
+  [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) を参照。
 
 ## 免責・商標について
 
@@ -19,38 +99,19 @@
 - 録画・配信・共有にあたっては、各プラットフォーム（YouTube・X 等）および権利者の規約・
   ガイドラインを、利用者の責任で遵守してください。
 
-## 必要なもの
+## 謝辞
 
-- **FFmpeg / ffprobe**（**本アプリには同梱していません**。各自でインストールし、PATHを通すか、
-  `SmashSnapShot.exe` と同じフォルダに `ffmpeg.exe` / `ffprobe.exe` を配置してください）。
-  入手: <https://ffmpeg.org/download.html>（FFmpegは LGPL/GPL ライセンス。詳細は
-  [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)）。未導入時はアプリ起動時に案内が出ます。
-- 開発する場合は .NET 9 SDK。配布版（self-contained）は .NET ランタイムのインストール不要。
+- [FFmpeg](https://ffmpeg.org/) — 動画の解析・カット・エンコード。
+- [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet) — MVVM ソースジェネレータ。
+- [.NET](https://github.com/dotnet/runtime) / WPF・[CsWinRT](https://github.com/microsoft/CsWinRT)（Windows 標準 OCR）。
 
-## 使い方（WPF版・現行）
+## リンク
 
-```powershell
-cd SmashSnapShot.Wpf
-dotnet run
-```
+- プライバシー方針: [PRIVACY.md](PRIVACY.md)
+- 脆弱性の報告: [SECURITY.md](SECURITY.md)
+- サードパーティ表記: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)
 
-録画ファイルをウィンドウにドラッグ＆ドロップ → 自動カット → 対戦シーンを選んで保存。
+---
 
-ユーザー向けの実行用コピーは `app/`（git管理外）にあり、デスクトップのショートカット
-または `app\SmashSnapShot.exe` から起動。変更を反映するには `update-exe.bat` を実行。
-
-## 開発
-
-- 開発・引き継ぎの要点は [CLAUDE.md](CLAUDE.md) に集約（セッション開始時に自動読込）。
-- 設計の詳細は [docs/設計書.md](docs/設計書.md)、セキュリティは [docs/セキュリティ対策.md](docs/セキュリティ対策.md)。
-- プライバシー方針は [PRIVACY.md](PRIVACY.md)（処理はすべてローカル完結／テレメトリ無し）。
-- 脆弱性の報告は [SECURITY.md](SECURITY.md)（GitHub の Private Vulnerability Reporting を推奨）。
-- **ビルドは `dotnet build -c Release`**（実行中アプリがDebug出力をロックするため）。
-
-## 構成
-
-| プロジェクト | 状態 |
-|---|---|
-| `SmashSnapShot.Wpf/` | WPF (.NET 9) デスクトップアプリ（本体） |
-
-> 旧ASP.NET Core Web版（移行元）は別リポジトリ [Lg_SmashSnapShot](https://github.com/konamuki0852/Lg_SmashSnapShot) へ退避しました。
+> 旧 ASP.NET Core Web 版（移行元）は別リポジトリ
+> [Lg_SmashSnapShot](https://github.com/konamuki0852/Lg_SmashSnapShot) へ退避しました。
