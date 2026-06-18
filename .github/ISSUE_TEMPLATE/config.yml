@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: セキュリティ脆弱性の報告（非公開）
+    url: https://github.com/konamuki0852/SmashSnapShot/security/advisories/new
+    about: 機微な脆弱性は公開Issueではなく、GitHub の Private Vulnerability Reporting から報告してください（SECURITY.md 参照）。
