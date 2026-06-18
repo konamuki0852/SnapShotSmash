@@ -397,15 +397,19 @@
                     </Expander>
                 </Border>
 
-                <!-- 書き出し（進捗はモーダルで表示） -->
+                <!-- 書き出し（キューに追加して並行処理。進捗はキュー処理ウィンドウで表示） -->
                 <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,4">
                     <StackPanel>
                         <TextBlock Text="{Binding ExportFileNamePreview, StringFormat=ファイル名: {0}}"
                                    Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap"
                                    TextAlignment="Center" Margin="0,0,0,10"
                                    ToolTip="保存時のダイアログでファイル名は変更できます。"/>
-                        <Button Content="ショート動画を書き出す" Style="{StaticResource PrimaryButton}"
-                                HorizontalAlignment="Center" Click="Export_Click"/>
+                        <Button Content="ショート動画を書き出す（キューに追加）" Style="{StaticResource PrimaryButton}"
+                                HorizontalAlignment="Center" Click="Export_Click"
+                                ToolTip="保存先を選ぶとキューに追加され、バックグラウンドで順番に書き出します。処理中も編集を続けられます。"/>
+                        <Button Content="別の動画を編集" Style="{StaticResource SecondaryButton}"
+                                HorizontalAlignment="Center" Margin="0,8,0,0" Click="EditAnother_Click"
+                                ToolTip="現在の設定を引き継いで、別の動画の編集を開始します。"/>
                     </StackPanel>
                 </Border>
 

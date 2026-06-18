@@ -1,14 +1,12 @@
-using System.Diagnostics;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SmashSnapShot.Wpf.Models.ShortForm;
-using SmashSnapShot.Wpf.Resources;
 using SmashSnapShot.Wpf.Services;
 
 namespace SmashSnapShot.Wpf.ViewModels;
 
-// 出力設定（fps/GPU）と、書き出しファイル名の組み立て・保存先選択・レンダリング実行。
+// 出力設定（fps/GPU）・書き出しファイル名の組み立て・保存先選択・キュー投入用ジョブの生成。
 public partial class ShortFormEditorViewModel
 {
     // ===== 出力 =====
@@ -24,17 +22,7 @@ public partial class ShortFormEditorViewModel
         UseGpu = true;
     }
 
-    // ===== 書き出し =====
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(NotExporting))]
-    private bool isExporting;
-
-    public bool NotExporting => !IsExporting;
-
-    [ObservableProperty] private int exportProgress;
-    [ObservableProperty] private string statusMessage = "";
-    [ObservableProperty] private string? resultPath;
-
+    // ===== 書き出しファイル名 =====
     /// <summary>書き出しファイル名のプレビュー（プリセットやタグの変更で更新）。</summary>
     public string ExportFileNamePreview => BuildExportFileName();
 
@@ -42,6 +30,7 @@ public partial class ShortFormEditorViewModel
     private string BuildExportFileName() =>
         ExportFileName.Build(Path.GetFileNameWithoutExtension(FilePath), SelectedPreset.Preset, TweetTags);
 
+    /// <summary>保存先を選ぶ（残る区間の検証＋ダイアログ）。キャンセル/不正なら null。</summary>
     public string? PrepareExportPath()
     {
         var keep = ComputeKeepRanges();
@@ -71,30 +60,13 @@ public partial class ShortFormEditorViewModel
         return dialog.FileName;
     }
 
-    // 書き出しのキャンセル用
-    private CancellationTokenSource? _renderCts;
-
-    /// <summary>実行中の書き出しを中止する。</summary>
-    [RelayCommand]
-    private void CancelRender()
+    /// <summary>
+    /// 現在の編集内容のスナップショットから書き出しジョブを作る（キュー投入用）。
+    /// オーバーレイPNGを生成し、対戦カードはジョブ専用にコピーして、エディタの寿命から独立させる。
+    /// 失敗時は null（トーストで通知）。**UIスレッドから呼ぶこと**（オーバーレイ描画のため）。
+    /// </summary>
+    public ShortFormRenderJob? BuildRenderJob(string outputPath)
     {
-        _renderCts?.Cancel();
-        StatusMessage = UiStrings.CancelingStatus;
-    }
-
-    /// <summary>指定の保存先へレンダリングする（進捗はExportProgress/StatusMessageに反映）。</summary>
-    public async Task RenderToAsync(string outputPath)
-    {
-        IsExporting = true;
-        ExportProgress = 0;
-        ResultPath = null;
-        StatusMessage = "オーバーレイを生成中...";
-
-        _renderCts?.Dispose();
-        _renderCts = new CancellationTokenSource();
-        var ct = _renderCts.Token;
-
-        // オーバーレイPNGはUIスレッドで生成（このVMをDataContextに）
         string overlayPng;
         try
         {
@@ -103,72 +75,32 @@ public partial class ShortFormEditorViewModel
         catch (Exception ex)
         {
             AppLog.Error("OverlayRender", ex);
-            StatusMessage = $"オーバーレイ生成に失敗しました: {ex.Message}";
-            IsExporting = false;
-            return;
+            ShowToast("オーバーレイ生成に失敗しました");
+            return null;
+        }
+
+        var owned = new List<string> { overlayPng };
+
+        // 対戦カードはエディタを閉じると CleanupTemp で消えるため、ジョブ専用にコピーして独立させる
+        string? matchup = null;
+        if (MatchupEnabled && MatchupCardPath is not null && File.Exists(MatchupCardPath))
+        {
+            try
+            {
+                matchup = Path.Combine(AppPaths.EnsureShortFormTempDir(), $"jobmatchup_{Guid.NewGuid():N}.png");
+                File.Copy(MatchupCardPath, matchup, overwrite: true);
+                owned.Add(matchup);
+            }
+            catch { matchup = null; }
         }
 
         BgmOptions? bgm = BgmEnabled
             ? new BgmOptions(BgmPath!, BgmInSec, BgmOutSec, BgmVolume, BgmFadeIn, BgmFadeOut, BgmLoop)
             : null;
 
-        var matchup = MatchupEnabled && MatchupCardPath is not null && File.Exists(MatchupCardPath)
-            ? MatchupCardPath : null;
-
         var request = new ShortFormRenderRequest(
-            FilePath, overlayPng, ComputeKeepRanges(), VideoY, OrigVolume, bgm, Fps, UseGpu, outputPath,
-            matchup);
+            FilePath, overlayPng, ComputeKeepRanges(), VideoY, OrigVolume, bgm, Fps, UseGpu, outputPath, matchup);
 
-        StatusMessage = "書き出し中...";
-        var progress = new Progress<int>(p => { ExportProgress = p; });
-        try
-        {
-            await _render.RenderAsync(request, progress, ct);
-
-            // 指定時間のフレームを出力動画のカバー画像として埋め込む
-            try
-            {
-                StatusMessage = "サムネイルを埋め込み中...";
-                var coverJpg = Path.Combine(TempDir, $"cover_{Guid.NewGuid():N}.jpg");
-                await _cutter.ExtractFrameAsync(FilePath, ThumbnailTime, coverJpg, 1280);
-                if (File.Exists(coverJpg))
-                {
-                    await _cutter.EmbedThumbnailAsync(outputPath, coverJpg);
-                    try { File.Delete(coverJpg); } catch { }
-                }
-            }
-            catch { /* サムネ埋め込み失敗でも本体は成功扱い */ }
-
-            ResultPath = outputPath;
-            StatusMessage = "ショート動画を書き出しました！";
-            ExportProgress = 100;
-        }
-        catch (OperationCanceledException)
-        {
-            // 中止: 書きかけの出力ファイルを片付ける
-            try { if (File.Exists(outputPath)) File.Delete(outputPath); } catch { }
-            ExportProgress = 0;
-            StatusMessage = "書き出しをキャンセルしました。";
-        }
-        catch (Exception ex)
-        {
-            AppLog.Error("ShortFormRender", ex);
-            var (summary, hint, _) = FriendlyError.Describe(ex);
-            StatusMessage = string.IsNullOrEmpty(hint) ? summary : $"{summary}\n{hint}";
-        }
-        finally
-        {
-            IsExporting = false;
-            _renderCts?.Dispose();
-            _renderCts = null;
-            try { File.Delete(overlayPng); } catch { }
-        }
-    }
-
-    [RelayCommand]
-    private void OpenResultFolder()
-    {
-        if (ResultPath is null || !File.Exists(ResultPath)) return;
-        Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{ResultPath}\"") { UseShellExecute = true });
+        return new ShortFormRenderJob(request, ThumbnailTime, Path.GetFileName(outputPath), owned);
     }
 }

@@ -183,19 +183,21 @@ public partial class ShortFormEditorWindow : Window
         => SafeAreaLayer.Visibility = ((System.Windows.Controls.CheckBox)sender).IsChecked == true
             ? Visibility.Visible : Visibility.Collapsed;
 
-    private async void Export_Click(object sender, RoutedEventArgs e)
+    private void Export_Click(object sender, RoutedEventArgs e)
     {
         var path = ViewModel.PrepareExportPath();
         if (path is null) return; // キャンセル or 検証NG
 
-        var modal = new ExportProgressWindow { Owner = this, DataContext = ViewModel };
-        var render = ViewModel.RenderToAsync(path); // 書き出し開始（非同期）
-        modal.ShowDialog();                         // 完了までモーダル表示（処理中は閉じられない）
-        await render;
+        // 現在の編集内容をスナップショットしたジョブをキューに投入（非モーダルで並行処理）
+        var job = ViewModel.BuildRenderJob(path);
+        if (job is null) return; // オーバーレイ生成失敗（トースト表示済み）
 
-        if (modal.EditAnother)
-            OpenAnotherVideo();
+        ViewModels.ShortFormRenderQueue.Instance.Enqueue(job);
+        ViewModel.ShowToast("キューに追加しました。書き出し中も編集を続けられます。");
+        ShortFormQueueWindow.ShowQueue();
     }
+
+    private void EditAnother_Click(object sender, RoutedEventArgs e) => OpenAnotherVideo();
 
     /// <summary>別の動画を選び、新しいショート編集ウィンドウを開いて現在のウィンドウを閉じる。</summary>
     private void OpenAnotherVideo()

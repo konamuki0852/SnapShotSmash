@@ -21,7 +21,6 @@ namespace SmashSnapShot.Wpf.ViewModels;
 public partial class ShortFormEditorViewModel : ObservableObject
 {
     private readonly VideoCutterService _cutter = new();
-    private readonly ShortFormRenderService _render = new();
     private readonly OcrService _ocr = new();
 
     public ShortFormEditorViewModel(string filePath)
