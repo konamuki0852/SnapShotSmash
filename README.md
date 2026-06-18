@@ -107,6 +107,7 @@ dotnet run --project SmashSnapShot.Wpf      # 実行
 
 ## リンク
 
+- 変更履歴: [CHANGELOG.md](CHANGELOG.md)
 - コントリビュート: [CONTRIBUTING.md](CONTRIBUTING.md)
 - プライバシー方針: [PRIVACY.md](PRIVACY.md)
 - 脆弱性の報告: [SECURITY.md](SECURITY.md)
