@@ -31,35 +31,25 @@ public partial class MainViewModel : ObservableObject
 
     private readonly VideoProcessingService _processing = new();
 
-    // 処理中の経過/残り時間表示用
-    private DateTime _processingStart;
-    private readonly System.Windows.Threading.DispatcherTimer _progressTimer = new()
-    {
-        Interval = TimeSpan.FromSeconds(1)
-    };
+    // 進捗のバイト表示用（選択ファイルの合計サイズ）
+    private long _totalInputBytes;
 
     public MainViewModel()
     {
-        _progressTimer.Tick += UpdateProgressTime;
         _ = CheckFFmpegAsync();
     }
 
-    /// <summary>経過時間と（進捗から推定した）残り時間を更新する。</summary>
-    private void UpdateProgressTime(object? sender, EventArgs e)
+    /// <summary>進捗テキスト（％・処理済み/全体バイト数）を現在の全体進捗から組み立てる。</summary>
+    private void UpdateProgressText()
     {
-        var elapsed = DateTime.Now - _processingStart;
-        var text = $"経過 {FmtSpan(elapsed)}";
-        var p = OverallProgress;
-        if (p is >= 3 and < 100)
+        if (_totalInputBytes <= 0)
         {
-            var remain = TimeSpan.FromSeconds(elapsed.TotalSeconds * (100 - p) / p);
-            text += $" ・ 残り約 {FmtSpan(remain)}";
+            ProgressTimeText = $"{OverallProgress:F0}%";
+            return;
         }
-        ProgressTimeText = text;
+        var processed = (long)(_totalInputBytes * Math.Clamp(OverallProgress, 0, 100) / 100.0);
+        ProgressTimeText = $"{OverallProgress:F0}% ・ {FormatSize(processed)} / {FormatSize(_totalInputBytes)}";
     }
-
-    private static string FmtSpan(TimeSpan t) =>
-        t.TotalHours >= 1 ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}" : $"{t.Minutes}:{t.Seconds:00}";
 
     /// <summary>バージョン表示のツールチップ（表記の意味＋ビルド/更新日）。</summary>
     public string VersionTooltip
@@ -318,9 +308,8 @@ public partial class MainViewModel : ObservableObject
         _cts = new CancellationTokenSource();
         var ct = _cts.Token;
 
-        _processingStart = DateTime.Now;
+        _totalInputBytes = files.Sum(f => { try { return new FileInfo(f).Length; } catch { return 0L; } });
         ProgressTimeText = "";
-        _progressTimer.Start();
 
         try
         {
@@ -365,7 +354,6 @@ public partial class MainViewModel : ObservableObject
         }
         finally
         {
-            _progressTimer.Stop();
             _cts?.Dispose();
             _cts = null;
         }
@@ -420,6 +408,7 @@ public partial class MainViewModel : ObservableObject
             OverallProgress = _fileCount > 0
                 ? (_fileIndex + perFile) / _fileCount * 100.0
                 : perFile * 100.0;
+            UpdateProgressText();
         }
     }
 
