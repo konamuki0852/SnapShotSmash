@@ -1,0 +1,42 @@
+name: Release
+
+# バージョンタグ（例: v0.1.0）を push するとリリースを作成する。
+# self-contained 発行 → zip 化 → GitHub Release（下書き）に添付。
+# ※ MSI(WiX) のビルド・添付は H9 で本ワークフローに組み込む。
+on:
+  push:
+    tags: [ 'v*' ]
+
+permissions:
+  contents: write   # Release の作成・アセット添付に必要
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 9 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Publish (self-contained, win-x64)
+        run: >
+          dotnet publish SmashSnapShot.Wpf/SmashSnapShot.Wpf.csproj
+          -c Release -r win-x64 --self-contained
+          -o publish/SmashSnapShot
+
+      - name: Zip
+        shell: pwsh
+        run: Compress-Archive -Path publish/SmashSnapShot/* -DestinationPath "SmashSnapShot-${{ github.ref_name }}-win-x64.zip"
+
+      # TODO(H9): ここで WiX による MSI ビルドを行い、下の files に追加する
+
+      - name: Create GitHub Release (draft)
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            SmashSnapShot-${{ github.ref_name }}-win-x64.zip
+          generate_release_notes: true
+          draft: true   # 公開前に内容（ノート・MSI添付など）を確認できるよう下書きで作成
