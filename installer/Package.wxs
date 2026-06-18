@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SmashSnapShot インストーラ定義（WiX v4+ スキーマ）。
+  H1: 最小構成（LICENSE のみ配置・per-user）。
+  H2 以降で publish 出力一式の取り込み・ショートカット・アップグレード等を追加する。
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="SmashSnapShot"
+           Manufacturer="konamuki0852"
+           Version="0.1.0.0"
+           UpgradeCode="5C862C81-BB11-4693-8BDD-C4DEE4E6D968"
+           Scope="perUser">
+
+    <MajorUpgrade DowngradeErrorMessage="より新しいバージョンの SmashSnapShot が既にインストールされています。" />
+
+    <Feature Id="Main" Title="SmashSnapShot">
+      <ComponentGroupRef Id="AppFiles" />
+    </Feature>
+  </Package>
+
+  <!-- インストール先（既定: per-user の %LocalAppData%\Programs\SmashSnapShot。H3で確定） -->
+  <Fragment>
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsFolder" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="SmashSnapShot" />
+      </Directory>
+    </StandardDirectory>
+  </Fragment>
+
+  <!-- 配置ファイル。H1は最小構成として LICENSE のみ。H2 で publish 出力を取り込む。 -->
+  <Fragment>
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Component Guid="41CD8142-8E10-4044-85C0-DB475346DA05">
+        <File Source="..\LICENSE" Name="LICENSE.txt" />
+        <!-- per-user コンポーネントの KeyPath は HKCU レジストリ値にする（ICE38） -->
+        <RegistryValue Root="HKCU" Key="Software\konamuki0852\SmashSnapShot"
+                       Name="installed" Type="integer" Value="1" KeyPath="yes" />
+        <!-- アンインストール時に作成フォルダを掃除（空のときのみ削除。ICE64） -->
+        <RemoveFolder Id="RemoveInstallFolder" Directory="INSTALLFOLDER" On="uninstall" />
+        <RemoveFolder Id="RemoveProgramsFolder" Directory="ProgramsFolder" On="uninstall" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+</Wix>
