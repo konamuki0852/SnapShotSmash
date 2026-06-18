@@ -42,7 +42,9 @@
     </StandardDirectory>
   </Fragment>
 
-  <!-- 配置ファイル。H2: self-contained 発行フォルダ一式を取り込む（サブフォルダ構造を保持）。 -->
+  <!-- 配置ファイル。H2: self-contained 発行フォルダ一式を取り込む（サブフォルダ構造を保持）。
+       H7: FFmpeg/ffprobe は同梱しない（発行出力に含まれない）。未導入時はアプリ起動時に
+       導入案内が表示される（MainViewModel の FFmpeg 検出。B2 と整合）。 -->
   <Fragment>
     <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
       <Files Include="$(var.PublishDir)\**" />
