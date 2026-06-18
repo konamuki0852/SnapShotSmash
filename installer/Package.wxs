@@ -13,6 +13,9 @@
 
     <MajorUpgrade DowngradeErrorMessage="より新しいバージョンの SmashSnapShot が既にインストールされています。" />
 
+    <!-- 全ファイルを単一CABにまとめ、MSIに埋め込む（配布物をMSI1ファイルにする） -->
+    <MediaTemplate EmbedCab="yes" />
+
     <Feature Id="Main" Title="SmashSnapShot">
       <ComponentGroupRef Id="AppFiles" />
     </Feature>
@@ -27,15 +30,15 @@
     </StandardDirectory>
   </Fragment>
 
-  <!-- 配置ファイル。H1は最小構成として LICENSE のみ。H2 で publish 出力を取り込む。 -->
+  <!-- 配置ファイル。H2: self-contained 発行フォルダ一式を取り込む（サブフォルダ構造を保持）。 -->
   <Fragment>
     <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
-      <Component Guid="41CD8142-8E10-4044-85C0-DB475346DA05">
-        <File Source="..\LICENSE" Name="LICENSE.txt" />
-        <!-- per-user コンポーネントの KeyPath は HKCU レジストリ値にする（ICE38） -->
+      <Files Include="$(var.PublishDir)\**" />
+
+      <!-- per-user の登録マーカー＋アンインストール時のフォルダ掃除（空のときのみ削除） -->
+      <Component Id="CleanupAndMarker" Guid="41CD8142-8E10-4044-85C0-DB475346DA05">
         <RegistryValue Root="HKCU" Key="Software\konamuki0852\SmashSnapShot"
                        Name="installed" Type="integer" Value="1" KeyPath="yes" />
-        <!-- アンインストール時に作成フォルダを掃除（空のときのみ削除。ICE64） -->
         <RemoveFolder Id="RemoveInstallFolder" Directory="INSTALLFOLDER" On="uninstall" />
         <RemoveFolder Id="RemoveProgramsFolder" Directory="ProgramsFolder" On="uninstall" />
       </Component>

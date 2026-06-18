@@ -2,8 +2,18 @@
 
   <PropertyGroup>
     <OutputName>SmashSnapShot-Setup</OutputName>
-    <!-- ICE91: per-user 配置で「ALLUSERSで変化しない」旨の警告。per-user 専用のため無害として抑制 -->
-    <SuppressIces>ICE91</SuppressIces>
+    <!-- per-user フォルダインストールでは過剰に厳しい ICE を抑制（無害）:
+         ICE38/ICE64=per-userのHKCUキーパス/RemoveFile強制、ICE91=ALLUSERS非依存。 -->
+    <SuppressIces>ICE38;ICE64;ICE91</SuppressIces>
+    <!-- 取り込む self-contained 発行フォルダ（既定: scripts/publish.ps1 の出力先）。絶対パスに正規化。 -->
+    <PublishDir Condition="'$(PublishDir)' == ''">$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\publish\SmashSnapShot'))</PublishDir>
+    <DefineConstants>PublishDir=$(PublishDir)</DefineConstants>
   </PropertyGroup>
+
+  <!-- 発行出力が無ければ self-contained publish を実行してから MSI をビルドする（H9で1コマンド化） -->
+  <Target Name="EnsurePublish" BeforeTargets="BeforeBuild">
+    <Exec Condition="!Exists('$(PublishDir)\SmashSnapShot.exe')"
+          Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\scripts\publish.ps1&quot; -Output &quot;$(PublishDir)&quot;" />
+  </Target>
 
 </Project>
