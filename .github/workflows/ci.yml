@@ -1,0 +1,29 @@
+name: CI
+
+# PR と main/master への push でビルド＋テストを自動実行する。
+# WPF / net9.0-windows のため Windows ランナー必須。FFmpeg はテストに不要（純ロジックのみ）。
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+
+jobs:
+  build-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 9 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Restore
+        run: dotnet restore SmashSnapShot.sln
+
+      # TreatWarningsAsErrors を有効化しているため、警告ゼロも同時に保証される
+      - name: Build (Release)
+        run: dotnet build SmashSnapShot.sln -c Release --no-restore
+
+      - name: Test
+        run: dotnet test SmashSnapShot.Tests/SmashSnapShot.Tests.csproj -c Release --no-build --verbosity normal
