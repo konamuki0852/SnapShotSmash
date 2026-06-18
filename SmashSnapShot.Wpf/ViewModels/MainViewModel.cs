@@ -31,25 +31,18 @@ public partial class MainViewModel : ObservableObject
 
     private readonly VideoProcessingService _processing = new();
 
-    // 進捗のバイト表示用（選択ファイルの合計サイズ）
-    private long _totalInputBytes;
+    // 進捗のカット数表示用（分割で生成される試合クリップの本数。現在処理中ファイル単位）
+    private int _cutsDone;
+    private int _cutsTotal;
 
     public MainViewModel()
     {
         _ = CheckFFmpegAsync();
     }
 
-    /// <summary>進捗テキスト（％・処理済み/全体バイト数）を現在の全体進捗から組み立てる。</summary>
+    /// <summary>進捗テキストを「カット {完了} / {総数} 本」で組み立てる（カット数が判明するまでは空）。</summary>
     private void UpdateProgressText()
-    {
-        if (_totalInputBytes <= 0)
-        {
-            ProgressTimeText = $"{OverallProgress:F0}%";
-            return;
-        }
-        var processed = (long)(_totalInputBytes * Math.Clamp(OverallProgress, 0, 100) / 100.0);
-        ProgressTimeText = $"{OverallProgress:F0}% ・ {FormatSize(processed)} / {FormatSize(_totalInputBytes)}";
-    }
+        => ProgressTimeText = _cutsTotal > 0 ? $"カット {_cutsDone} / {_cutsTotal} 本" : "";
 
     /// <summary>バージョン表示のツールチップ（表記の意味＋ビルド/更新日）。</summary>
     public string VersionTooltip
@@ -308,7 +301,8 @@ public partial class MainViewModel : ObservableObject
         _cts = new CancellationTokenSource();
         var ct = _cts.Token;
 
-        _totalInputBytes = files.Sum(f => { try { return new FileInfo(f).Length; } catch { return 0L; } });
+        _cutsDone = 0;
+        _cutsTotal = 0;
         ProgressTimeText = "";
 
         try
@@ -374,6 +368,7 @@ public partial class MainViewModel : ObservableObject
         {
             case "detecting":
                 pct = p.Percent ?? 0;
+                _cutsTotal = 0; // カット数は検出が終わるまで不明
                 StatusMessage = $"試合の切れ目を検出中... {pct:F0}%";
                 DetailMessage = "動画全体をスキャンしています。動画の長さに応じて数分かかります。";
                 Steps.First(s => s.Stage == "detecting").Detail = $"({pct:F0}%)";
@@ -383,6 +378,8 @@ public partial class MainViewModel : ObservableObject
                 if (p is { Current: > 0, Total: > 0 })
                 {
                     pct = p.Current.Value * 100.0 / p.Total.Value;
+                    _cutsTotal = p.Total.Value;
+                    _cutsDone = p.Current.Value;
                     StatusMessage = $"シーンごとにカット中... {p.Current} / {p.Total} シーン";
                     DetailMessage = "再エンコードなしの高速カットです。";
                     Steps.First(s => s.Stage == "cutting").Detail = $"({p.Current}/{p.Total})";
@@ -393,6 +390,8 @@ public partial class MainViewModel : ObservableObject
                 if (p is { Current: not null, Total: > 0 })
                 {
                     pct = p.Current.Value * 100.0 / p.Total.Value;
+                    _cutsTotal = p.Total.Value;
+                    _cutsDone = p.Total.Value; // カットは完了済み（この段階はサムネ生成）
                     DetailMessage = "まもなくシーン選択画面が表示されます。";
                     Steps.First(s => s.Stage == "thumbnails").Detail = $"({p.Current}/{p.Total})";
                 }
