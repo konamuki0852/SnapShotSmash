@@ -4,16 +4,22 @@
   H1: 最小構成（LICENSE のみ配置・per-user）。
   H2 以降で publish 出力一式の取り込み・ショートカット・アップグレード等を追加する。
 -->
-<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
   <!-- Version はビルド時に wixproj が AssemblyVersion から注入（H5）。UpgradeCode は固定（製品の同一性）。 -->
   <Package Name="SmashSnapShot"
            Manufacturer="konamuki0852"
            Version="$(var.ProductVersion)"
            UpgradeCode="5C862C81-BB11-4693-8BDD-C4DEE4E6D968"
-           Scope="perUser">
+           Scope="perUser"
+           Codepage="932"><!-- 日本語文字列を含むため Shift-JIS（WixUIの英語UIはASCIIで両立） -->
 
     <!-- 旧版を検出してメジャーアップグレード（上書き）。ダウングレードは抑止。 -->
     <MajorUpgrade DowngradeErrorMessage="より新しいバージョンの SmashSnapShot が既にインストールされています。" />
+
+    <!-- H8: 最小UI（ようこそ＋MITライセンス同意＋インストール）。ライセンス本文は License.rtf。 -->
+    <ui:WixUI Id="WixUI_Minimal" />
+    <WixVariable Id="WixUILicenseRtf" Value="License.rtf" />
 
     <!-- 全ファイルを単一CABにまとめ、MSIに埋め込む（配布物をMSI1ファイルにする） -->
     <MediaTemplate EmbedCab="yes" />
@@ -24,7 +30,7 @@
          **保持する**（再インストールで設定が復元できるよう、意図的に残す方針＝H6で決定）。 -->
     <Icon Id="AppIcon.ico" SourceFile="..\SmashSnapShot.Wpf\Assets\app.ico" />
     <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
-    <Property Id="ARPNOMODIFY" Value="1" />
+    <!-- ARPNOMODIFY は WixUI_Minimal が設定するためここでは指定しない（重複回避） -->
 
     <Feature Id="Main" Title="SmashSnapShot">
       <ComponentGroupRef Id="AppFiles" />

@@ -1,5 +1,10 @@
 <Project Sdk="WixToolset.Sdk/6.0.0">
 
+  <ItemGroup>
+    <!-- 標準UI（WixUI_Minimal: ようこそ＋ライセンス同意＋インストールの最小フロー） -->
+    <PackageReference Include="WixToolset.UI.wixext" Version="6.0.0" />
+  </ItemGroup>
+
   <PropertyGroup>
     <OutputName>SmashSnapShot-Setup</OutputName>
     <!-- per-user フォルダインストールでは過剰に厳しい ICE を抑制（無害）:
