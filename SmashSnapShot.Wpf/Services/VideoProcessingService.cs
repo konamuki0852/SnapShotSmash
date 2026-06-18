@@ -13,6 +13,12 @@ public record CutJob(string InputPath, string BaseName, int MatchNumber, double 
 public record SavedClip(string FilePath, string ThumbPath);
 
 /// <summary>
+/// 保存（カット）フェーズの進捗。今どのクリップで何をしているか（<paramref name="Step"/>・
+/// <paramref name="CurrentName"/>）と、次に何を処理するか（<paramref name="NextName"/>）を伝える。
+/// </summary>
+public record CutProgress(int Current, int Total, string CurrentName, string Step, string? NextName);
+
+/// <summary>
 /// 分割パイプラインのオーケストレータ。**新フロー**:
 ///   解析（暗転検出＋各区間のサムネイル生成・カットはしない） → ユーザー選択
 ///   → 選択区間の統合 → 保存時にその区間だけをカット。
@@ -97,7 +103,7 @@ public class VideoProcessingService
     public async Task<List<SavedClip>> CutRangesAsync(
         IReadOnlyList<CutJob> jobs,
         string destDir,
-        IProgress<(int current, int total)>? progress = null,
+        IProgress<CutProgress>? progress = null,
         CancellationToken ct = default)
     {
         var thumbDir = AppPaths.NewWorkDir();
@@ -107,20 +113,24 @@ public class VideoProcessingService
         var timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
         var saved = new List<SavedClip>();
 
+        static string Name(CutJob j) => $"{j.BaseName} #{j.MatchNumber}（{Fmt(j.StartSec)}〜{Fmt(j.EndSec)}）";
+
         for (int i = 0; i < jobs.Count; i++)
         {
             ct.ThrowIfCancellationRequested();
-            progress?.Report((i + 1, jobs.Count));
             var job = jobs[i];
+            var next = i + 1 < jobs.Count ? Name(jobs[i + 1]) : null;
             var outFile = Path.Combine(destDir,
                 $"{timestamp}_{job.BaseName}_match_{job.MatchNumber:D3}.mp4");
 
+            progress?.Report(new CutProgress(i + 1, jobs.Count, Name(job), "カット中", next));
             await _cutter.CutClipAsync(job.InputPath, outFile, job.StartSec, job.EndSec);
 
             // サムネイル生成＋mp4へ埋め込み（失敗しても保存自体は成功扱い）
             var thumb = "";
             try
             {
+                progress?.Report(new CutProgress(i + 1, jobs.Count, Name(job), "サムネイル生成中", next));
                 var thumbPath = Path.Combine(thumbDir, $"saved_{i}.jpg");
                 await _cutter.CreateThumbnailAsync(outFile, thumbPath, ct);
                 await _cutter.EmbedThumbnailAsync(outFile, thumbPath, ct);
@@ -133,6 +143,9 @@ public class VideoProcessingService
         }
         return saved;
     }
+
+    // 秒を m:ss 表記に（進捗表示用）
+    private static string Fmt(double sec) => $"{(int)sec / 60}:{(int)sec % 60:00}";
 
     /// <summary>全作業ディレクトリを削除する（保存完了後・やり直し時）</summary>
     public void CleanupWorkDir()

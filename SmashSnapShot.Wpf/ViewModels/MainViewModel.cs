@@ -433,6 +433,10 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private string busyMessage = "";
 
+    // 処理中オーバーレイの補足行（「次に何をするか」など）
+    [ObservableProperty]
+    private string busyDetail = "";
+
     private bool CanSaveSelected() => SelectedCount > 0 && !IsBusy;
 
     [RelayCommand(CanExecute = nameof(CanSaveSelected))]
@@ -464,13 +468,17 @@ public partial class MainViewModel : ObservableObject
         if (jobs.Count == 0) return;
 
         StatusMessage = "カットして保存しています...";
-        BusyMessage = $"カットして保存中... 0 / {jobs.Count} 本";
+        BusyMessage = $"カットの準備をしています...（全 {jobs.Count} 本）";
+        BusyDetail = "";
         IsBusy = true;
         try
         {
             SavedFiles.Clear();
-            var progress = new Progress<(int current, int total)>(p =>
-                BusyMessage = $"カットして保存中... {p.current} / {p.total} 本");
+            var progress = new Progress<CutProgress>(p =>
+            {
+                BusyMessage = $"{p.Step}（{p.Current} / {p.Total} 本目）：{p.CurrentName}";
+                BusyDetail = p.NextName is null ? "次：これで最後です" : $"次：{p.NextName}";
+            });
             var clips = await _processing.CutRangesAsync(jobs, destDir, progress);
             foreach (var c in clips)
                 SavedFiles.Add(new SavedFileViewModel(c.FilePath, c.ThumbPath));
