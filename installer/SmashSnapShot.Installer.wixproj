@@ -16,4 +16,18 @@
           Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\scripts\publish.ps1&quot; -Output &quot;$(PublishDir)&quot;" />
   </Target>
 
+  <!-- H5: MSI の ProductVersion をアプリのバージョンに連動させる。
+       self-contained の SmashSnapShot.exe はネイティブ apphost のため、managed の
+       SmashSnapShot.dll の AssemblyVersion（csproj が唯一の出所。公開SemVer=0.1.0）を読む。 -->
+  <Target Name="SetProductVersion" AfterTargets="EnsurePublish" BeforeTargets="BeforeBuild">
+    <GetAssemblyIdentity AssemblyFiles="$(PublishDir)\SmashSnapShot.dll">
+      <Output TaskParameter="Assemblies" ItemName="_AppAssembly" />
+    </GetAssemblyIdentity>
+    <PropertyGroup>
+      <ProductVersion>@(_AppAssembly->'%(Version)')</ProductVersion>
+      <DefineConstants>$(DefineConstants);ProductVersion=$(ProductVersion)</DefineConstants>
+    </PropertyGroup>
+    <Message Importance="high" Text="MSI ProductVersion = $(ProductVersion)" />
+  </Target>
+
 </Project>
