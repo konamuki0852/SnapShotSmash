@@ -42,8 +42,8 @@ dotnet run   --project SmashSnapShot.Wpf
 - **Conventional Commits** 形式: `type(scope): 要約`。要約は日本語で可。
   - 例: `feat(short): BGMのループ再生に対応` / `fix(ocr): LUIGIの誤認識を修正` / `docs: READMEのインストール手順を更新`
 - `type` は `feat` / `fix` / `refactor` / `test` / `docs` / `build` / `ci` / `style` / `chore` など。
-- コード変更時は `SmashSnapShot.Wpf/AppInfo.cs` の `Version`（`Major.Minor.Fix.Debug`）の **Debug を +1**。
-  ドキュメント/設定のみの変更では上げない。
+- コード変更時は `SmashSnapShot.Wpf/SmashSnapShot.Wpf.csproj` の **`FileVersion` の末尾（Debug）を +1**
+  （`Major.Minor.Fix.Debug`。表示用の `AppInfo.Version` はこれを実行時に読む）。ドキュメント/設定のみの変更では上げない。
 - 1 コミット = 1 つの意味のある単位にする。
 
 ## プルリクエスト

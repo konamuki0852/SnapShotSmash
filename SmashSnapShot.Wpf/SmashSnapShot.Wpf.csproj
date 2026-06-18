@@ -12,6 +12,14 @@
     <RootNamespace>SmashSnapShot.Wpf</RootNamespace>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
 
+    <!-- バージョンの単一の出所（ここだけを更新する）。
+         Version=公開SemVer（Major.Minor.Fix、初期 0.1.0）／FileVersion=表示用の4部
+         （Major.Minor.Fix.Debug、末尾 Debug はコード変更ごとに +1）。
+         実行時の表示は AppInfo.Version が FileVersion を読む。 -->
+    <Version>0.1.0</Version>
+    <FileVersion>0.1.0.70</FileVersion>
+    <AssemblyVersion>0.1.0.0</AssemblyVersion>
+
     <!-- コード品質: .NETアナライザと.editorconfigのスタイル規約をビルドで適用 -->
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <AnalysisLevel>latest</AnalysisLevel>
