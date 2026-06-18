@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SmashSnapShot.Wpf.Models;
 using SmashSnapShot.Wpf.Resources;
 using SmashSnapShot.Wpf.Services;
 using SmashSnapShot.Wpf.Views;
@@ -21,28 +22,27 @@ public partial class MainViewModel : ObservableObject
     // この秒数を超えるシーンを「対戦」として自動選択する
     private const double BattleMinSeconds = 20;
 
-    // 全体プログレスバーの各ステージ重み（開始位置, 幅）
+    // 全体プログレスバーの各ステージ重み（開始位置, 幅）。新フローは検出＋サムネイルのみ（カットは保存時）
     private static readonly Dictionary<string, (double Start, double Width)> StageWeights = new()
     {
-        ["detecting"] = (0, 60),
-        ["cutting"] = (60, 25),
-        ["thumbnails"] = (85, 15),
+        ["detecting"] = (0, 70),
+        ["thumbnails"] = (70, 30),
     };
 
     private readonly VideoProcessingService _processing = new();
 
-    // 進捗のカット数表示用（分割で生成される試合クリップの本数。現在処理中ファイル単位）
-    private int _cutsDone;
-    private int _cutsTotal;
+    // 進捗のシーン数表示用（検出された区間の本数。現在処理中ファイル単位）
+    private int _scenesDone;
+    private int _scenesTotal;
 
     public MainViewModel()
     {
         _ = CheckFFmpegAsync();
     }
 
-    /// <summary>進捗テキストを「カット {完了} / {総数} 本」で組み立てる（カット数が判明するまでは空）。</summary>
+    /// <summary>進捗テキストを「シーン {完了} / {総数}」で組み立てる（検出が終わるまでは空）。</summary>
     private void UpdateProgressText()
-        => ProgressTimeText = _cutsTotal > 0 ? $"カット {_cutsDone} / {_cutsTotal} 本" : "";
+        => ProgressTimeText = _scenesTotal > 0 ? $"シーン {_scenesDone} / {_scenesTotal}" : "";
 
     /// <summary>バージョン表示のツールチップ（表記の意味＋ビルド/更新日）。</summary>
     public string VersionTooltip
@@ -290,7 +290,6 @@ public partial class MainViewModel : ObservableObject
 
         Steps.Clear();
         Steps.Add(new StepViewModel("detecting", "試合の切れ目を検出"));
-        Steps.Add(new StepViewModel("cutting", "シーンごとにカット"));
         Steps.Add(new StepViewModel("thumbnails", "プレビューを生成"));
 
         var files = SelectedFiles.ToList();
@@ -301,8 +300,8 @@ public partial class MainViewModel : ObservableObject
         _cts = new CancellationTokenSource();
         var ct = _cts.Token;
 
-        _cutsDone = 0;
-        _cutsTotal = 0;
+        _scenesDone = 0;
+        _scenesTotal = 0;
         ProgressTimeText = "";
 
         try
@@ -316,7 +315,7 @@ public partial class MainViewModel : ObservableObject
                 // ファイルごとにステップ表示をリセット
                 foreach (var s in Steps) { s.State = StepState.Pending; s.Detail = ""; }
 
-                var scenes = await _processing.ProcessAsync(input, baseFileName, progress, ct);
+                var scenes = await _processing.AnalyzeAsync(input, baseFileName, progress, ct);
                 foreach (var sc in scenes)
                 {
                     var vm = new SceneViewModel(globalIndex++, sc, preselected: sc.DurationSec > BattleMinSeconds);
@@ -368,31 +367,20 @@ public partial class MainViewModel : ObservableObject
         {
             case "detecting":
                 pct = p.Percent ?? 0;
-                _cutsTotal = 0; // カット数は検出が終わるまで不明
+                _scenesTotal = 0; // シーン数は検出が終わるまで不明
                 StatusMessage = $"試合の切れ目を検出中... {pct:F0}%";
                 DetailMessage = "動画全体をスキャンしています。動画の長さに応じて数分かかります。";
                 Steps.First(s => s.Stage == "detecting").Detail = $"({pct:F0}%)";
-                break;
-            case "cutting":
-                if (p.Message is not null) StatusMessage = p.Message;
-                if (p is { Current: > 0, Total: > 0 })
-                {
-                    pct = p.Current.Value * 100.0 / p.Total.Value;
-                    _cutsTotal = p.Total.Value;
-                    _cutsDone = p.Current.Value;
-                    StatusMessage = $"シーンごとにカット中... {p.Current} / {p.Total} シーン";
-                    DetailMessage = "再エンコードなしの高速カットです。";
-                    Steps.First(s => s.Stage == "cutting").Detail = $"({p.Current}/{p.Total})";
-                }
                 break;
             case "thumbnails":
                 if (p.Message is not null) StatusMessage = p.Message;
                 if (p is { Current: not null, Total: > 0 })
                 {
                     pct = p.Current.Value * 100.0 / p.Total.Value;
-                    _cutsTotal = p.Total.Value;
-                    _cutsDone = p.Total.Value; // カットは完了済み（この段階はサムネ生成）
-                    DetailMessage = "まもなくシーン選択画面が表示されます。";
+                    _scenesTotal = p.Total.Value;
+                    _scenesDone = p.Current.Value;
+                    StatusMessage = $"シーンのプレビューを生成中... {p.Current} / {p.Total}";
+                    DetailMessage = "まもなくシーン選択画面が表示されます。カットは保存時に行います。";
                     Steps.First(s => s.Stage == "thumbnails").Detail = $"({p.Current}/{p.Total})";
                 }
                 break;
@@ -462,46 +450,44 @@ public partial class MainViewModel : ObservableObject
         var destDir = dialog.FolderName;
         AppSettings.Instance.LastSaveFolder = destDir;
         AppSettings.Instance.Save();
-        var selected = Scenes.Where(s => s.IsSelected).ToList();
 
-        // 保存先に同名ファイルがある場合は上書き確認
-        var conflicts = selected.Count(s => File.Exists(Path.Combine(destDir, Path.GetFileName(s.Info.FilePath))));
-        if (conflicts > 0)
+        // 入力ファイルごとに、選択シーンを開始順に統合した区間からカットジョブを作る
+        // （連続選択は1本に統合・非選択は除外＝カット回数を削減）
+        var jobs = new List<CutJob>();
+        foreach (var g in Scenes.Where(s => s.IsSelected).GroupBy(s => s.Info.InputPath))
         {
-            var r = System.Windows.MessageBox.Show(
-                $"保存先に同名のファイルが {conflicts} 件あります。上書きしますか？",
-                "上書きの確認",
-                System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning);
-            if (r != System.Windows.MessageBoxResult.Yes) return;
+            var baseName = g.First().Info.SourceName;
+            var ranges = SceneRangeMerger.Merge(g.Select(s => (s.Info.StartSec, s.Info.EndSec)));
+            for (int i = 0; i < ranges.Count; i++)
+                jobs.Add(new CutJob(g.Key, baseName, i + 1, ranges[i].Start, ranges[i].End));
         }
+        if (jobs.Count == 0) return;
 
-        StatusMessage = "保存しています...";
-        BusyMessage = $"{selected.Count} 件を保存しています...";
+        StatusMessage = "カットして保存しています...";
+        BusyMessage = $"カットして保存中... 0 / {jobs.Count} 本";
         IsBusy = true;
         try
         {
             SavedFiles.Clear();
-            await Task.Run(() =>
-            {
-                foreach (var scene in selected)
-                {
-                    var dest = Path.Combine(destDir, Path.GetFileName(scene.Info.FilePath));
-                    File.Copy(scene.Info.FilePath, dest, overwrite: true);
-                    App.Current.Dispatcher.Invoke(() =>
-                        SavedFiles.Add(new SavedFileViewModel(dest, scene.Info.ThumbPath)));
-                }
-            });
+            var progress = new Progress<(int current, int total)>(p =>
+                BusyMessage = $"カットして保存中... {p.current} / {p.total} 本");
+            var clips = await _processing.CutRangesAsync(jobs, destDir, progress);
+            foreach (var c in clips)
+                SavedFiles.Add(new SavedFileViewModel(c.FilePath, c.ThumbPath));
 
             OutputFolder = destDir;
-            DoneMessage = $"選んだ {selected.Count} 試合を保存しました！";
+            DoneMessage = $"選んだシーンを {clips.Count} 本に書き出しました！";
             Phase = AppPhase.Done;
-            // 一時フォルダは完了画面のサムネイル表示に使うため、ここでは削除しない
+            // 一時フォルダ（完了画面のサムネイル表示用）はここでは消さない
             // （リセット時のCleanupWorkDir、または起動時のTempCleanupで回収される）
         }
         catch (Exception ex)
         {
             AppLog.Error("SaveSelectedScenes", ex);
-            ErrorMessage = $"保存中にエラーが発生しました: {ex.Message}";
+            var (summary, hint, detail) = FriendlyError.Describe(ex);
+            ErrorMessage = summary;
+            ErrorHint = hint;
+            ErrorDetail = detail;
             Phase = AppPhase.Error;
         }
         finally

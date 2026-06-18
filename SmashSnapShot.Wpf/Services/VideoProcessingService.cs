@@ -6,19 +6,30 @@ namespace SmashSnapShot.Wpf.Services;
 /// <summary>処理パイプラインの進捗通知</summary>
 public record ProcessingProgress(string Stage, int? Percent, int? Current, int? Total, string? Message);
 
+/// <summary>保存時にカットする1区間のジョブ（入力・出力名・区間）。</summary>
+public record CutJob(string InputPath, string BaseName, int MatchNumber, double StartSec, double EndSec);
+
+/// <summary>保存された1クリップ（出力パスとサムネイル）。</summary>
+public record SavedClip(string FilePath, string ThumbPath);
+
 /// <summary>
-/// 検出→カット→サムネイル生成のパイプライン全体を実行するオーケストレータ。
-/// 旧Webアプリ版の JobController.ProcessJobAsync に相当する。
+/// 分割パイプラインのオーケストレータ。**新フロー**:
+///   解析（暗転検出＋各区間のサムネイル生成・カットはしない） → ユーザー選択
+///   → 選択区間の統合 → 保存時にその区間だけをカット。
+/// これにより、非対戦区間を含む全区間を毎回カットせず、選択分のみカットするため処理が軽くなる。
 /// </summary>
 public class VideoProcessingService
 {
     private readonly VideoDetectorService _detector = new();
     private readonly VideoCutterService _cutter = new();
 
-    // 複数ファイルを順次処理するため、作業ディレクトリを蓄積する
+    // 作業ディレクトリ（サムネイル等）を蓄積し、まとめて掃除する
     private readonly List<string> _workDirs = new();
 
-    public async Task<List<SceneInfo>> ProcessAsync(
+    /// <summary>
+    /// 暗転を検出して区間に分割し、各区間のレビュー用サムネイルを生成する（**カットはしない**）。
+    /// </summary>
+    public async Task<List<SceneInfo>> AnalyzeAsync(
         string inputPath,
         string baseFileName,
         IProgress<ProcessingProgress> progress,
@@ -34,51 +45,93 @@ public class VideoProcessingService
             progress.Report(new("detecting", p, null, null, null)));
         var cutPoints = await _detector.DetectCutPointsAsync(inputPath, detectProgress, ct);
 
-        var total = cutPoints.Count + 1;
-        progress.Report(new("cutting", null, 0, total, $"{total} 個のシーンを検出しました。カットしています..."));
+        // カット点から区間 [start,end] を構築（先頭0〜末尾はtotalDuration）
+        var bounds = new List<double> { 0 };
+        bounds.AddRange(cutPoints.Select(t => t.TotalSeconds));
+        bounds.Add(totalDuration);
+        bounds = bounds.Distinct().OrderBy(t => t).ToList();
+        var segments = new List<(double Start, double End)>();
+        for (int i = 0; i < bounds.Count - 1; i++)
+            if (bounds[i + 1] - bounds[i] > 0.05)
+                segments.Add((bounds[i], bounds[i + 1]));
+
+        progress.Report(new("thumbnails", null, 0, segments.Count,
+            $"{segments.Count} 個のシーンを検出しました。プレビューを生成しています..."));
 
         var workDir = AppPaths.NewWorkDir();
         Directory.CreateDirectory(workDir);
         _workDirs.Add(workDir);
-
-        var cutProgress = new Progress<(int current, int total)>(p =>
-            progress.Report(new("cutting", null, p.current, p.total, null)));
-        var files = await _cutter.CutAsync(inputPath, cutPoints, workDir, baseFileName, cutProgress, ct);
-
-        progress.Report(new("thumbnails", null, 0, files.Count, "プレビューを生成しています..."));
-
         var thumbDir = Path.Combine(workDir, "thumbs");
         Directory.CreateDirectory(thumbDir);
 
-        // サムネイル生成+埋め込みは同時3ファイルまで並列実行して短縮
+        // サムネイルは同時3つまで並列生成（元動画から直接フレーム抽出。カットはしない）
         var sem = new SemaphoreSlim(3);
         int done = 0;
-        var tasks = files.Select(async (file, i) =>
+        var tasks = segments.Select(async (seg, i) =>
         {
             await sem.WaitAsync(ct);
             try
             {
+                var dur = seg.End - seg.Start;
+                var at = seg.Start + (dur > 3.0 ? 3.0 : dur / 2); // 試合冒頭でキャラが映る3秒地点
                 var thumbPath = Path.Combine(thumbDir, $"{i}.jpg");
-                var duration = await _cutter.GetDurationAsync(file, ct);
-                // 極端に短い/キーフレームの無いシーンはフレームを持たずサムネ生成に失敗しうる。
-                // その場合でも処理全体は止めず、そのシーンはサムネ無しで残す（キャンセルは中断）。
-                try
-                {
-                    await _cutter.CreateThumbnailAsync(file, thumbPath, ct);
-                    await _cutter.EmbedThumbnailAsync(file, thumbPath, ct);
-                }
+                try { await _cutter.ExtractFrameAsync(inputPath, at, thumbPath, 640, ct); }
                 catch (OperationCanceledException) { throw; }
                 catch { /* このシーンのサムネはスキップ */ }
                 var thumb = File.Exists(thumbPath) ? thumbPath : "";
                 var current = Interlocked.Increment(ref done);
-                progress.Report(new("thumbnails", null, current, files.Count, null));
-                return new SceneInfo(file, thumb, duration, baseFileName);
+                progress.Report(new("thumbnails", null, current, segments.Count, null));
+                return (i, new SceneInfo(baseFileName, inputPath, seg.Start, seg.End, thumb));
             }
             finally { sem.Release(); }
         });
 
         var scenes = await Task.WhenAll(tasks);
-        return scenes.OrderBy(s => s.FilePath).ToList();
+        return scenes.OrderBy(s => s.i).Select(s => s.Item2).ToList();
+    }
+
+    /// <summary>
+    /// 選択・統合済みの区間（<paramref name="jobs"/>）を保存先へカットする（無劣化 -c copy）。
+    /// 各クリップにはサムネイルを生成して埋め込む（エクスプローラーのプレビュー用）。
+    /// </summary>
+    public async Task<List<SavedClip>> CutRangesAsync(
+        IReadOnlyList<CutJob> jobs,
+        string destDir,
+        IProgress<(int current, int total)>? progress = null,
+        CancellationToken ct = default)
+    {
+        var thumbDir = AppPaths.NewWorkDir();
+        Directory.CreateDirectory(thumbDir);
+        _workDirs.Add(thumbDir);
+
+        var timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+        var saved = new List<SavedClip>();
+
+        for (int i = 0; i < jobs.Count; i++)
+        {
+            ct.ThrowIfCancellationRequested();
+            progress?.Report((i + 1, jobs.Count));
+            var job = jobs[i];
+            var outFile = Path.Combine(destDir,
+                $"{timestamp}_{job.BaseName}_match_{job.MatchNumber:D3}.mp4");
+
+            await _cutter.CutClipAsync(job.InputPath, outFile, job.StartSec, job.EndSec);
+
+            // サムネイル生成＋mp4へ埋め込み（失敗しても保存自体は成功扱い）
+            var thumb = "";
+            try
+            {
+                var thumbPath = Path.Combine(thumbDir, $"saved_{i}.jpg");
+                await _cutter.CreateThumbnailAsync(outFile, thumbPath, ct);
+                await _cutter.EmbedThumbnailAsync(outFile, thumbPath, ct);
+                if (File.Exists(thumbPath)) thumb = thumbPath;
+            }
+            catch (OperationCanceledException) { throw; }
+            catch { /* サムネはスキップ */ }
+
+            saved.Add(new SavedClip(outFile, thumb));
+        }
+        return saved;
     }
 
     /// <summary>全作業ディレクトリを削除する（保存完了後・やり直し時）</summary>

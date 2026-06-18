@@ -97,10 +97,10 @@ public class VideoCutterService
         await RunFFmpegAsync(args, ThumbnailTimeout, ct: ct);
     }
 
-    /// <summary>動画の指定時間(秒)のフレームを1枚JPEGで取り出す（サムネイル指定用）。</summary>
-    public async Task ExtractFrameAsync(string videoPath, double atSeconds, string outputJpg, int width = 640)
+    /// <summary>動画の指定時間(秒)のフレームを1枚JPEGで取り出す（サムネイル指定・レビュー用）。</summary>
+    public async Task ExtractFrameAsync(string videoPath, double atSeconds, string outputJpg, int width = 640, CancellationToken ct = default)
     {
-        var duration = await GetDurationAsync(videoPath);
+        var duration = await GetDurationAsync(videoPath, ct);
         // 末尾ぴったりはフレームが無いことがあるので少し内側へクランプ
         var at = Math.Clamp(atSeconds, 0, duration > 0.1 ? duration - 0.05 : 0);
         var args = new List<string>
@@ -113,7 +113,7 @@ public class VideoCutterService
             "-vf", $"scale={width}:-2",
             "-y", outputJpg
         };
-        await RunFFmpegAsync(args, ThumbnailTimeout);
+        await RunFFmpegAsync(args, ThumbnailTimeout, ct: ct);
     }
 
     // 対戦カードに使うフレームの縦比率（上から7/8＝キャラのほとんどを映す）
