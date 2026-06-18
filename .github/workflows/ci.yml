@@ -27,3 +27,29 @@ jobs:
 
       - name: Test
         run: dotnet test SmashSnapShot.Tests/SmashSnapShot.Tests.csproj -c Release --no-build --verbosity normal
+
+  vuln-scan:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 9 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Restore
+        run: dotnet restore SmashSnapShot.sln
+
+      # `dotnet list package --vulnerable` は脆弱性があっても exit 0 のため、
+      # 出力を判定して脆弱パッケージ検出時にジョブを失敗させる（GitHub ランナーは en-US ロケール）。
+      - name: Dependency vulnerability scan
+        shell: pwsh
+        run: |
+          $out = dotnet list SmashSnapShot.sln package --vulnerable --include-transitive | Out-String
+          Write-Host $out
+          if ($out -match 'has the following vulnerable packages') {
+            Write-Error 'Vulnerable NuGet packages detected (see the list above).'
+            exit 1
+          }
+          Write-Host 'No vulnerable packages.'

@@ -1,0 +1,38 @@
+name: CodeQL
+
+# C# コードの静的セキュリティ解析（GitHub CodeQL）。
+# WPF / net9.0-windows のため Windows ランナーで明示ビルドして解析する。
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  schedule:
+    - cron: '27 3 * * 1'   # 毎週月曜 03:27（混雑を避けたオフピーク分）
+
+jobs:
+  analyze:
+    name: Analyze (C#)
+    runs-on: windows-latest
+    permissions:
+      security-events: write
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 9 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: csharp
+
+      - name: Build
+        run: dotnet build SmashSnapShot.sln -c Release
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
