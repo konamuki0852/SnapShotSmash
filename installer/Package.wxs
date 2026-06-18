@@ -21,7 +21,8 @@
     </Feature>
   </Package>
 
-  <!-- インストール先（既定: per-user の %LocalAppData%\Programs\SmashSnapShot。H3で確定） -->
+  <!-- インストール先: per-user の %LocalAppData%\Programs\SmashSnapShot（管理者権限不要。
+       Scope=perUser によりUAC昇格なしで導入。machine全体インストールは提供しない＝H3で確定）。 -->
   <Fragment>
     <StandardDirectory Id="LocalAppDataFolder">
       <Directory Id="ProgramsFolder" Name="Programs">
