@@ -18,9 +18,13 @@
     <!-- 全ファイルを単一CABにまとめ、MSIに埋め込む（配布物をMSI1ファイルにする） -->
     <MediaTemplate EmbedCab="yes" />
 
-    <!-- アプリ名/発行者を伴うアイコン（スタートメニュー・「プログラムと機能」に表示） -->
+    <!-- 「プログラムと機能」(ARP) 表示: アイコン＋変更ボタン非表示（単一アプリのため）。
+         アンインストールでは導入ファイル・ショートカット・HKCUマーカーを削除する。
+         ユーザーデータ %APPDATA%\SmashSnapShot（設定/ログ/プリセット）は MSI 管理外のため
+         **保持する**（再インストールで設定が復元できるよう、意図的に残す方針＝H6で決定）。 -->
     <Icon Id="AppIcon.ico" SourceFile="..\SmashSnapShot.Wpf\Assets\app.ico" />
     <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
+    <Property Id="ARPNOMODIFY" Value="1" />
 
     <Feature Id="Main" Title="SmashSnapShot">
       <ComponentGroupRef Id="AppFiles" />
