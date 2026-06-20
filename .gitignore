@@ -6,6 +6,9 @@ app/
 *.msi
 
 # IDE / エディタ
+UpgradeLog*.htm
+UpgradeLog*.XML
+_UpgradeReport_Files/
 .vs/
 .vscode/
 .idea/

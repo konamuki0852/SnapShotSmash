@@ -1,7 +1,8 @@
 name: Release
 
 # バージョンタグ（例: v0.1.0）を push するとリリースを作成する。
-# MSI(WiX)ビルド（内部で self-contained publish）→ ポータブルzip化 → GitHub Release（下書き）に zip と MSI を添付。
+# self-contained publish → ポータブルzip化 → GitHub Release（下書き）に zip を添付。
+# MSI は VS の Setup Project(.vdproj) で手動ビルドするため CI では作らない（docs/インストーラ.md 参照）。
 on:
   push:
     tags: [ 'v*' ]
@@ -20,23 +21,21 @@ jobs:
         with:
           dotnet-version: '9.0.x'
 
-      # 1コマンドで self-contained publish → MSI ビルド（H9）
-      - name: Build installer (publishes self-contained, then builds MSI)
+      # self-contained publish（.NET 同梱・FFmpeg は非同梱）
+      - name: Publish (self-contained)
         shell: pwsh
-        run: ./scripts/build-installer.ps1
+        run: ./scripts/publish.ps1
 
-      # ポータブル版zip（publish 出力をそのまま）と、バージョン入りMSI名を用意
+      # ポータブル版zip（publish 出力をそのまま）
       - name: Package assets
         shell: pwsh
         run: |
           Compress-Archive -Path publish/SmashSnapShot/* -DestinationPath "SmashSnapShot-${{ github.ref_name }}-win-x64.zip"
-          Copy-Item installer/bin/Release/SmashSnapShot-Setup.msi "SmashSnapShot-Setup-${{ github.ref_name }}.msi"
 
       - name: Create GitHub Release (draft)
         uses: softprops/action-gh-release@v2
         with:
           files: |
             SmashSnapShot-${{ github.ref_name }}-win-x64.zip
-            SmashSnapShot-Setup-${{ github.ref_name }}.msi
           generate_release_notes: true
           draft: true   # 公開前に内容（ノート・アセット）を確認できるよう下書きで作成

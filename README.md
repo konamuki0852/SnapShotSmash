@@ -40,8 +40,8 @@ X 共有用の 140 秒クリップや、9:16 のショート動画も作成で�
 ## インストール
 
 1. **本体を入手**
-   GitHub の **Releases** から最新版（self-contained。MSI インストーラ または zip）を入手します。
-   zip の場合は任意のフォルダへ展開してください。
+   GitHub の **Releases** から最新版の **zip**（self-contained。.NET 導入不要）を入手し、任意のフォルダへ展開します。
+   （MSI インストーラが添付されている回では、そちらでもインストールできます。）
 
 2. **FFmpeg を用意**（必須・別途）
    [ffmpeg.org/download.html](https://ffmpeg.org/download.html) から Windows 版を入手し、
