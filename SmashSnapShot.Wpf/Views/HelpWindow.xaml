@@ -31,7 +31,7 @@
 
                 <TextBlock Text="③ X用にカット編集" FontWeight="Bold" Margin="0,0,0,4"/>
                 <TextBlock TextWrapping="Wrap" Margin="0,0,0,14"
-                           Text="開始点・終了点を指定し、X無料枠の上限（140秒）以内のクリップを無劣化で切り出します。"/>
+                           Text="開始点・終了点を指定し、クリップを無劣化で切り出します。"/>
 
                 <TextBlock Text="便利なショートカット（ショート編集）" FontWeight="Bold" Margin="0,0,0,4"/>
                 <TextBlock TextWrapping="Wrap"

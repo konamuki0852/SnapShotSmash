@@ -19,8 +19,7 @@ public partial class ClipEditorWindow : Window
         vm.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is nameof(ClipEditorViewModel.StartSec)
-                or nameof(ClipEditorViewModel.EndSec)
-                or nameof(ClipEditorViewModel.IsOverLimit))
+                or nameof(ClipEditorViewModel.EndSec))
                 UpdateRangeVisual();
         };
 
@@ -84,7 +83,7 @@ public partial class ClipEditorWindow : Window
         var right = trackWidth * Math.Min(vm.EndSec.Value, duration) / duration;
         RangeFill.Margin = new Thickness(left, 0, 0, 0);
         RangeFill.Width = Math.Max(3, right - left);
-        RangeFill.Background = (System.Windows.Media.Brush)FindResource(vm.IsOverLimit ? "WarnBrush" : "AccentBrush");
+        RangeFill.Background = (System.Windows.Media.Brush)FindResource("AccentBrush");
     }
 
     private void Player_MediaEnded(object sender, RoutedEventArgs e)

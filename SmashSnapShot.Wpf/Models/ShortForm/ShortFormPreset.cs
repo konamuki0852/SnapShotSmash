@@ -19,7 +19,7 @@ public record PresetDefinition(
     double TopControlsH,    // アプリ上部コントロール（戻るボタン等。予約・黒）
     double TitleH,          // タイトル行
     double BottomControlsH, // アプリ下部コントロール（予約・黒）
-    double MaxDurationSec);
+    double MaxDurationSec);  // 残す範囲の最長尺。double.PositiveInfinity は長さ無制限
 
 /// <summary>プラットフォーム別の既定レイアウト（<see cref="PresetDefinition"/>）の一覧と取得。キャンバスは1080x1920固定。</summary>
 public static class PresetCatalog
@@ -31,7 +31,8 @@ public static class PresetCatalog
     {
         // iPhone 17 Pro 基準。ステータスバー/Dynamic Island・各アプリのコントロール領域を予約。
         new PresetDefinition(ShortFormPreset.YouTubeShorts, "YouTube Shorts", 130, 90, 220, 360, 180),
-        new PresetDefinition(ShortFormPreset.X,             "X (Twitter)",    130, 120, 240, 340, 140),
+        // X は長さ無制限（500MB以下なら長尺も投稿可）。Infinity で「上限なし」を表す
+        new PresetDefinition(ShortFormPreset.X,             "X (Twitter)",    130, 120, 240, 340, double.PositiveInfinity),
     };
 
     public static PresetDefinition Get(ShortFormPreset preset) =>

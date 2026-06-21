@@ -66,13 +66,6 @@
 
             <TextBlock Text="{Binding RangeInfo}" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,12,0,0"/>
 
-            <Border Background="{StaticResource WarnBgBrush}" BorderBrush="{StaticResource WarnBrush}"
-                    BorderThickness="1" CornerRadius="8" Padding="12,8" Margin="0,8,0,0"
-                    Visibility="{Binding IsOverLimit, Converter={StaticResource BoolVis}}">
-                <TextBlock TextWrapping="Wrap" Foreground="{StaticResource WarnBrush}"
-                           Text="⚠ Xの無料アカウントは140秒（2分20秒）までしか投稿できません。範囲を短くしてください。"/>
-            </Border>
-
             <Button Content="この範囲でカット（無劣化）..." Style="{StaticResource PrimaryButton}"
                     HorizontalAlignment="Center" Margin="0,14,0,0"
                     Command="{Binding CreateClipCommand}"/>

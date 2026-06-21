@@ -37,7 +37,8 @@ public partial class ShortFormEditorViewModel
         ? $"削除開始: {(int)s / 60}:{s % 60:00.0} → 「ここまで削除」で即トリミング"
         : "「削除開始」で起点を指定 → 終了位置で「ここまで削除」";
 
-    public bool OverLimit => ResultDuration > MaxDurationSec;
+    // MaxDurationSec が Infinity（X など無制限）のときは常に上限なし
+    public bool OverLimit => !double.IsInfinity(MaxDurationSec) && ResultDuration > MaxDurationSec;
     public string OverLimitText =>
         $"⚠ {SelectedPreset.DisplayName}の上限 {MaxDurationSec:F0}秒 を超えています（現在 {ResultDuration:F0}秒）。中間カットで短くしてください。";
 

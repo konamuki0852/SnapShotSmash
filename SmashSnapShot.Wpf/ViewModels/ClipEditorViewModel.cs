@@ -9,9 +9,6 @@ namespace SmashSnapShot.Wpf.ViewModels;
 /// <summary>X共有用カット編集（動画ごとに1ウィンドウ）</summary>
 public partial class ClipEditorViewModel : ObservableObject
 {
-    // Xの無料アカウントは動画140秒（2分20秒）まで
-    public const double XFreeLimitSec = 140;
-
     private readonly VideoCutterService _cutter = new();
 
     public ClipEditorViewModel(string filePath)
@@ -37,9 +34,6 @@ public partial class ClipEditorViewModel : ObservableObject
 
     [ObservableProperty]
     private string rangeInfo = "";
-
-    [ObservableProperty]
-    private bool isOverLimit;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CreateClipCommand))]
@@ -83,15 +77,13 @@ public partial class ClipEditorViewModel : ObservableObject
         if (EndSec is null || EndSec.Value <= StartSec)
         {
             RangeInfo = "再生しながら開始点と終了点を指定してください。";
-            IsOverLimit = false;
             CanCut = false;
             return;
         }
 
         var dur = EndSec.Value - StartSec;
         RangeInfo = $"選択範囲: {Fmt(dur)}（{dur:F1}秒）";
-        IsOverLimit = dur > XFreeLimitSec;
-        CanCut = !IsOverLimit;
+        CanCut = true;
     }
 
     private bool CanCreateClip() => CanCut && !IsCutting;
