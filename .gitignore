@@ -4,6 +4,9 @@
 publish/
 app/
 *.msi
+# VS セットアッププロジェクトのビルド出力（SmashSnapShot/SmashSnapShot.vdproj）
+SmashSnapShot/Release/
+SmashSnapShot/Debug/
 
 # IDE / エディタ
 UpgradeLog*.htm
