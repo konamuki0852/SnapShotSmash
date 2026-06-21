@@ -11,7 +11,9 @@ param(
 )
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
-
+# 既定の相対出力 (publish/SmashSnapShot) がリポジトリ直下になるよう、リポジトリルートへ移動。
+# （CI や別環境でも同じ場所へ出力されるよう、絶対パスはハードコードしない）
+Set-Location $root
 dotnet publish "$root/SmashSnapShot.Wpf/SmashSnapShot.Wpf.csproj" `
     -c Release -r $Runtime --self-contained -o $Output
 
