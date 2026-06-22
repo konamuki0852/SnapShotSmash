@@ -512,14 +512,6 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void OpenClipEditor(string filePath)
-    {
-        if (!File.Exists(filePath)) return;
-        var window = new ClipEditorWindow(filePath);
-        window.Show();
-    }
-
-    [RelayCommand]
     private void OpenShortForm(string filePath)
     {
         if (!File.Exists(filePath)) return;
@@ -527,35 +519,23 @@ public partial class MainViewModel : ObservableObject
         window.Show();
     }
 
-    /// <summary>保存済み動画を選んだ初期フォルダ（試合の保存先→読み込み元の順で優先）</summary>
-    private static string PickInitialDir() =>
-        AppSettings.ExistingOrNull(AppSettings.Instance.LastSaveFolder)
-        ?? AppSettings.ExistingOrNull(AppSettings.Instance.LastOpenFolder) ?? "";
-
     private static string? PickSavedVideo(string title)
     {
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
             Title = title,
             Filter = UiStrings.VideoFileFilter,
-            InitialDirectory = PickInitialDir()
+            InitialDirectory = AppSettings.SavedVideoInitialDir()
         };
         return dialog.ShowDialog() == true ? dialog.FileName : null;
     }
 
-    // Home画面から: 再起動後でも保存済み動画を直接ショート化/クリップ編集できる
+    // Home画面から: 再起動後でも保存済み動画を直接ショート化できる
     [RelayCommand]
     private void OpenShortFormFromFile()
     {
         if (PickSavedVideo("ショート動画化する動画を選択") is { } path)
             new ShortFormEditorWindow(path).Show();
-    }
-
-    [RelayCommand]
-    private void OpenClipFromFile()
-    {
-        if (PickSavedVideo("X用にカット編集する動画を選択") is { } path)
-            new ClipEditorWindow(path).Show();
     }
 
     [RelayCommand]

@@ -73,4 +73,9 @@ public class AppSettings
     /// <summary>存在するフォルダのみ返す（削除済みフォルダを初期位置にしない）</summary>
     public static string? ExistingOrNull(string? folder) =>
         !string.IsNullOrEmpty(folder) && Directory.Exists(folder) ? folder : null;
+
+    /// <summary>保存済み動画を選ぶ初期フォルダ（試合の保存先→読み込み元の順）。
+    /// ホームの「ショート動画化」動画選択と、編集後の「次の動画を選ぶ」で共通使用。</summary>
+    public static string SavedVideoInitialDir() =>
+        ExistingOrNull(Instance.LastSaveFolder) ?? ExistingOrNull(Instance.LastOpenFolder) ?? "";
 }

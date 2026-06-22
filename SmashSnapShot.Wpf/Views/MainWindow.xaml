@@ -101,10 +101,8 @@
                     <TextBlock Text="すでに分割済みの動画から作る" HorizontalAlignment="Center"
                                Foreground="{StaticResource MutedBrush}" Margin="0,0,0,10"/>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                        <Button Content="保存済み動画をショート動画化" Style="{StaticResource SecondaryButton}"
-                                Command="{Binding OpenShortFormFromFileCommand}" Margin="0,0,8,0"/>
-                        <Button Content="X用にカット編集" Style="{StaticResource SecondaryButton}"
-                                Command="{Binding OpenClipFromFileCommand}"/>
+                        <Button Content="ショート動画化" Style="{StaticResource SecondaryButton}"
+                                Command="{Binding OpenShortFormFromFileCommand}"/>
                     </StackPanel>
                 </StackPanel>
             </Border>
@@ -207,12 +205,8 @@
                                                    TextTrimming="CharacterEllipsis" Foreground="{StaticResource TextBrush}" Margin="0,0,12,0"/>
                                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                                             <Button Content="ショート動画化" Style="{StaticResource SecondaryButton}"
-                                                    Padding="10,5" Margin="0,0,8,0"
-                                                    Command="{Binding DataContext.OpenShortFormCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                    CommandParameter="{Binding FilePath}"/>
-                                            <Button Content="X用にカット編集" Style="{StaticResource SecondaryButton}"
                                                     Padding="10,5"
-                                                    Command="{Binding DataContext.OpenClipEditorCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                    Command="{Binding DataContext.OpenShortFormCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                     CommandParameter="{Binding FilePath}"/>
                                         </StackPanel>
                                     </Grid>

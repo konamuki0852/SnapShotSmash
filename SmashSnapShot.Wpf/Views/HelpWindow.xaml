@@ -29,10 +29,6 @@
                 <TextBlock TextWrapping="Wrap" Margin="0,0,0,14"
                            Text="保存した試合や任意の動画を9:16のショートに加工します。プリセット（YouTube/X）、タイトル・コメント（位置/色/フォント）、BGM、冒頭の対戦カード合成、サムネイル、ツイート用タグ（自動推定）を設定して書き出します。設定はプリセットとして保存/読込でき、レイアウトは右上の歯車から調整します。"/>
 
-                <TextBlock Text="③ X用にカット編集" FontWeight="Bold" Margin="0,0,0,4"/>
-                <TextBlock TextWrapping="Wrap" Margin="0,0,0,14"
-                           Text="開始点・終了点を指定し、クリップを無劣化で切り出します。"/>
-
                 <TextBlock Text="便利なショートカット（ショート編集）" FontWeight="Bold" Margin="0,0,0,4"/>
                 <TextBlock TextWrapping="Wrap"
                            Text="Space＝再生/一時停止　←/→＝コマ送り　Ctrl+Z / Ctrl+Y＝取り消し/やり直し。トリミングバーのツマミをドラッグするとその位置のフレームをプレビューできます。"/>
