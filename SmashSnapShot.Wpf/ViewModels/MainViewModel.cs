@@ -25,8 +25,9 @@ public partial class MainViewModel : ObservableObject
     // 全体プログレスバーの各ステージ重み（開始位置, 幅）。新フローは検出＋サムネイルのみ（カットは保存時）
     private static readonly Dictionary<string, (double Start, double Width)> StageWeights = new()
     {
-        ["detecting"] = (0, 70),
-        ["thumbnails"] = (70, 30),
+        // 検出中は割合を出さないのでバーは進めない。サムネ生成(m/n)でバーを 0→100 に進める。
+        ["detecting"] = (0, 0),
+        ["thumbnails"] = (0, 100),
     };
 
     private readonly VideoProcessingService _processing = new();
@@ -366,11 +367,10 @@ public partial class MainViewModel : ObservableObject
         switch (p.Stage)
         {
             case "detecting":
-                pct = p.Percent ?? 0;
                 _scenesTotal = 0; // シーン数は検出が終わるまで不明
-                StatusMessage = $"試合の切れ目を検出中... {pct:F0}%";
-                DetailMessage = "動画全体をスキャンしています。動画の長さに応じて数分かかります。";
-                Steps.First(s => s.Stage == "detecting").Detail = $"({pct:F0}%)";
+                StatusMessage = "試合の切れ目を検出しています...";
+                DetailMessage = "動画をスキャンしています。しばらくお待ちください。";
+                Steps.First(s => s.Stage == "detecting").Detail = "";
                 break;
             case "thumbnails":
                 if (p.Message is not null) StatusMessage = p.Message;

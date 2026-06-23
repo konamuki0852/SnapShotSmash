@@ -4,7 +4,7 @@ using SmashSnapShot.Wpf.Models;
 namespace SmashSnapShot.Wpf.Services;
 
 /// <summary>処理パイプラインの進捗通知</summary>
-public record ProcessingProgress(string Stage, int? Percent, int? Current, int? Total, string? Message);
+public record ProcessingProgress(string Stage, int? Current, int? Total, string? Message);
 
 /// <summary>保存時にカットする1区間のジョブ（入力・出力名・区間）。</summary>
 public record CutJob(string InputPath, string BaseName, int MatchNumber, double StartSec, double EndSec);
@@ -46,10 +46,8 @@ public class VideoProcessingService
         if (totalDuration <= 0)
             throw new InvalidOperationException("動画として読み込めないファイルです。");
 
-        progress.Report(new("detecting", 0, null, null, "暗転（試合の切れ目）を検出しています..."));
-        var detectProgress = new Progress<int>(p =>
-            progress.Report(new("detecting", p, null, null, null)));
-        var cutPoints = await _detector.DetectCutPointsAsync(inputPath, detectProgress, ct);
+        progress.Report(new("detecting", null, null, "暗転（試合の切れ目）を検出しています..."));
+        var cutPoints = await _detector.DetectCutPointsAsync(inputPath, ct);
 
         // カット点から区間 [start,end] を構築（先頭0〜末尾はtotalDuration）
         var bounds = new List<double> { 0 };
@@ -61,7 +59,7 @@ public class VideoProcessingService
             if (bounds[i + 1] - bounds[i] > 0.05)
                 segments.Add((bounds[i], bounds[i + 1]));
 
-        progress.Report(new("thumbnails", null, 0, segments.Count,
+        progress.Report(new("thumbnails", 0, segments.Count,
             $"{segments.Count} 個のシーンを検出しました。プレビューを生成しています..."));
 
         var workDir = AppPaths.NewWorkDir();
@@ -86,7 +84,7 @@ public class VideoProcessingService
                 catch { /* このシーンのサムネはスキップ */ }
                 var thumb = File.Exists(thumbPath) ? thumbPath : "";
                 var current = Interlocked.Increment(ref done);
-                progress.Report(new("thumbnails", null, current, segments.Count, null));
+                progress.Report(new("thumbnails", current, segments.Count, null));
                 return (i, new SceneInfo(baseFileName, inputPath, seg.Start, seg.End, thumb));
             }
             finally { sem.Release(); }

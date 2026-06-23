@@ -58,22 +58,18 @@ public class VideoDetectorService
     /// <param name="Duration">処理する秒数（リファイン用。null で最後まで）</param>
     private record DetectPass(DecodeMode Mode, double BlackDuration, double? SeekStart, double? Duration);
 
-    public async Task<List<TimeSpan>> DetectCutPointsAsync(string inputPath, IProgress<int>? progress = null, CancellationToken ct = default)
+    public async Task<List<TimeSpan>> DetectCutPointsAsync(string inputPath, CancellationToken ct = default)
     {
         // 粗検出: 復号せず ffprobe のパケットサイズから暗転候補を全フレーム分解能で洗い出す（短い暗転も拾える）。
         var candidates = await DetectDarkRunCandidatesAsync(inputPath, ct);
         if (candidates is null)
-            return await DetectFullAsync(inputPath, progress, ct); // パケット取得不可 → 従来のフル検出
+            return await DetectFullAsync(inputPath, ct); // パケット取得不可 → 従来のフル検出
 
         if (candidates.Count == 0)
-        {
-            progress?.Report(100);
             return new();
-        }
 
         // 精密化(C案): 各候補は独立なので、周辺だけの精密検出を並列実行する（CPUコアを活用）。
         using var sem = new SemaphoreSlim(RefineParallelism);
-        int doneCount = 0;
         var tasks = candidates.Select(async c =>
         {
             await sem.WaitAsync(ct);
@@ -82,19 +78,15 @@ public class VideoDetectorService
                 var start = Math.Max(0, c.Start.TotalSeconds - RefineMargin);
                 var duration = (c.End - c.Start).TotalSeconds + RefineMargin * 2;
                 var (_, err) = await RunBlackDetectAsync(
-                    inputPath, null, new DetectPass(DecodeMode.Cpu, BlackDuration, start, duration), ct);
+                    inputPath, new DetectPass(DecodeMode.Cpu, BlackDuration, start, duration), ct);
 
                 // -ss で出力時刻が0起点になるため、検出値にシーク量を足して絶対時刻へ戻す。
                 // 精密検出で d=0.5 を満たす暗転が無ければ、その候補は誤検出として捨てる。
-                var segs = ParseBlackSegments(err)
+                return ParseBlackSegments(err)
                     .Select(seg => new BlackSegment(
                         seg.Start + TimeSpan.FromSeconds(start),
                         seg.End + TimeSpan.FromSeconds(start)))
                     .ToList();
-
-                var d = Interlocked.Increment(ref doneCount);
-                progress?.Report(Math.Min(99, d * 100 / candidates.Count));
-                return segs;
             }
             catch (OperationCanceledException) { throw; }
             catch { return new List<BlackSegment>(); } // この候補だけ諦め、他の候補は活かす
@@ -102,7 +94,6 @@ public class VideoDetectorService
         });
 
         var refined = (await Task.WhenAll(tasks)).SelectMany(s => s).ToList();
-        progress?.Report(100);
 
         // 隣接候補のリファイン窓が重なって同じ暗転を二重検出することがあるのでマージする。
         var merged = MergeSegments(refined);
@@ -176,13 +167,13 @@ public class VideoDetectorService
     }
 
     /// <summary>従来方式（全フレーム復号のフル検出）。パケット候補検出が使えない場合のフォールバック。</summary>
-    private async Task<List<TimeSpan>> DetectFullAsync(string inputPath, IProgress<int>? progress, CancellationToken ct)
+    private async Task<List<TimeSpan>> DetectFullAsync(string inputPath, CancellationToken ct)
     {
-        var (exit, err) = await RunBlackDetectAsync(inputPath, progress, new DetectPass(DecodeMode.CudaDownscale, BlackDuration, null, null), ct);
+        var (exit, err) = await RunBlackDetectAsync(inputPath, new DetectPass(DecodeMode.CudaDownscale, BlackDuration, null, null), ct);
         if (exit != 0)
-            (exit, err) = await RunBlackDetectAsync(inputPath, progress, new DetectPass(DecodeMode.HwAuto, BlackDuration, null, null), ct);
+            (exit, err) = await RunBlackDetectAsync(inputPath, new DetectPass(DecodeMode.HwAuto, BlackDuration, null, null), ct);
         if (exit != 0)
-            (_, err) = await RunBlackDetectAsync(inputPath, progress, new DetectPass(DecodeMode.Cpu, BlackDuration, null, null), ct);
+            (_, err) = await RunBlackDetectAsync(inputPath, new DetectPass(DecodeMode.Cpu, BlackDuration, null, null), ct);
 
         return ParseBlackSegments(err).Select(s => s.Start + (s.End - s.Start) / 2).ToList();
     }
@@ -204,7 +195,7 @@ public class VideoDetectorService
         return result;
     }
 
-    private static async Task<(int ExitCode, string Stderr)> RunBlackDetectAsync(string inputPath, IProgress<int>? progress, DetectPass pass, CancellationToken ct = default)
+    private static async Task<(int ExitCode, string Stderr)> RunBlackDetectAsync(string inputPath, DetectPass pass, CancellationToken ct = default)
     {
         var psi = new ProcessStartInfo(FFmpegLocator.FFmpegPath)
         {
@@ -258,53 +249,14 @@ public class VideoDetectorService
         using var timeoutCts = new CancellationTokenSource(DetectTimeout);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(timeoutCts.Token, ct);
 
-        // stderr を1行ずつ読み、Duration と time= から進捗率を算出する
+        // stderr を読み切る（black_start / black_end を後で抽出する）
         var sb = new StringBuilder();
-        TimeSpan? duration = null;
-        var durationRegex = new Regex(@"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)");
-        var timeRegex = new Regex(@"time=(\d+):(\d+):(\d+(?:\.\d+)?)");
-        int lastPercent = -1;
-
         var buffer = new char[4096];
-        var lineBuf = new StringBuilder();
         int read;
         while ((read = await ReadWithTimeoutAsync(process, buffer, linked.Token, ct)) > 0)
-        {
             sb.Append(buffer, 0, read);
-            lineBuf.Append(buffer, 0, read);
-
-            var chunk = lineBuf.ToString();
-            lineBuf.Clear();
-
-            if (duration is null)
-            {
-                var dm = durationRegex.Match(chunk);
-                if (dm.Success)
-                    duration = ParseTime(dm);
-            }
-
-            if (duration is { TotalSeconds: > 0 })
-            {
-                Match? lastTime = null;
-                foreach (Match m in timeRegex.Matches(chunk))
-                    lastTime = m;
-
-                if (lastTime is not null)
-                {
-                    var current = ParseTime(lastTime);
-                    var percent = Math.Min(99, (int)(current.TotalSeconds / duration.Value.TotalSeconds * 100));
-                    if (percent != lastPercent)
-                    {
-                        lastPercent = percent;
-                        progress?.Report(percent);
-                    }
-                }
-            }
-        }
 
         await process.WaitForExitAsync();
-        if (process.ExitCode == 0)
-            progress?.Report(100);
         return (process.ExitCode, sb.ToString());
     }
 
@@ -322,11 +274,6 @@ public class VideoDetectorService
             throw new InvalidOperationException("暗転検出がタイムアウトしました。");
         }
     }
-
-    private static TimeSpan ParseTime(Match m) =>
-        TimeSpan.FromHours(int.Parse(m.Groups[1].Value))
-        + TimeSpan.FromMinutes(int.Parse(m.Groups[2].Value))
-        + TimeSpan.FromSeconds(double.Parse(m.Groups[3].Value));
 
     private static List<BlackSegment> ParseBlackSegments(string output)
     {
