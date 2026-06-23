@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -10,6 +11,11 @@ public record BlackSegment(TimeSpan Start, TimeSpan End);
 /// <summary>
 /// FFmpeg の blackdetect で暗転区間を検出する。スマブラの試合間にある暗転を手がかりに、
 /// 連続録画から試合のカット点を求める（進捗％つき・タイムアウト＋プロセスツリーKill付き）。
+///
+/// 高速化(B案): まず<b>キーフレームのみをCPU復号</b>して暗転をおおまかに探し（P/Bフレームを
+/// 復号しないので大幅に省力）、見つかった各候補の<b>周辺だけ</b>を精密検出して境界を確定する。
+/// これにより、全フレーム復号が律速だった検出時間を短縮しつつ、中点（カット点）の精度を保つ。
+/// キーフレーム検出が使えない場合は従来のフル検出(A案)へフォールバックする。
 /// </summary>
 public class VideoDetectorService
 {
@@ -22,32 +28,95 @@ public class VideoDetectorService
     private const int DetectWidth = 128;
     private const int DetectHeight = 72;
 
+    // 精密検出（リファイン）の前後マージン秒。粗検出の境界がキーフレーム位置にズレる分を吸収する。
+    private const double RefineMargin = 1.5;
+
     // 長時間録画でも検出が終わらない場合の保険
     private static readonly TimeSpan DetectTimeout = TimeSpan.FromHours(4);
 
-    // デコード経路。上から順に試し、使えなければ次へフォールバックする。
+    // デコード経路。
     private enum DecodeMode
     {
-        CudaDownscale, // NVIDIA: GPUでデコード＆縮小し、小さいフレームだけCPUへ転送（A案・最速）
-        HwAuto,        // GPUデコード（自動選択）。CUDA縮小が使えない環境向け
-        Cpu            // CPUデコード（最終フォールバック）
+        CudaDownscale, // NVIDIA: GPUでデコード＆縮小し、小さいフレームだけCPUへ転送（A案）
+        HwAuto,        // GPUデコード（自動選択）
+        Cpu            // CPUデコード
     }
+
+    /// <summary>1回の blackdetect 実行設定。</summary>
+    /// <param name="Mode">デコード経路</param>
+    /// <param name="KeyframeOnly">true なら -skip_frame nokey でキーフレームのみ復号</param>
+    /// <param name="BlackDuration">blackdetect の d=（最小暗転長）</param>
+    /// <param name="SeekStart">入力シーク開始秒（リファイン用。null で先頭から）</param>
+    /// <param name="Duration">処理する秒数（リファイン用。null で最後まで）</param>
+    private record DetectPass(DecodeMode Mode, bool KeyframeOnly, double BlackDuration, double? SeekStart, double? Duration);
 
     public async Task<List<TimeSpan>> DetectCutPointsAsync(string inputPath, IProgress<int>? progress = null, CancellationToken ct = default)
     {
-        // A案: NVIDIA環境ではGPU側で縮小してから検出（転送・フィルタ負荷を削減）。
-        // 使えない環境は従来のGPU(auto)→CPUデコードへ順にフォールバックする。
-        var (exitCode, stderr) = await RunFFmpegBlackDetectAsync(inputPath, progress, DecodeMode.CudaDownscale, ct);
-        if (exitCode != 0)
-            (exitCode, stderr) = await RunFFmpegBlackDetectAsync(inputPath, progress, DecodeMode.HwAuto, ct);
-        if (exitCode != 0)
-            (_, stderr) = await RunFFmpegBlackDetectAsync(inputPath, progress, DecodeMode.Cpu, ct);
+        // 粗検出: キーフレームのみCPU復号で暗転候補を高速に洗い出す（d=0 で単独の黒キーフレームも拾う）。
+        var (coarseExit, coarseErr) = await RunBlackDetectAsync(
+            inputPath, progress, new DetectPass(DecodeMode.Cpu, KeyframeOnly: true, BlackDuration: 0, null, null), ct);
 
-        var segments = ParseBlackSegments(stderr);
-        return segments.Select(s => s.Start + (s.End - s.Start) / 2).ToList();
+        // キーフレーム検出が走らなかった（コーデック非対応など）→ 従来のフル検出へ
+        if (coarseExit != 0)
+            return await DetectFullAsync(inputPath, progress, ct);
+
+        var coarse = ParseBlackSegments(coarseErr);
+        if (coarse.Count == 0)
+            return new();
+
+        // 精密化: 各候補の周辺だけを d=0.5 で精密検出し、実際の境界を求める。
+        var refined = new List<BlackSegment>();
+        foreach (var c in coarse)
+        {
+            ct.ThrowIfCancellationRequested();
+            var start = Math.Max(0, c.Start.TotalSeconds - RefineMargin);
+            var duration = (c.End - c.Start).TotalSeconds + RefineMargin * 2;
+            var (_, err) = await RunBlackDetectAsync(
+                inputPath, null, new DetectPass(DecodeMode.Cpu, KeyframeOnly: false, BlackDuration, start, duration), ct);
+
+            // -ss で出力時刻が0起点になるため、検出値にシーク量を足して絶対時刻へ戻す。
+            // 精密検出で d=0.5 を満たす暗転が無ければ、その候補は誤検出として捨てる。
+            foreach (var seg in ParseBlackSegments(err))
+                refined.Add(new BlackSegment(
+                    seg.Start + TimeSpan.FromSeconds(start),
+                    seg.End + TimeSpan.FromSeconds(start)));
+        }
+
+        // 隣接候補のリファイン窓が重なって同じ暗転を二重検出することがあるのでマージする。
+        var merged = MergeSegments(refined);
+        return merged.Select(s => s.Start + (s.End - s.Start) / 2).ToList();
     }
 
-    private static async Task<(int ExitCode, string Stderr)> RunFFmpegBlackDetectAsync(string inputPath, IProgress<int>? progress, DecodeMode mode, CancellationToken ct = default)
+    /// <summary>従来方式（全フレーム復号のフル検出）。キーフレーム粗検出が使えない場合のフォールバック。</summary>
+    private async Task<List<TimeSpan>> DetectFullAsync(string inputPath, IProgress<int>? progress, CancellationToken ct)
+    {
+        var (exit, err) = await RunBlackDetectAsync(inputPath, progress, new DetectPass(DecodeMode.CudaDownscale, false, BlackDuration, null, null), ct);
+        if (exit != 0)
+            (exit, err) = await RunBlackDetectAsync(inputPath, progress, new DetectPass(DecodeMode.HwAuto, false, BlackDuration, null, null), ct);
+        if (exit != 0)
+            (_, err) = await RunBlackDetectAsync(inputPath, progress, new DetectPass(DecodeMode.Cpu, false, BlackDuration, null, null), ct);
+
+        return ParseBlackSegments(err).Select(s => s.Start + (s.End - s.Start) / 2).ToList();
+    }
+
+    /// <summary>開始順に並べ、近接（0.1秒以内）・重複する区間を1つに統合する。</summary>
+    private static List<BlackSegment> MergeSegments(List<BlackSegment> segments)
+    {
+        if (segments.Count == 0) return segments;
+        var sorted = segments.OrderBy(s => s.Start).ToList();
+        var result = new List<BlackSegment> { sorted[0] };
+        foreach (var s in sorted.Skip(1))
+        {
+            var last = result[^1];
+            if (s.Start <= last.End + TimeSpan.FromSeconds(0.1))
+                result[^1] = new BlackSegment(last.Start, s.End > last.End ? s.End : last.End);
+            else
+                result.Add(s);
+        }
+        return result;
+    }
+
+    private static async Task<(int ExitCode, string Stderr)> RunBlackDetectAsync(string inputPath, IProgress<int>? progress, DetectPass pass, CancellationToken ct = default)
     {
         var psi = new ProcessStartInfo(FFmpegLocator.FFmpegPath)
         {
@@ -57,7 +126,7 @@ public class VideoDetectorService
         };
         psi.ArgumentList.Add("-hide_banner");
         psi.ArgumentList.Add("-nostdin");
-        if (mode == DecodeMode.CudaDownscale)
+        if (pass.Mode == DecodeMode.CudaDownscale)
         {
             // デコードしたフレームをGPUメモリに保持したまま scale_cuda で縮小するため、出力フォーマットも cuda にする
             psi.ArgumentList.Add("-hwaccel");
@@ -65,20 +134,37 @@ public class VideoDetectorService
             psi.ArgumentList.Add("-hwaccel_output_format");
             psi.ArgumentList.Add("cuda");
         }
-        else if (mode == DecodeMode.HwAuto)
+        else if (pass.Mode == DecodeMode.HwAuto)
         {
             psi.ArgumentList.Add("-hwaccel");
             psi.ArgumentList.Add("auto");
+        }
+        if (pass.KeyframeOnly)
+        {
+            // キーフレーム(I)だけを復号し、P/Bフレームの復号を省く（CPU復号時に大幅な省力）
+            psi.ArgumentList.Add("-skip_frame");
+            psi.ArgumentList.Add("nokey");
+        }
+        if (pass.SeekStart is { } ss)
+        {
+            // 入力シーク（-i より前）。既定の accurate_seek により出力は指定秒から始まり、時刻は0起点になる。
+            psi.ArgumentList.Add("-ss");
+            psi.ArgumentList.Add(ss.ToString(CultureInfo.InvariantCulture));
         }
         // ローカルファイル以外（http/hls等）をファイル内部から参照させない（SSRF対策）
         psi.ArgumentList.Add("-protocol_whitelist");
         psi.ArgumentList.Add("file,pipe");
         psi.ArgumentList.Add("-i");
         psi.ArgumentList.Add(inputPath);
+        if (pass.Duration is { } dur)
+        {
+            psi.ArgumentList.Add("-t");
+            psi.ArgumentList.Add(dur.ToString(CultureInfo.InvariantCulture));
+        }
         psi.ArgumentList.Add("-vf");
-        var blackDetect = $"blackdetect=d={BlackDuration}:pix_th={PixelThreshold}";
+        var blackDetect = $"blackdetect=d={pass.BlackDuration.ToString(CultureInfo.InvariantCulture)}:pix_th={PixelThreshold.ToString(CultureInfo.InvariantCulture)}";
         // CUDA経路はGPU上で縮小→小さいフレームだけCPUへ転送(hwdownload)してから検出
-        psi.ArgumentList.Add(mode == DecodeMode.CudaDownscale
+        psi.ArgumentList.Add(pass.Mode == DecodeMode.CudaDownscale
             ? $"scale_cuda={DetectWidth}:{DetectHeight},hwdownload,format=nv12,{blackDetect}"
             : blackDetect);
         psi.ArgumentList.Add("-an");
