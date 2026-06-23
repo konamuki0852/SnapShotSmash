@@ -37,6 +37,9 @@ public class VideoDetectorService
     private const double DarkSizeFactor = 0.2;     // 非キーパケットサイズ中央値 × これ 未満を「小さい」とみなす
     private const double DarkMinRunSeconds = 0.3;  // 候補とみなす最小の連続時間
 
+    // 精密検出(リファイン)の並列数。候補ごとに独立なのでCPUコアを活用する（C案）。
+    private static readonly int RefineParallelism = Math.Max(2, Environment.ProcessorCount / 2);
+
     // 長時間録画でも検出が終わらない場合の保険
     private static readonly TimeSpan DetectTimeout = TimeSpan.FromHours(4);
 
@@ -68,26 +71,37 @@ public class VideoDetectorService
             return new();
         }
 
-        // 精密化: 各候補の周辺だけを d=0.5 で精密検出し、実際の境界を求める。
-        var refined = new List<BlackSegment>();
-        for (int i = 0; i < candidates.Count; i++)
+        // 精密化(C案): 各候補は独立なので、周辺だけの精密検出を並列実行する（CPUコアを活用）。
+        using var sem = new SemaphoreSlim(RefineParallelism);
+        int doneCount = 0;
+        var tasks = candidates.Select(async c =>
         {
-            ct.ThrowIfCancellationRequested();
-            var c = candidates[i];
-            var start = Math.Max(0, c.Start.TotalSeconds - RefineMargin);
-            var duration = (c.End - c.Start).TotalSeconds + RefineMargin * 2;
-            var (_, err) = await RunBlackDetectAsync(
-                inputPath, null, new DetectPass(DecodeMode.Cpu, BlackDuration, start, duration), ct);
+            await sem.WaitAsync(ct);
+            try
+            {
+                var start = Math.Max(0, c.Start.TotalSeconds - RefineMargin);
+                var duration = (c.End - c.Start).TotalSeconds + RefineMargin * 2;
+                var (_, err) = await RunBlackDetectAsync(
+                    inputPath, null, new DetectPass(DecodeMode.Cpu, BlackDuration, start, duration), ct);
 
-            // -ss で出力時刻が0起点になるため、検出値にシーク量を足して絶対時刻へ戻す。
-            // 精密検出で d=0.5 を満たす暗転が無ければ、その候補は誤検出として捨てる。
-            foreach (var seg in ParseBlackSegments(err))
-                refined.Add(new BlackSegment(
-                    seg.Start + TimeSpan.FromSeconds(start),
-                    seg.End + TimeSpan.FromSeconds(start)));
+                // -ss で出力時刻が0起点になるため、検出値にシーク量を足して絶対時刻へ戻す。
+                // 精密検出で d=0.5 を満たす暗転が無ければ、その候補は誤検出として捨てる。
+                var segs = ParseBlackSegments(err)
+                    .Select(seg => new BlackSegment(
+                        seg.Start + TimeSpan.FromSeconds(start),
+                        seg.End + TimeSpan.FromSeconds(start)))
+                    .ToList();
 
-            progress?.Report(Math.Min(99, (i + 1) * 100 / candidates.Count));
-        }
+                var d = Interlocked.Increment(ref doneCount);
+                progress?.Report(Math.Min(99, d * 100 / candidates.Count));
+                return segs;
+            }
+            catch (OperationCanceledException) { throw; }
+            catch { return new List<BlackSegment>(); } // この候補だけ諦め、他の候補は活かす
+            finally { sem.Release(); }
+        });
+
+        var refined = (await Task.WhenAll(tasks)).SelectMany(s => s).ToList();
         progress?.Report(100);
 
         // 隣接候補のリファイン窓が重なって同じ暗転を二重検出することがあるのでマージする。
