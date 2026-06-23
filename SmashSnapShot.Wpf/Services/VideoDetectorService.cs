@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using SmashSnapShot.Wpf.Models;
 
 namespace SmashSnapShot.Wpf.Services;
 
@@ -9,13 +10,14 @@ namespace SmashSnapShot.Wpf.Services;
 public record BlackSegment(TimeSpan Start, TimeSpan End);
 
 /// <summary>
-/// FFmpeg の blackdetect で暗転区間を検出する。スマブラの試合間にある暗転を手がかりに、
+/// FFmpeg/ffprobe で暗転区間を検出する。スマブラの試合間にある暗転を手がかりに、
 /// 連続録画から試合のカット点を求める（進捗％つき・タイムアウト＋プロセスツリーKill付き）。
 ///
-/// 高速化(B案): まず<b>キーフレームのみをCPU復号</b>して暗転をおおまかに探し（P/Bフレームを
-/// 復号しないので大幅に省力）、見つかった各候補の<b>周辺だけ</b>を精密検出して境界を確定する。
-/// これにより、全フレーム復号が律速だった検出時間を短縮しつつ、中点（カット点）の精度を保つ。
-/// キーフレーム検出が使えない場合は従来のフル検出(A案)へフォールバックする。
+/// 高速化: まず <b>ffprobe でパケットサイズだけ取得（復号せず＝高速・全フレーム分解能）</b>し、
+/// 暗転フレームは極端に小さいパケットになることを利用して暗転候補を洗い出す（<see cref="DarkRunFinder"/>）。
+/// 続いて各候補の<b>周辺だけ</b>を blackdetect で精密検出して境界を確定する。これにより全フレーム復号を
+/// 避けつつ、キーフレーム間隔より短い暗転も取りこぼさない。パケット取得が使えない場合は
+/// 従来のフル検出（全フレーム blackdetect）へフォールバックする。
 /// </summary>
 public class VideoDetectorService
 {
@@ -23,56 +25,59 @@ public class VideoDetectorService
     private const double BlackDuration = 0.5;
     private const double PixelThreshold = 0.10;
 
-    // 暗転判定は平均輝度だけ見れば足りる。検出前に小さく縮小しておくと、
-    // デコード後のCPUへの転送量とフィルタ処理が減る（特にGPU側で縮小できると効果大）。
+    // 暗転判定は平均輝度だけ見れば足りる。フル検出のフォールバック時、GPU側で縮小すると
+    // デコード後のCPUへの転送量とフィルタ処理が減る。
     private const int DetectWidth = 128;
     private const int DetectHeight = 72;
 
-    // 精密検出（リファイン）の前後マージン秒。粗検出の境界がキーフレーム位置にズレる分を吸収する。
+    // 精密検出（リファイン）の前後マージン秒。候補境界のズレを吸収する。
     private const double RefineMargin = 1.5;
+
+    // 暗転候補（パケットサイズが小さい区間）の判定パラメータ
+    private const double DarkSizeFactor = 0.2;     // 非キーパケットサイズ中央値 × これ 未満を「小さい」とみなす
+    private const double DarkMinRunSeconds = 0.3;  // 候補とみなす最小の連続時間
 
     // 長時間録画でも検出が終わらない場合の保険
     private static readonly TimeSpan DetectTimeout = TimeSpan.FromHours(4);
 
-    // デコード経路。
+    // フル検出時のデコード経路。
     private enum DecodeMode
     {
-        CudaDownscale, // NVIDIA: GPUでデコード＆縮小し、小さいフレームだけCPUへ転送（A案）
+        CudaDownscale, // NVIDIA: GPUでデコード＆縮小し、小さいフレームだけCPUへ転送
         HwAuto,        // GPUデコード（自動選択）
         Cpu            // CPUデコード
     }
 
     /// <summary>1回の blackdetect 実行設定。</summary>
     /// <param name="Mode">デコード経路</param>
-    /// <param name="KeyframeOnly">true なら -skip_frame nokey でキーフレームのみ復号</param>
     /// <param name="BlackDuration">blackdetect の d=（最小暗転長）</param>
     /// <param name="SeekStart">入力シーク開始秒（リファイン用。null で先頭から）</param>
     /// <param name="Duration">処理する秒数（リファイン用。null で最後まで）</param>
-    private record DetectPass(DecodeMode Mode, bool KeyframeOnly, double BlackDuration, double? SeekStart, double? Duration);
+    private record DetectPass(DecodeMode Mode, double BlackDuration, double? SeekStart, double? Duration);
 
     public async Task<List<TimeSpan>> DetectCutPointsAsync(string inputPath, IProgress<int>? progress = null, CancellationToken ct = default)
     {
-        // 粗検出: キーフレームのみCPU復号で暗転候補を高速に洗い出す（d=0 で単独の黒キーフレームも拾う）。
-        var (coarseExit, coarseErr) = await RunBlackDetectAsync(
-            inputPath, progress, new DetectPass(DecodeMode.Cpu, KeyframeOnly: true, BlackDuration: 0, null, null), ct);
+        // 粗検出: 復号せず ffprobe のパケットサイズから暗転候補を全フレーム分解能で洗い出す（短い暗転も拾える）。
+        var candidates = await DetectDarkRunCandidatesAsync(inputPath, ct);
+        if (candidates is null)
+            return await DetectFullAsync(inputPath, progress, ct); // パケット取得不可 → 従来のフル検出
 
-        // キーフレーム検出が走らなかった（コーデック非対応など）→ 従来のフル検出へ
-        if (coarseExit != 0)
-            return await DetectFullAsync(inputPath, progress, ct);
-
-        var coarse = ParseBlackSegments(coarseErr);
-        if (coarse.Count == 0)
+        if (candidates.Count == 0)
+        {
+            progress?.Report(100);
             return new();
+        }
 
         // 精密化: 各候補の周辺だけを d=0.5 で精密検出し、実際の境界を求める。
         var refined = new List<BlackSegment>();
-        foreach (var c in coarse)
+        for (int i = 0; i < candidates.Count; i++)
         {
             ct.ThrowIfCancellationRequested();
+            var c = candidates[i];
             var start = Math.Max(0, c.Start.TotalSeconds - RefineMargin);
             var duration = (c.End - c.Start).TotalSeconds + RefineMargin * 2;
             var (_, err) = await RunBlackDetectAsync(
-                inputPath, null, new DetectPass(DecodeMode.Cpu, KeyframeOnly: false, BlackDuration, start, duration), ct);
+                inputPath, null, new DetectPass(DecodeMode.Cpu, BlackDuration, start, duration), ct);
 
             // -ss で出力時刻が0起点になるため、検出値にシーク量を足して絶対時刻へ戻す。
             // 精密検出で d=0.5 を満たす暗転が無ければ、その候補は誤検出として捨てる。
@@ -80,21 +85,90 @@ public class VideoDetectorService
                 refined.Add(new BlackSegment(
                     seg.Start + TimeSpan.FromSeconds(start),
                     seg.End + TimeSpan.FromSeconds(start)));
+
+            progress?.Report(Math.Min(99, (i + 1) * 100 / candidates.Count));
         }
+        progress?.Report(100);
 
         // 隣接候補のリファイン窓が重なって同じ暗転を二重検出することがあるのでマージする。
         var merged = MergeSegments(refined);
         return merged.Select(s => s.Start + (s.End - s.Start) / 2).ToList();
     }
 
-    /// <summary>従来方式（全フレーム復号のフル検出）。キーフレーム粗検出が使えない場合のフォールバック。</summary>
+    /// <summary>
+    /// ffprobe でパケット(pts/size/flags)を取得し、小さいパケットが続く区間＝暗転候補を返す。
+    /// 失敗（ffprobe不可・タイムアウト以外のエラー等）の場合は null を返し、呼び出し側でフル検出にフォールバックさせる。
+    /// </summary>
+    private static async Task<List<BlackSegment>?> DetectDarkRunCandidatesAsync(string inputPath, CancellationToken ct)
+    {
+        var psi = new ProcessStartInfo(FFmpegLocator.FFprobePath)
+        {
+            RedirectStandardOutput = true,
+            UseShellExecute = false,
+            CreateNoWindow = true
+        };
+        foreach (var a in new[]
+        {
+            "-v", "error",
+            "-select_streams", "v:0",
+            "-protocol_whitelist", "file,pipe",
+            "-show_entries", "packet=pts_time,size,flags",
+            "-of", "csv=p=0",
+            inputPath
+        })
+            psi.ArgumentList.Add(a);
+
+        string output;
+        int exitCode;
+        try
+        {
+            using var process = Process.Start(psi) ?? throw new InvalidOperationException("ffprobeの起動に失敗しました。");
+            var outputTask = process.StandardOutput.ReadToEndAsync();
+            using var timeoutCts = new CancellationTokenSource(DetectTimeout);
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(timeoutCts.Token, ct);
+            try
+            {
+                await process.WaitForExitAsync(linked.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                try { process.Kill(entireProcessTree: true); } catch { }
+                if (ct.IsCancellationRequested) throw new OperationCanceledException(ct);
+                return null; // タイムアウト → フル検出へ
+            }
+            output = await outputTask;
+            exitCode = process.ExitCode;
+        }
+        catch (OperationCanceledException) { throw; }
+        catch { return null; }
+
+        if (exitCode != 0) return null;
+
+        // 各行: "pts_time,size,flags"（例 "1.001000,8234,K__"）。pts が N/A の行は捨てる。
+        var packets = new List<(double Pts, long Size, bool IsKey)>();
+        foreach (var line in output.Split('\n'))
+        {
+            var parts = line.Trim().Split(',');
+            if (parts.Length < 3) continue;
+            if (!double.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var pts)) continue;
+            if (!long.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var size)) continue;
+            packets.Add((pts, size, parts[2].Contains('K')));
+        }
+        if (packets.Count == 0) return null;
+
+        return DarkRunFinder.Find(packets, DarkSizeFactor, DarkMinRunSeconds)
+            .Select(r => new BlackSegment(TimeSpan.FromSeconds(r.Start), TimeSpan.FromSeconds(r.End)))
+            .ToList();
+    }
+
+    /// <summary>従来方式（全フレーム復号のフル検出）。パケット候補検出が使えない場合のフォールバック。</summary>
     private async Task<List<TimeSpan>> DetectFullAsync(string inputPath, IProgress<int>? progress, CancellationToken ct)
     {
-        var (exit, err) = await RunBlackDetectAsync(inputPath, progress, new DetectPass(DecodeMode.CudaDownscale, false, BlackDuration, null, null), ct);
+        var (exit, err) = await RunBlackDetectAsync(inputPath, progress, new DetectPass(DecodeMode.CudaDownscale, BlackDuration, null, null), ct);
         if (exit != 0)
-            (exit, err) = await RunBlackDetectAsync(inputPath, progress, new DetectPass(DecodeMode.HwAuto, false, BlackDuration, null, null), ct);
+            (exit, err) = await RunBlackDetectAsync(inputPath, progress, new DetectPass(DecodeMode.HwAuto, BlackDuration, null, null), ct);
         if (exit != 0)
-            (_, err) = await RunBlackDetectAsync(inputPath, progress, new DetectPass(DecodeMode.Cpu, false, BlackDuration, null, null), ct);
+            (_, err) = await RunBlackDetectAsync(inputPath, progress, new DetectPass(DecodeMode.Cpu, BlackDuration, null, null), ct);
 
         return ParseBlackSegments(err).Select(s => s.Start + (s.End - s.Start) / 2).ToList();
     }
@@ -138,12 +212,6 @@ public class VideoDetectorService
         {
             psi.ArgumentList.Add("-hwaccel");
             psi.ArgumentList.Add("auto");
-        }
-        if (pass.KeyframeOnly)
-        {
-            // キーフレーム(I)だけを復号し、P/Bフレームの復号を省く（CPU復号時に大幅な省力）
-            psi.ArgumentList.Add("-skip_frame");
-            psi.ArgumentList.Add("nokey");
         }
         if (pass.SeekStart is { } ss)
         {
