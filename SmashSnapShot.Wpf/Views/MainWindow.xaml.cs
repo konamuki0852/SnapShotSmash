@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Media;
 using SmashSnapShot.Wpf.ViewModels;
 
@@ -21,6 +22,28 @@ public partial class MainWindow : Window
 
     private void OpenHelp_Click(object sender, RoutedEventArgs e)
         => new HelpWindow { Owner = this }.ShowDialog();
+
+    /// <summary>
+    /// サムネ一覧（レビュー）のホイールスクロールを、Windowsのマウス設定
+    /// 「1回でスクロールする行数」に合わせる。既定では1ノッチ＝1行ぶんしか動かないため、
+    /// 設定行数ぶん（-1 のときは1ページぶん）スクロールする。
+    /// </summary>
+    private void Scenes_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        var notches = Math.Max(1, Math.Abs(e.Delta) / 120);
+        var lines = SystemParameters.WheelScrollLines; // -1 のときは1画面ずつ
+        if (lines < 0)
+        {
+            for (int i = 0; i < notches; i++)
+                if (e.Delta > 0) MainScroll.PageUp(); else MainScroll.PageDown();
+        }
+        else
+        {
+            for (int i = 0; i < lines * notches; i++)
+                if (e.Delta > 0) MainScroll.LineUp(); else MainScroll.LineDown();
+        }
+        e.Handled = true;
+    }
 
     private void Window_DragOver(object sender, DragEventArgs e)
     {

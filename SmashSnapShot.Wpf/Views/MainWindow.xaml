@@ -15,7 +15,7 @@
     </Window.DataContext>
 
   <Grid>
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <ScrollViewer x:Name="MainScroll" VerticalScrollBarVisibility="Auto">
         <StackPanel MaxWidth="880" Margin="32,24">
 
             <!-- ヘッダー -->
@@ -111,6 +111,28 @@
             <Border Style="{StaticResource Card}"
                     Visibility="{Binding Phase, Converter={StaticResource PhaseVis}, ConverterParameter=Processing}">
                 <StackPanel>
+                    <!-- 小さい読み込みスピナー（処理中であることを示すグルグル） -->
+                    <Grid Width="22" Height="22" HorizontalAlignment="Center" Margin="0,0,0,12">
+                        <Ellipse Width="18" Height="18" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                 Stroke="{StaticResource Surface2Brush}" StrokeThickness="2.5"/>
+                        <Path x:Name="LoadingSpinner" Stroke="{StaticResource AccentBrush}" StrokeThickness="2.5"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 11,2 A 9,9 0 0 1 20,11">
+                            <Path.RenderTransform>
+                                <RotateTransform CenterX="11" CenterY="11"/>
+                            </Path.RenderTransform>
+                            <Path.Triggers>
+                                <EventTrigger RoutedEvent="Loaded">
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="LoadingSpinner"
+                                                             Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
+                                                             From="0" To="360" Duration="0:0:0.9" RepeatBehavior="Forever"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </EventTrigger>
+                            </Path.Triggers>
+                        </Path>
+                    </Grid>
                     <TextBlock Text="{Binding StatusMessage}" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center"/>
                     <ProgressBar Style="{StaticResource MainProgressBar}" Value="{Binding OverallProgress}" Maximum="100" Margin="0,16"/>
                     <TextBlock Text="{Binding DetailMessage}" Foreground="{StaticResource MutedBrush}"
@@ -158,7 +180,8 @@
                         <Button Content="すべて解除" Style="{StaticResource SecondaryButton}" Padding="10,4" Margin="8,0,0,0"
                                 Command="{Binding DeselectAllCommand}"/>
                     </StackPanel>
-                    <ItemsControl ItemsSource="{Binding Scenes}" HorizontalAlignment="Center">
+                    <ItemsControl ItemsSource="{Binding Scenes}" HorizontalAlignment="Center"
+                                  PreviewMouseWheel="Scenes_PreviewMouseWheel">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <WrapPanel HorizontalAlignment="Center"/>
