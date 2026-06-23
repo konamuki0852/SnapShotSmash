@@ -17,7 +17,7 @@
          （Major.Minor.Fix.Debug、末尾 Debug はコード変更ごとに +1）。
          実行時の表示は AppInfo.Version が FileVersion を読む。 -->
     <Version>0.1.0</Version>
-    <FileVersion>0.1.0.77</FileVersion>
+    <FileVersion>0.1.0.78</FileVersion>
     <AssemblyVersion>0.1.0.0</AssemblyVersion>
 
     <!-- コード品質: .NETアナライザと.editorconfigのスタイル規約をビルドで適用 -->

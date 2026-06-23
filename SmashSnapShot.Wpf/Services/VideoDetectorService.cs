@@ -17,21 +17,37 @@ public class VideoDetectorService
     private const double BlackDuration = 0.5;
     private const double PixelThreshold = 0.10;
 
+    // 暗転判定は平均輝度だけ見れば足りる。検出前に小さく縮小しておくと、
+    // デコード後のCPUへの転送量とフィルタ処理が減る（特にGPU側で縮小できると効果大）。
+    private const int DetectWidth = 128;
+    private const int DetectHeight = 72;
+
     // 長時間録画でも検出が終わらない場合の保険
     private static readonly TimeSpan DetectTimeout = TimeSpan.FromHours(4);
 
+    // デコード経路。上から順に試し、使えなければ次へフォールバックする。
+    private enum DecodeMode
+    {
+        CudaDownscale, // NVIDIA: GPUでデコード＆縮小し、小さいフレームだけCPUへ転送（A案・最速）
+        HwAuto,        // GPUデコード（自動選択）。CUDA縮小が使えない環境向け
+        Cpu            // CPUデコード（最終フォールバック）
+    }
+
     public async Task<List<TimeSpan>> DetectCutPointsAsync(string inputPath, IProgress<int>? progress = null, CancellationToken ct = default)
     {
-        // GPUデコードを優先し、非対応環境ではCPUデコードにフォールバック
-        var (exitCode, stderr) = await RunFFmpegBlackDetectAsync(inputPath, progress, useHwAccel: true, ct);
+        // A案: NVIDIA環境ではGPU側で縮小してから検出（転送・フィルタ負荷を削減）。
+        // 使えない環境は従来のGPU(auto)→CPUデコードへ順にフォールバックする。
+        var (exitCode, stderr) = await RunFFmpegBlackDetectAsync(inputPath, progress, DecodeMode.CudaDownscale, ct);
         if (exitCode != 0)
-            (_, stderr) = await RunFFmpegBlackDetectAsync(inputPath, progress, useHwAccel: false, ct);
+            (exitCode, stderr) = await RunFFmpegBlackDetectAsync(inputPath, progress, DecodeMode.HwAuto, ct);
+        if (exitCode != 0)
+            (_, stderr) = await RunFFmpegBlackDetectAsync(inputPath, progress, DecodeMode.Cpu, ct);
 
         var segments = ParseBlackSegments(stderr);
         return segments.Select(s => s.Start + (s.End - s.Start) / 2).ToList();
     }
 
-    private static async Task<(int ExitCode, string Stderr)> RunFFmpegBlackDetectAsync(string inputPath, IProgress<int>? progress, bool useHwAccel, CancellationToken ct = default)
+    private static async Task<(int ExitCode, string Stderr)> RunFFmpegBlackDetectAsync(string inputPath, IProgress<int>? progress, DecodeMode mode, CancellationToken ct = default)
     {
         var psi = new ProcessStartInfo(FFmpegLocator.FFmpegPath)
         {
@@ -41,7 +57,15 @@ public class VideoDetectorService
         };
         psi.ArgumentList.Add("-hide_banner");
         psi.ArgumentList.Add("-nostdin");
-        if (useHwAccel)
+        if (mode == DecodeMode.CudaDownscale)
+        {
+            // デコードしたフレームをGPUメモリに保持したまま scale_cuda で縮小するため、出力フォーマットも cuda にする
+            psi.ArgumentList.Add("-hwaccel");
+            psi.ArgumentList.Add("cuda");
+            psi.ArgumentList.Add("-hwaccel_output_format");
+            psi.ArgumentList.Add("cuda");
+        }
+        else if (mode == DecodeMode.HwAuto)
         {
             psi.ArgumentList.Add("-hwaccel");
             psi.ArgumentList.Add("auto");
@@ -52,7 +76,11 @@ public class VideoDetectorService
         psi.ArgumentList.Add("-i");
         psi.ArgumentList.Add(inputPath);
         psi.ArgumentList.Add("-vf");
-        psi.ArgumentList.Add($"blackdetect=d={BlackDuration}:pix_th={PixelThreshold}");
+        var blackDetect = $"blackdetect=d={BlackDuration}:pix_th={PixelThreshold}";
+        // CUDA経路はGPU上で縮小→小さいフレームだけCPUへ転送(hwdownload)してから検出
+        psi.ArgumentList.Add(mode == DecodeMode.CudaDownscale
+            ? $"scale_cuda={DetectWidth}:{DetectHeight},hwdownload,format=nv12,{blackDetect}"
+            : blackDetect);
         psi.ArgumentList.Add("-an");
         psi.ArgumentList.Add("-f");
         psi.ArgumentList.Add("null");
