@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 
 namespace SmashSnapShot.Wpf.Services;
@@ -11,6 +12,17 @@ public static class FFmpegLocator
 {
     public static string FFmpegPath { get; } = Locate("ffmpeg");
     public static string FFprobePath { get; } = Locate("ffprobe");
+
+    /// <summary>
+    /// 起動した FFmpeg/ffprobe 子プロセスの優先度を BelowNormal に下げる。
+    /// 重い処理中も前面アプリ（と自アプリのUI）を優先させ、CPUを占有しすぎないようにする。
+    /// CPUが空いている間はこれまで通りほぼ全部使い、他が必要としたときだけ自動的に譲る（適応的）。
+    /// </summary>
+    public static void LowerPriority(Process process)
+    {
+        try { process.PriorityClass = ProcessPriorityClass.BelowNormal; }
+        catch { /* すでに終了している等は無視 */ }
+    }
 
     private static string Locate(string name)
     {

@@ -163,6 +163,7 @@ public class ShortFormRenderService
         a.Add("-y"); a.Add(req.OutputPath);
 
         using var process = Process.Start(psi) ?? throw new InvalidOperationException("FFmpegの起動に失敗しました。");
+        FFmpegLocator.LowerPriority(process);
         using var timeoutCts = new CancellationTokenSource(Timeout);
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(timeoutCts.Token, ct);
 

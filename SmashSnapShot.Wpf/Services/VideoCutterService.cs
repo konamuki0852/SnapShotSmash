@@ -207,6 +207,7 @@ public class VideoCutterService
             psi.ArgumentList.Add(a);
 
         using var process = Process.Start(psi) ?? throw new InvalidOperationException("ffprobeの起動に失敗しました。");
+        FFmpegLocator.LowerPriority(process);
         var outputTask = process.StandardOutput.ReadToEndAsync();
         using var cts = new CancellationTokenSource(ProbeTimeout);
         try { await process.WaitForExitAsync(cts.Token); }
@@ -237,6 +238,7 @@ public class VideoCutterService
             psi.ArgumentList.Add(a);
 
         using var process = Process.Start(psi) ?? throw new InvalidOperationException("ffprobeの起動に失敗しました。");
+        FFmpegLocator.LowerPriority(process);
         var outputTask = process.StandardOutput.ReadToEndAsync();
 
         using var timeoutCts = new CancellationTokenSource(ProbeTimeout);
@@ -275,6 +277,7 @@ public class VideoCutterService
             psi.ArgumentList.Add(a);
 
         using var process = Process.Start(psi) ?? throw new InvalidOperationException("FFmpegの起動に失敗しました。");
+        FFmpegLocator.LowerPriority(process);
         var stderrTask = process.StandardError.ReadToEndAsync();
 
         // タイムアウトとユーザーのキャンセルを併せて監視する

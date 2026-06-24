@@ -128,6 +128,7 @@ public class VideoDetectorService
         try
         {
             using var process = Process.Start(psi) ?? throw new InvalidOperationException("ffprobeの起動に失敗しました。");
+            FFmpegLocator.LowerPriority(process);
             var outputTask = process.StandardOutput.ReadToEndAsync();
             using var timeoutCts = new CancellationTokenSource(DetectTimeout);
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(timeoutCts.Token, ct);
@@ -246,6 +247,7 @@ public class VideoDetectorService
         psi.ArgumentList.Add("-");
 
         using var process = Process.Start(psi) ?? throw new InvalidOperationException("FFmpegの起動に失敗しました。FFmpegがインストールされているか確認してください。");
+        FFmpegLocator.LowerPriority(process);
         using var timeoutCts = new CancellationTokenSource(DetectTimeout);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(timeoutCts.Token, ct);
 
