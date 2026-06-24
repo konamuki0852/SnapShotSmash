@@ -316,7 +316,9 @@ public partial class MainViewModel : ObservableObject
                 // ファイルごとにステップ表示をリセット
                 foreach (var s in Steps) { s.State = StepState.Pending; s.Detail = ""; }
 
-                var scenes = await _processing.AnalyzeAsync(input, baseFileName, progress, ct);
+                // 重い処理(検出・サムネ生成)はUIスレッドを塞がないようバックグラウンドで実行する。
+                // 進捗(progress)はUIスレッドへ自動マーシャルされ、結果のScenes追加は await 後にUIスレッドで行う。
+                var scenes = await Task.Run(() => _processing.AnalyzeAsync(input, baseFileName, progress, ct), ct);
                 foreach (var sc in scenes)
                 {
                     var vm = new SceneViewModel(globalIndex++, sc, preselected: sc.DurationSec > BattleMinSeconds);
@@ -479,7 +481,8 @@ public partial class MainViewModel : ObservableObject
                 BusyMessage = $"{p.Step}（{p.Current} / {p.Total} 本目）：{p.CurrentName}";
                 BusyDetail = p.NextName is null ? "次：これで最後です" : $"次：{p.NextName}";
             });
-            var clips = await _processing.CutRangesAsync(jobs, destDir, progress);
+            // カット処理もUIスレッドを塞がないようバックグラウンドで実行する
+            var clips = await Task.Run(() => _processing.CutRangesAsync(jobs, destDir, progress));
             foreach (var c in clips)
                 SavedFiles.Add(new SavedFileViewModel(c.FilePath, c.ThumbPath));
 
