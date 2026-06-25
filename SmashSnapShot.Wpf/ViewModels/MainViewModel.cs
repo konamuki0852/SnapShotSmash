@@ -22,28 +22,12 @@ public partial class MainViewModel : ObservableObject
     // この秒数を超えるシーンを「対戦」として自動選択する
     private const double BattleMinSeconds = 20;
 
-    // 全体プログレスバーの各ステージ重み（開始位置, 幅）。新フローは検出＋サムネイルのみ（カットは保存時）
-    private static readonly Dictionary<string, (double Start, double Width)> StageWeights = new()
-    {
-        // 検出(byte/件数で 0-100%) → バーの 0-70%、サムネ生成(m/n) → 70-100%。
-        ["detecting"] = (0, 70),
-        ["thumbnails"] = (70, 30),
-    };
-
     private readonly VideoProcessingService _processing = new();
-
-    // 進捗のシーン数表示用（検出された区間の本数。現在処理中ファイル単位）
-    private int _scenesDone;
-    private int _scenesTotal;
 
     public MainViewModel()
     {
         _ = CheckFFmpegAsync();
     }
-
-    /// <summary>進捗テキストを「シーン {完了} / {総数}」で組み立てる（検出が終わるまでは空）。</summary>
-    private void UpdateProgressText()
-        => ProgressTimeText = _scenesTotal > 0 ? $"シーン {_scenesDone} / {_scenesTotal}" : "";
 
     /// <summary>バージョン表示のツールチップ（表記の意味＋ビルド/更新日）。</summary>
     public string VersionTooltip
@@ -90,12 +74,6 @@ public partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     private string detailMessage = "";
-
-    [ObservableProperty]
-    private double overallProgress;
-
-    [ObservableProperty]
-    private string progressTimeText = "";
 
     public ObservableCollection<StepViewModel> Steps { get; } = new();
 
@@ -285,7 +263,6 @@ public partial class MainViewModel : ObservableObject
         if (!HasEnoughDiskSpace()) return;
 
         Phase = AppPhase.Processing;
-        OverallProgress = 0;
         StatusMessage = "処理を開始しています...";
         DetailMessage = "";
 
@@ -300,10 +277,6 @@ public partial class MainViewModel : ObservableObject
         _cts?.Dispose();
         _cts = new CancellationTokenSource();
         var ct = _cts.Token;
-
-        _scenesDone = 0;
-        _scenesTotal = 0;
-        ProgressTimeText = "";
 
         try
         {
@@ -357,49 +330,43 @@ public partial class MainViewModel : ObservableObject
 
     private void OnProgress(ProcessingProgress p)
     {
+        // ステージごとに状態を更新。実行中→次へ移ったステップは完了（バーは100%）にする。
         foreach (var step in Steps)
         {
             if (step.Stage == p.Stage)
                 step.State = StepState.Active;
             else if (step.State == StepState.Active)
+            {
                 step.State = StepState.Done;
+                step.Progress = 100;
+            }
         }
 
-        double pct = 0;
+        var active = Steps.FirstOrDefault(s => s.Stage == p.Stage);
         switch (p.Stage)
         {
             case "detecting":
-                pct = p.Percent ?? 0;
-                _scenesTotal = 0; // シーン数は検出が終わるまで不明
-                StatusMessage = $"試合の切れ目を検出中... {pct:F0}%";
+                var dp = p.Percent ?? 0;
+                StatusMessage = "試合の切れ目を検出中...";
                 DetailMessage = "動画を解析しています。";
-                Steps.First(s => s.Stage == "detecting").Detail = $"({pct:F0}%)";
+                if (active is not null) { active.Progress = dp; active.Detail = $"{dp}%"; }
                 break;
             case "thumbnails":
-                if (p.Message is not null) StatusMessage = p.Message;
                 if (p is { Current: not null, Total: > 0 })
                 {
-                    pct = p.Current.Value * 100.0 / p.Total.Value;
-                    _scenesTotal = p.Total.Value;
-                    _scenesDone = p.Current.Value;
-                    StatusMessage = $"シーンのプレビューを生成中... {p.Current} / {p.Total}";
+                    StatusMessage = "シーンのプレビューを生成中...";
                     DetailMessage = "まもなくシーン選択画面が表示されます。カットは保存時に行います。";
-                    Steps.First(s => s.Stage == "thumbnails").Detail = $"({p.Current}/{p.Total})";
+                    if (active is not null)
+                    {
+                        active.Progress = p.Current.Value * 100.0 / p.Total.Value;
+                        active.Detail = $"{p.Current} / {p.Total}";
+                    }
                 }
                 break;
         }
 
         if (_fileCount > 1)
             StatusMessage = $"ファイル {_fileIndex + 1}/{_fileCount}・{StatusMessage}";
-
-        if (StageWeights.TryGetValue(p.Stage, out var w))
-        {
-            var perFile = (w.Start + w.Width * pct / 100.0) / 100.0;
-            OverallProgress = _fileCount > 0
-                ? (_fileIndex + perFile) / _fileCount * 100.0
-                : perFile * 100.0;
-            UpdateProgressText();
-        }
     }
 
     /// <summary>出力ファイル名に使う元ファイル名部分を無害化する</summary>
@@ -549,7 +516,6 @@ public partial class MainViewModel : ObservableObject
         SelectedFiles.Clear();
         StartCommand.NotifyCanExecuteChanged();
         SelectedFileInfo = "";
-        OverallProgress = 0;
         StatusMessage = "";
         DetailMessage = "";
         Steps.Clear();

@@ -20,11 +20,16 @@ public partial class StepViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Mark))]
     [NotifyPropertyChangedFor(nameof(Text))]
+    [NotifyPropertyChangedFor(nameof(Heading))]
     private StepState state = StepState.Pending;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Text))]
     private string detail = "";
+
+    /// <summary>このステップの進捗（0-100）。ステップごとの進捗バーに表示する。</summary>
+    [ObservableProperty]
+    private double progress;
 
     public string Mark => State switch
     {
@@ -32,6 +37,9 @@ public partial class StepViewModel : ObservableObject
         StepState.Active => "▶",
         _ => "・"
     };
+
+    /// <summary>マーク＋ステップ名（値は含めない。進捗バー左側のラベル用）。</summary>
+    public string Heading => $"{Mark} {Label}";
 
     public string Text => string.IsNullOrEmpty(Detail) ? $"{Mark} {Label}" : $"{Mark} {Label} {Detail}";
 }
