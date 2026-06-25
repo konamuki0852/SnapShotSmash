@@ -62,9 +62,6 @@ public class VideoProcessingService
             if (bounds[i + 1] - bounds[i] > 0.05)
                 segments.Add((bounds[i], bounds[i + 1]));
 
-        progress.Report(new("thumbnails", null, 0, segments.Count,
-            $"{segments.Count} 個のシーンを検出しました。プレビューを生成しています..."));
-
         var workDir = AppPaths.NewWorkDir();
         Directory.CreateDirectory(workDir);
         _workDirs.Add(workDir);
@@ -74,6 +71,13 @@ public class VideoProcessingService
         // サムネイルは同時3つまで並列生成（元動画から直接フレーム抽出。カットはしない）
         var sem = new SemaphoreSlim(3);
         int done = 0;
+        // 進捗はリアルタイムでなく、開始/1秒ごと/完了の3回だけ通知（タスク側は done を増やすだけ）
+        using var ticker = new ProgressTicker(
+            onStart: () => progress.Report(new("thumbnails", null, 0, segments.Count,
+                $"{segments.Count} 個のシーンを検出しました。プレビューを生成しています...")),
+            onTick: () => progress.Report(new("thumbnails", null, done, segments.Count, null)),
+            onComplete: () => progress.Report(new("thumbnails", null, segments.Count, segments.Count, null)));
+
         var tasks = segments.Select(async (seg, i) =>
         {
             await sem.WaitAsync(ct);
@@ -86,8 +90,7 @@ public class VideoProcessingService
                 catch (OperationCanceledException) { throw; }
                 catch { /* このシーンのサムネはスキップ */ }
                 var thumb = File.Exists(thumbPath) ? thumbPath : "";
-                var current = Interlocked.Increment(ref done);
-                progress.Report(new("thumbnails", null, current, segments.Count, null));
+                Interlocked.Increment(ref done); // 値の更新のみ（通知はTimer）
                 return (i, new SceneInfo(baseFileName, inputPath, seg.Start, seg.End, thumb));
             }
             finally { sem.Release(); }

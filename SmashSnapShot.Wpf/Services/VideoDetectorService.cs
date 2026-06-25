@@ -73,11 +73,9 @@ public class VideoDetectorService
         if (candidates is null)
         {
             var full = await DetectFullAsync(inputPath, ct); // パケット取得不可 → 従来のフル検出
-            scanProgress?.Report(100);
             refineProgress?.Report(100);
             return full;
         }
-        scanProgress?.Report(100);
 
         if (candidates.Count == 0)
         {
@@ -87,8 +85,14 @@ public class VideoDetectorService
 
         // ② 精密化(C案): 各候補は独立なので並列実行する。並列ではバイト位置が当てにならないので、
         // 進捗は「完了した候補数/総数」で出す（Interlockedで数えるので並列でも正確）。
-        using var sem = new SemaphoreSlim(RefineParallelism);
+        // 通知はリアルタイムでなく、開始/1秒ごと/完了の3回だけ（ループ側は done を増やすだけ）。
         int done = 0;
+        using var ticker = new ProgressTicker(
+            onStart: () => refineProgress?.Report(0),
+            onTick: () => refineProgress?.Report(done * 100 / candidates.Count),
+            onComplete: () => refineProgress?.Report(100));
+
+        using var sem = new SemaphoreSlim(RefineParallelism);
         var tasks = candidates.Select(async c =>
         {
             await sem.WaitAsync(ct);
@@ -107,8 +111,7 @@ public class VideoDetectorService
                         seg.End + TimeSpan.FromSeconds(start)))
                     .ToList();
 
-                var d = Interlocked.Increment(ref done);
-                refineProgress?.Report(d * 100 / candidates.Count);
+                Interlocked.Increment(ref done); // 値の更新のみ（通知はTimer）
                 return segs;
             }
             catch (OperationCanceledException) { throw; }
@@ -117,7 +120,6 @@ public class VideoDetectorService
         });
 
         var refined = (await Task.WhenAll(tasks)).SelectMany(s => s).ToList();
-        refineProgress?.Report(100);
 
         // 隣接候補のリファイン窓が重なって同じ暗転を二重検出することがあるのでマージする。
         var merged = MergeSegments(refined);
@@ -161,10 +163,15 @@ public class VideoDetectorService
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(timeoutCts.Token, ct);
 
             long maxPos = 0;
-            int lastPct = -1;
+            // 進捗はリアルタイム算出せず、開始時/1秒ごと/完了時の3回だけ通知する。
+            // ループ側は maxPos を更新するだけ、Timer が pos（処理済みバイト）/ファイルサイズ を算出して通知。
+            using var ticker = new ProgressTicker(
+                onStart: () => scanProgress?.Report(0),
+                onTick: () => scanProgress?.Report(fileSize > 0 ? (int)Math.Min(100, maxPos * 100 / fileSize) : 0),
+                onComplete: () => scanProgress?.Report(100));
             try
             {
-                // ReadToEnd だと完了まで進捗が出せないため、1行ずつ流し読みして pos で進捗を出す
+                // ReadToEnd だと進捗が出せないため、1行ずつ流し読みして最大 pos を更新する
                 while (await process.StandardOutput.ReadLineAsync(linked.Token) is { } line)
                 {
                     var parts = line.Split(',');
@@ -173,15 +180,9 @@ public class VideoDetectorService
                     if (!long.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var size)) continue;
                     packets.Add((pts, size, parts[2].Contains('K')));
 
-                    // 並列でない単一順次スキャンなので、最大 pos が「処理済みの末尾」を表す。
-                    if (fileSize > 0 && scanProgress is not null
-                        && long.TryParse(parts[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out var pos)
-                        && pos > maxPos)
-                    {
+                    // 並列でない単一順次スキャンなので、最大 pos が「処理済みの末尾」を表す（値の更新のみ）。
+                    if (long.TryParse(parts[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out var pos) && pos > maxPos)
                         maxPos = pos;
-                        var pct = (int)Math.Min(100, maxPos * 100 / fileSize);
-                        if (pct != lastPct) { lastPct = pct; scanProgress.Report(pct); } // 整数%変化時のみ＝更新頻度を抑える
-                    }
                 }
             }
             catch (OperationCanceledException)
