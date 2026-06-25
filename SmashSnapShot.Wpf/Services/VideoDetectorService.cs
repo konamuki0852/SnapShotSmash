@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
 using SmashSnapShot.Wpf.Models;
@@ -58,18 +59,30 @@ public class VideoDetectorService
     /// <param name="Duration">処理する秒数（リファイン用。null で最後まで）</param>
     private record DetectPass(DecodeMode Mode, double BlackDuration, double? SeekStart, double? Duration);
 
-    public async Task<List<TimeSpan>> DetectCutPointsAsync(string inputPath, CancellationToken ct = default)
+    /// <summary>
+    /// カット点（暗転の中点）を求める。進捗(0-100)は ① 粗検出＝ffprobe走査の <c>pos</c>（処理済みバイト/全体バイト）
+    /// を検出の 0-80%、② 精密検出＝完了候補数/総数（並列でも正確）を 80-100% に割り当てて通知する。
+    /// </summary>
+    public async Task<List<TimeSpan>> DetectCutPointsAsync(string inputPath, IProgress<int>? progress = null, CancellationToken ct = default)
     {
-        // 粗検出: 復号せず ffprobe のパケットサイズから暗転候補を全フレーム分解能で洗い出す（短い暗転も拾える）。
-        var candidates = await DetectDarkRunCandidatesAsync(inputPath, ct);
+        // 粗検出: ffprobeのパケット走査で暗転候補を全フレーム分解能で洗い出す。単一プロセスの順次読みなので
+        // pos（バイト位置）が「処理済みの末尾」を正しく指す → byte進捗を出せる。検出の 0-80% に対応。
+        var scanProgress = progress is null ? null : new Progress<int>(p => progress.Report(p * 80 / 100));
+        var candidates = await DetectDarkRunCandidatesAsync(inputPath, scanProgress, ct);
         if (candidates is null)
             return await DetectFullAsync(inputPath, ct); // パケット取得不可 → 従来のフル検出
 
         if (candidates.Count == 0)
+        {
+            progress?.Report(100);
             return new();
+        }
+        progress?.Report(80);
 
-        // 精密化(C案): 各候補は独立なので、周辺だけの精密検出を並列実行する（CPUコアを活用）。
+        // 精密化(C案): 各候補は独立なので並列実行する。並列ではバイト位置が当てにならないので、
+        // 進捗は「完了した候補数/総数」で出す（Interlockedで数えるので並列でも正確）。検出の 80-100%。
         using var sem = new SemaphoreSlim(RefineParallelism);
+        int done = 0;
         var tasks = candidates.Select(async c =>
         {
             await sem.WaitAsync(ct);
@@ -82,11 +95,15 @@ public class VideoDetectorService
 
                 // -ss で出力時刻が0起点になるため、検出値にシーク量を足して絶対時刻へ戻す。
                 // 精密検出で d=0.5 を満たす暗転が無ければ、その候補は誤検出として捨てる。
-                return ParseBlackSegments(err)
+                var segs = ParseBlackSegments(err)
                     .Select(seg => new BlackSegment(
                         seg.Start + TimeSpan.FromSeconds(start),
                         seg.End + TimeSpan.FromSeconds(start)))
                     .ToList();
+
+                var d = Interlocked.Increment(ref done);
+                progress?.Report(80 + d * 20 / candidates.Count);
+                return segs;
             }
             catch (OperationCanceledException) { throw; }
             catch { return new List<BlackSegment>(); } // この候補だけ諦め、他の候補は活かす
@@ -94,6 +111,7 @@ public class VideoDetectorService
         });
 
         var refined = (await Task.WhenAll(tasks)).SelectMany(s => s).ToList();
+        progress?.Report(100);
 
         // 隣接候補のリファイン窓が重なって同じ暗転を二重検出することがあるのでマージする。
         var merged = MergeSegments(refined);
@@ -101,11 +119,15 @@ public class VideoDetectorService
     }
 
     /// <summary>
-    /// ffprobe でパケット(pts/size/flags)を取得し、小さいパケットが続く区間＝暗転候補を返す。
+    /// ffprobe でパケット(pts/size/flags/pos)を取得し、小さいパケットが続く区間＝暗転候補を返す。
+    /// 出力を1行ずつ流し読みし、<c>pos</c>（ファイル内バイト位置）でスキャン進捗(0-100)を <paramref name="scanProgress"/> へ通知する。
     /// 失敗（ffprobe不可・タイムアウト以外のエラー等）の場合は null を返し、呼び出し側でフル検出にフォールバックさせる。
     /// </summary>
-    private static async Task<List<BlackSegment>?> DetectDarkRunCandidatesAsync(string inputPath, CancellationToken ct)
+    private static async Task<List<BlackSegment>?> DetectDarkRunCandidatesAsync(string inputPath, IProgress<int>? scanProgress, CancellationToken ct)
     {
+        long fileSize;
+        try { fileSize = new FileInfo(inputPath).Length; } catch { fileSize = 0; }
+
         var psi = new ProcessStartInfo(FFmpegLocator.FFprobePath)
         {
             RedirectStandardOutput = true,
@@ -117,24 +139,44 @@ public class VideoDetectorService
             "-v", "error",
             "-select_streams", "v:0",
             "-protocol_whitelist", "file,pipe",
-            "-show_entries", "packet=pts_time,size,flags",
+            "-show_entries", "packet=pts_time,size,flags,pos",
             "-of", "csv=p=0",
             inputPath
         })
             psi.ArgumentList.Add(a);
 
-        string output;
-        int exitCode;
+        // 各行: "pts_time,size,flags,pos"（例 "1.001000,8234,K__,12393"）。pts が N/A の行は捨てる。
+        var packets = new List<(double Pts, long Size, bool IsKey)>();
         try
         {
             using var process = Process.Start(psi) ?? throw new InvalidOperationException("ffprobeの起動に失敗しました。");
             FFmpegLocator.LowerPriority(process);
-            var outputTask = process.StandardOutput.ReadToEndAsync();
             using var timeoutCts = new CancellationTokenSource(DetectTimeout);
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(timeoutCts.Token, ct);
+
+            long maxPos = 0;
+            int lastPct = -1;
             try
             {
-                await process.WaitForExitAsync(linked.Token);
+                // ReadToEnd だと完了まで進捗が出せないため、1行ずつ流し読みして pos で進捗を出す
+                while (await process.StandardOutput.ReadLineAsync(linked.Token) is { } line)
+                {
+                    var parts = line.Split(',');
+                    if (parts.Length < 4) continue;
+                    if (!double.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var pts)) continue;
+                    if (!long.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var size)) continue;
+                    packets.Add((pts, size, parts[2].Contains('K')));
+
+                    // 並列でない単一順次スキャンなので、最大 pos が「処理済みの末尾」を表す。
+                    if (fileSize > 0 && scanProgress is not null
+                        && long.TryParse(parts[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out var pos)
+                        && pos > maxPos)
+                    {
+                        maxPos = pos;
+                        var pct = (int)Math.Min(100, maxPos * 100 / fileSize);
+                        if (pct != lastPct) { lastPct = pct; scanProgress.Report(pct); } // 整数%変化時のみ＝更新頻度を抑える
+                    }
+                }
             }
             catch (OperationCanceledException)
             {
@@ -142,24 +184,13 @@ public class VideoDetectorService
                 if (ct.IsCancellationRequested) throw new OperationCanceledException(ct);
                 return null; // タイムアウト → フル検出へ
             }
-            output = await outputTask;
-            exitCode = process.ExitCode;
+
+            await process.WaitForExitAsync();
+            if (process.ExitCode != 0) return null;
         }
         catch (OperationCanceledException) { throw; }
         catch { return null; }
 
-        if (exitCode != 0) return null;
-
-        // 各行: "pts_time,size,flags"（例 "1.001000,8234,K__"）。pts が N/A の行は捨てる。
-        var packets = new List<(double Pts, long Size, bool IsKey)>();
-        foreach (var line in output.Split('\n'))
-        {
-            var parts = line.Trim().Split(',');
-            if (parts.Length < 3) continue;
-            if (!double.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var pts)) continue;
-            if (!long.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var size)) continue;
-            packets.Add((pts, size, parts[2].Contains('K')));
-        }
         if (packets.Count == 0) return null;
 
         return DarkRunFinder.Find(packets, DarkSizeFactor, DarkMinRunSeconds)
