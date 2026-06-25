@@ -46,10 +46,11 @@ public class VideoProcessingService
         if (totalDuration <= 0)
             throw new InvalidOperationException("動画として読み込めないファイルです。");
 
-        progress.Report(new("detecting", 0, null, null, "暗転（試合の切れ目）を検出しています..."));
-        // 検出の進捗(0-100)を detecting フェーズの％として通知する（粗検出=byte / 精密検出=件数）
-        var detectProgress = new Progress<int>(p => progress.Report(new("detecting", p, null, null, null)));
-        var cutPoints = await _detector.DetectCutPointsAsync(inputPath, detectProgress, ct);
+        // 走査(byte%)と精密検出(件数%)は所要が大きく違うので別ステージ＝別バーで通知する
+        progress.Report(new("scan", 0, null, null, "動画を走査しています..."));
+        var scanProgress = new Progress<int>(p => progress.Report(new("scan", p, null, null, null)));
+        var refineProgress = new Progress<int>(p => progress.Report(new("refine", p, null, null, null)));
+        var cutPoints = await _detector.DetectCutPointsAsync(inputPath, scanProgress, refineProgress, ct);
 
         // カット点から区間 [start,end] を構築（先頭0〜末尾はtotalDuration）
         var bounds = new List<double> { 0 };

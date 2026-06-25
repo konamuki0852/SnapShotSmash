@@ -60,27 +60,33 @@ public class VideoDetectorService
     private record DetectPass(DecodeMode Mode, double BlackDuration, double? SeekStart, double? Duration);
 
     /// <summary>
-    /// カット点（暗転の中点）を求める。進捗(0-100)は ① 粗検出＝ffprobe走査の <c>pos</c>（処理済みバイト/全体バイト）
-    /// を検出の 0-80%、② 精密検出＝完了候補数/総数（並列でも正確）を 80-100% に割り当てて通知する。
+    /// カット点（暗転の中点）を求める。進捗は2系統で通知する：
+    /// <paramref name="scanProgress"/> ＝ ① 粗検出（ffprobe走査）の <c>pos</c> 処理済みバイト/全体バイト（0-100）、
+    /// <paramref name="refineProgress"/> ＝ ② 精密検出の完了候補数/総数（0-100。並列でも正確）。
+    /// 走査と精密検出は所要が大きく違う（mp4は走査がほぼ一瞬）ため、別々のバーに割り当てられるよう分けてある。
     /// </summary>
-    public async Task<List<TimeSpan>> DetectCutPointsAsync(string inputPath, IProgress<int>? progress = null, CancellationToken ct = default)
+    public async Task<List<TimeSpan>> DetectCutPointsAsync(string inputPath, IProgress<int>? scanProgress = null, IProgress<int>? refineProgress = null, CancellationToken ct = default)
     {
-        // 粗検出: ffprobeのパケット走査で暗転候補を全フレーム分解能で洗い出す。単一プロセスの順次読みなので
-        // pos（バイト位置）が「処理済みの末尾」を正しく指す → byte進捗を出せる。検出の 0-80% に対応。
-        var scanProgress = progress is null ? null : new Progress<int>(p => progress.Report(p * 80 / 100));
+        // ① 粗検出: ffprobeのパケット走査で暗転候補を全フレーム分解能で洗い出す。単一プロセスの順次読みなので
+        // pos（バイト位置）が「処理済みの末尾」を正しく指す → byte進捗(0-100)を出せる。
         var candidates = await DetectDarkRunCandidatesAsync(inputPath, scanProgress, ct);
         if (candidates is null)
-            return await DetectFullAsync(inputPath, ct); // パケット取得不可 → 従来のフル検出
+        {
+            var full = await DetectFullAsync(inputPath, ct); // パケット取得不可 → 従来のフル検出
+            scanProgress?.Report(100);
+            refineProgress?.Report(100);
+            return full;
+        }
+        scanProgress?.Report(100);
 
         if (candidates.Count == 0)
         {
-            progress?.Report(100);
+            refineProgress?.Report(100);
             return new();
         }
-        progress?.Report(80);
 
-        // 精密化(C案): 各候補は独立なので並列実行する。並列ではバイト位置が当てにならないので、
-        // 進捗は「完了した候補数/総数」で出す（Interlockedで数えるので並列でも正確）。検出の 80-100%。
+        // ② 精密化(C案): 各候補は独立なので並列実行する。並列ではバイト位置が当てにならないので、
+        // 進捗は「完了した候補数/総数」で出す（Interlockedで数えるので並列でも正確）。
         using var sem = new SemaphoreSlim(RefineParallelism);
         int done = 0;
         var tasks = candidates.Select(async c =>
@@ -102,7 +108,7 @@ public class VideoDetectorService
                     .ToList();
 
                 var d = Interlocked.Increment(ref done);
-                progress?.Report(80 + d * 20 / candidates.Count);
+                refineProgress?.Report(d * 100 / candidates.Count);
                 return segs;
             }
             catch (OperationCanceledException) { throw; }
@@ -111,7 +117,7 @@ public class VideoDetectorService
         });
 
         var refined = (await Task.WhenAll(tasks)).SelectMany(s => s).ToList();
-        progress?.Report(100);
+        refineProgress?.Report(100);
 
         // 隣接候補のリファイン窓が重なって同じ暗転を二重検出することがあるのでマージする。
         var merged = MergeSegments(refined);

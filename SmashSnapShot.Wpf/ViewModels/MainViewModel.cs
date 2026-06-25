@@ -267,7 +267,8 @@ public partial class MainViewModel : ObservableObject
         DetailMessage = "";
 
         Steps.Clear();
-        Steps.Add(new StepViewModel("detecting", "試合の切れ目を検出"));
+        Steps.Add(new StepViewModel("scan", "切れ目を走査"));
+        Steps.Add(new StepViewModel("refine", "切れ目を精密検出"));
         Steps.Add(new StepViewModel("thumbnails", "プレビューを生成"));
 
         var files = SelectedFiles.ToList();
@@ -345,11 +346,17 @@ public partial class MainViewModel : ObservableObject
         var active = Steps.FirstOrDefault(s => s.Stage == p.Stage);
         switch (p.Stage)
         {
-            case "detecting":
-                var dp = p.Percent ?? 0;
-                StatusMessage = "試合の切れ目を検出中...";
-                DetailMessage = "動画を解析しています。";
-                if (active is not null) { active.Progress = dp; active.Detail = $"{dp}%"; }
+            case "scan":
+                var sp = p.Percent ?? 0;
+                StatusMessage = "動画を走査しています...";
+                DetailMessage = "暗転の候補を探しています。";
+                if (active is not null) { active.Progress = sp; active.Detail = $"{sp}%"; }
+                break;
+            case "refine":
+                var rp = p.Percent ?? 0;
+                StatusMessage = "切れ目を精密に検出しています...";
+                DetailMessage = "候補ごとに境界を確定しています。";
+                if (active is not null) { active.Progress = rp; active.Detail = $"{rp}%"; }
                 break;
             case "thumbnails":
                 if (p is { Current: not null, Total: > 0 })
