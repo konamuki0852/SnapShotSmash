@@ -285,10 +285,13 @@
                Margin="12,8,0,0" FontSize="12" Foreground="{StaticResource MutedBrush}"
                ToolTip="{Binding VersionTooltip}"/>
 
-    <!-- 使い方（右上） -->
-    <Button Content="？ 使い方" Style="{StaticResource SecondaryButton}" Padding="10,4"
-            HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,12,0"
-            ToolTip="アプリの使い方を表示" Click="OpenHelp_Click"/>
+    <!-- ファイル管理・使い方（右上） -->
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,12,0">
+        <Button Content="🗂 ファイル管理" Style="{StaticResource SecondaryButton}" Padding="10,4"
+                ToolTip="作成した動画（カット/ショート）を管理" Click="OpenFileManager_Click"/>
+        <Button Content="？ 使い方" Style="{StaticResource SecondaryButton}" Padding="10,4" Margin="8,0,0,0"
+                ToolTip="アプリの使い方を表示" Click="OpenHelp_Click"/>
+    </StackPanel>
 
     <!-- 処理中オーバーレイ: 画面全体を覆い、操作を抑止して状態を明示 -->
     <Border Background="#B0000000" Visibility="{Binding IsBusy, Converter={StaticResource BoolVis}}">

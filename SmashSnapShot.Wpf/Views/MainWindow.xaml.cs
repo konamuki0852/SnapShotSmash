@@ -23,6 +23,9 @@ public partial class MainWindow : Window
     private void OpenHelp_Click(object sender, RoutedEventArgs e)
         => new HelpWindow { Owner = this }.ShowDialog();
 
+    private void OpenFileManager_Click(object sender, RoutedEventArgs e)
+        => new FileManagerWindow { Owner = this }.Show();
+
     /// <summary>
     /// サムネ一覧（レビュー）のホイールスクロールを、Windowsのマウス設定
     /// 「1回でスクロールする行数」に合わせる。既定では1ノッチ＝1行ぶんしか動かないため、

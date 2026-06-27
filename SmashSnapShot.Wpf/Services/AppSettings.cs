@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using SmashSnapShot.Wpf.Models;
 using SmashSnapShot.Wpf.Models.ShortForm;
 
 namespace SmashSnapShot.Wpf.Services;
@@ -37,6 +38,29 @@ public class AppSettings
     /// キー=認識文字(正規化前でも可) / 値=日本語名。値が空文字なら既定項目の削除を表す。
     /// </summary>
     public Dictionary<string, string>? FighterNameOverrides { get; set; }
+
+    /// <summary>カット/ショートで作成した動画の登録（ENT-06）。ファイル管理画面で一覧する。</summary>
+    public List<ManagedFileEntry> ManagedFiles { get; set; } = [];
+
+    /// <summary>作成ファイルを登録（同一パスは種別更新・重複しない）し、保存する。</summary>
+    public void RegisterManagedFile(string path, string kind)
+    {
+        ManagedFileRegistry.Upsert(ManagedFiles, path, kind);
+        Save();
+    }
+
+    /// <summary>登録済みファイルのアップロード状態を更新し、保存する。未登録なら何もしない。</summary>
+    public void SetUploaded(string path, bool uploaded)
+    {
+        var entry = ManagedFiles.FirstOrDefault(e => string.Equals(e.Path, path, StringComparison.OrdinalIgnoreCase));
+        if (entry is null)
+        {
+            return;
+        }
+
+        entry.Uploaded = uploaded;
+        Save();
+    }
 
     private static AppSettings? _instance;
     public static AppSettings Instance => _instance ??= Load();

@@ -1,0 +1,24 @@
+namespace SmashSnapShot.Wpf.Models;
+
+/// <summary>作成動画ファイルの種別（カット保存 / ショート書き出し）。</summary>
+public static class ManagedFileKinds
+{
+    public const string Cut = "cut";
+    public const string Short = "short";
+}
+
+/// <summary>
+/// 作成動画ファイルの登録情報（ENT-06）。settings.json に永続化し、ファイル管理画面（SCR-08）で一覧する。
+/// アップロード状態（<see cref="Uploaded"/>）は種別が <see cref="ManagedFileKinds.Short"/> のときのみ意味を持つ。
+/// </summary>
+public sealed class ManagedFileEntry
+{
+    /// <summary>作成ファイルの絶対パス（一意キー）。</summary>
+    public string Path { get; set; } = "";
+
+    /// <summary>種別（<see cref="ManagedFileKinds"/> の値）。</summary>
+    public string Kind { get; set; } = ManagedFileKinds.Cut;
+
+    /// <summary>アップロード済みか（ショートのみ意味を持つ）。</summary>
+    public bool Uploaded { get; set; }
+}

@@ -28,4 +28,12 @@ public static class AppPaths
         Directory.CreateDirectory(dir);
         return dir;
     }
+
+    /// <summary>ファイル管理画面のサムネキャッシュ（<c>%TEMP%\SmashSnapShot\filemanager</c>）。存在しなければ作成して返す。</summary>
+    public static string EnsureFileManagerThumbDir()
+    {
+        var dir = Path.Combine(TempRoot, "filemanager");
+        Directory.CreateDirectory(dir);
+        return dir;
+    }
 }

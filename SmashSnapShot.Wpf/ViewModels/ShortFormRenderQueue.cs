@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Threading.Channels;
+using SmashSnapShot.Wpf.Models;
 using SmashSnapShot.Wpf.Services;
 
 namespace SmashSnapShot.Wpf.ViewModels;
@@ -69,6 +70,9 @@ public sealed class ShortFormRenderQueue
                 job.Status = RenderJobStatus.Done;
                 job.StatusText = "完了";
             });
+
+            // 作成ファイル（ショート）として登録（ファイル管理画面 SCR-08 で一覧／アップロード状態を管理）
+            AppSettings.Instance.RegisterManagedFile(job.Request.OutputPath, ManagedFileKinds.Short);
         }
         catch (OperationCanceledException)
         {

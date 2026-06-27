@@ -459,7 +459,12 @@ public partial class MainViewModel : ObservableObject
             // カット処理もUIスレッドを塞がないようバックグラウンドで実行する
             var clips = await Task.Run(() => _processing.CutRangesAsync(jobs, destDir, progress));
             foreach (var c in clips)
+            {
                 SavedFiles.Add(new SavedFileViewModel(c.FilePath, c.ThumbPath));
+                // 作成ファイルとして登録（ファイル管理画面 SCR-08 で一覧する）
+                ManagedFileRegistry.Upsert(AppSettings.Instance.ManagedFiles, c.FilePath, ManagedFileKinds.Cut);
+            }
+            AppSettings.Instance.Save();
 
             OutputFolder = destDir;
             DoneMessage = $"選んだシーンを {clips.Count} 本に書き出しました！";
