@@ -23,6 +23,30 @@ public partial class ShortFormEditorViewModel
     partial void OnTrimStartChanged(double value) => RecomputeDuration();
     partial void OnTrimEndChanged(double value) => RecomputeDuration();
 
+    // 始点と終点が重ならないための最小間隔（秒）
+    private const double TrimMinGap = 0.05;
+
+    /// <summary>
+    /// 残す範囲の始点（<paramref name="isStart"/>=true）または終点を、<paramref name="frames"/> フレームぶん移動する。
+    /// 1 フレーム＝1/Fps 秒。範囲（0〜総尺）と最小間隔でクランプし、移動後の位置（秒）を返す（プレビューのシーク用）。
+    /// </summary>
+    public double NudgeTrim(bool isStart, int frames)
+    {
+        var fps = Fps > 0 ? Fps : 30;
+        var delta = frames / (double)fps;
+
+        if (isStart)
+        {
+            var upper = Math.Max(0, TrimEnd - TrimMinGap);
+            TrimStart = Math.Clamp(TrimStart + delta, 0, upper);
+            return TrimStart;
+        }
+
+        var max = TotalDuration > 0 ? TotalDuration : TrimEnd;
+        TrimEnd = Math.Clamp(TrimEnd + delta, Math.Min(TrimStart + TrimMinGap, max), max);
+        return TrimEnd;
+    }
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ResultDurationText))]
     [NotifyPropertyChangedFor(nameof(OverLimit))]

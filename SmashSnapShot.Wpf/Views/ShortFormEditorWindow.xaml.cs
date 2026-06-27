@@ -163,6 +163,26 @@ public partial class ShortFormEditorWindow : Window
         }
     }
 
+    /// <summary>
+    /// 始点/終点をフレーム単位で微調整するボタン。Tag は "start:±N" / "end:±N"。
+    /// 調整後、その位置へプレビューをシークして変更したフレームを表示する。
+    /// </summary>
+    private void TrimNudge_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button || button.Tag is not string tag) return;
+        var parts = tag.Split(':');
+        if (parts.Length != 2 || !int.TryParse(parts[1], out var frames)) return;
+
+        var pos = ViewModel.NudgeTrim(parts[0] == "start", frames);
+
+        if (!Player.NaturalDuration.HasTimeSpan) return;
+        if (_playing) { Player.Pause(); PlayBtn.Content = "▶"; _playing = false; }
+        var t = Math.Clamp(pos, 0, Player.NaturalDuration.TimeSpan.TotalSeconds);
+        Player.Position = TimeSpan.FromSeconds(t);
+        Seek.Value = t;
+        TimeText.Text = Fmt(t);
+    }
+
     /// <summary>1フレーム単位で前後にコマ送りする（一時停止してフレーム表示）。</summary>
     private void StepFrame(int direction)
     {

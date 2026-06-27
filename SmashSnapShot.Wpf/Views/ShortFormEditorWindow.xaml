@@ -92,6 +92,28 @@
                                   RemovedRanges="{Binding RemoveRanges}"/>
             </Grid>
 
+            <!-- 始点・終点をフレーム単位で微調整（1/Fps 秒。押すとプレビューがその位置へ移動） -->
+            <Grid Margin="0,8,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="始点" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="0,0,6,0"/>
+                    <Button Content="-10" Tag="start:-10" Style="{StaticResource SecondaryButton}" Padding="8,3" Click="TrimNudge_Click" ToolTip="始点を10フレーム前へ"/>
+                    <Button Content="-1" Tag="start:-1" Style="{StaticResource SecondaryButton}" Padding="8,3" Margin="4,0,0,0" Click="TrimNudge_Click" ToolTip="始点を1フレーム前へ"/>
+                    <Button Content="+1" Tag="start:1" Style="{StaticResource SecondaryButton}" Padding="8,3" Margin="4,0,0,0" Click="TrimNudge_Click" ToolTip="始点を1フレーム後へ"/>
+                    <Button Content="+10" Tag="start:10" Style="{StaticResource SecondaryButton}" Padding="8,3" Margin="4,0,0,0" Click="TrimNudge_Click" ToolTip="始点を10フレーム後へ"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <TextBlock Text="終点" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="0,0,6,0"/>
+                    <Button Content="-10" Tag="end:-10" Style="{StaticResource SecondaryButton}" Padding="8,3" Click="TrimNudge_Click" ToolTip="終点を10フレーム前へ"/>
+                    <Button Content="-1" Tag="end:-1" Style="{StaticResource SecondaryButton}" Padding="8,3" Margin="4,0,0,0" Click="TrimNudge_Click" ToolTip="終点を1フレーム前へ"/>
+                    <Button Content="+1" Tag="end:1" Style="{StaticResource SecondaryButton}" Padding="8,3" Margin="4,0,0,0" Click="TrimNudge_Click" ToolTip="終点を1フレーム後へ"/>
+                    <Button Content="+10" Tag="end:10" Style="{StaticResource SecondaryButton}" Padding="8,3" Margin="4,0,0,0" Click="TrimNudge_Click" ToolTip="終点を10フレーム後へ"/>
+                </StackPanel>
+            </Grid>
+
             <CheckBox Content="セーフエリアを表示（ボタンが被る領域）" Margin="0,10,0,0"
                       Checked="SafeArea_Toggle" Unchecked="SafeArea_Toggle"
                       ToolTip="各SNSのUI（ステータスバー・操作ボタン等）が重なる領域を破線で表示します。書き出し結果には含まれません。"/>
