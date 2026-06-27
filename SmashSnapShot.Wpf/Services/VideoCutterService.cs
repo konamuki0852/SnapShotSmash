@@ -97,7 +97,10 @@ public class VideoCutterService
         await RunFFmpegAsync(args, ThumbnailTimeout, ct: ct);
     }
 
-    /// <summary>動画の指定時間(秒)のフレームを1枚JPEGで取り出す（サムネイル指定・レビュー用）。</summary>
+    /// <summary>
+    /// 動画の指定時間(秒)のフレームを1枚JPEGで取り出す（サムネイル指定・レビュー用）。
+    /// <paramref name="width"/> が 0 以下のときは縮小せず元解像度のまま出力する（OCR の精度向上用）。
+    /// </summary>
     public async Task ExtractFrameAsync(string videoPath, double atSeconds, string outputJpg, int width = 640, CancellationToken ct = default)
     {
         var duration = await GetDurationAsync(videoPath, ct);
@@ -110,9 +113,13 @@ public class VideoCutterService
             "-ss", at.ToString("F3"),
             "-i", videoPath,
             "-frames:v", "1",
-            "-vf", $"scale={width}:-2",
-            "-y", outputJpg
         };
+        if (width > 0)
+        {
+            args.Add("-vf");
+            args.Add($"scale={width}:-2");
+        }
+        args.AddRange(["-y", outputJpg]);
         await RunFFmpegAsync(args, ThumbnailTimeout, ct: ct);
     }
 

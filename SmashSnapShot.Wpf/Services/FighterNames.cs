@@ -180,10 +180,16 @@ public static class FighterNames
     /// （PIKMIN ＆ OLIMAR のように一部の語だけがキー[OLIMAR]の場合にも対応）
     /// 閾値以上の一致が無ければ null。
     /// </summary>
-    public static string? ToJapaneseFromTokens(IEnumerable<string> tokens)
+    public static string? ToJapaneseFromTokens(IEnumerable<string> tokens) => BestMatchFromTokens(tokens).Jp;
+
+    /// <summary>
+    /// <see cref="ToJapaneseFromTokens"/> と同じだが、一致スコア（0..1）も返す。複数フレーム投票の重み付けに使う。
+    /// 閾値未満のときは Jp=null、Score は到達した最大値（診断用）。
+    /// </summary>
+    public static (string? Jp, double Score) BestMatchFromTokens(IEnumerable<string> tokens)
     {
         var toks = tokens.Select(Normalize).Where(t => t.Length > 0).ToList();
-        if (toks.Count == 0) return null;
+        if (toks.Count == 0) return (null, 0);
 
         var candidates = new List<string>(toks);
         if (toks.Count > 1) candidates.Add(string.Concat(toks)); // 連結も候補に
@@ -195,7 +201,24 @@ public static class FighterNames
             var (jp, score) = MatchOne(cand);
             if (score > bestScore) { bestScore = score; best = jp; }
         }
-        return bestScore >= MatchThreshold ? best : null;
+        return (bestScore >= MatchThreshold ? best : null, bestScore);
+    }
+
+    /// <summary>
+    /// 複数フレームのトークン列から、各フレームの最良一致をスコアで集計（重み付き投票）して
+    /// 最も支持されたキャラ名を返す。どのフレームも閾値に達しなければ null。
+    /// VS画面の数フレームを別々にOCRし、火の粉や一瞬のブレに強くするための採用ロジック。
+    /// </summary>
+    public static string? Vote(IEnumerable<IReadOnlyList<string>> frameTokens)
+    {
+        var tally = new Dictionary<string, double>();
+        foreach (var tokens in frameTokens)
+        {
+            var (jp, score) = BestMatchFromTokens(tokens);
+            if (jp is null) continue;
+            tally[jp] = tally.GetValueOrDefault(jp) + score;
+        }
+        return tally.Count == 0 ? null : tally.OrderByDescending(kv => kv.Value).First().Key;
     }
 
     /// <summary>

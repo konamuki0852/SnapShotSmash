@@ -38,8 +38,10 @@ public class OcrService
     private const double MinAreaRatio = 0.4;
     // 名前バンド: 対戦カード上部の何割を使うか（背景=黒が保証され、キャラ本体を除外）
     private const double BandFraction = 0.33;
-    // 白文字とみなす min(R,G,B) のしきい値（火の粉=高彩度は min が低く除外される）
-    private const int WhiteThreshold = 190;
+    // 白文字とみなす min(R,G,B) のしきい値。Otsu で自動決定し、暴れないようこの範囲にクランプする
+    // （名前は明るい白なので下限を設け、アンチエイリアスのフチを失わないよう上限も設ける）。
+    private const int WhiteThresholdMin = 170;
+    private const int WhiteThresholdMax = 235;
 
     /// <summary>
     /// 左右それぞれの名前候補語(読み順)・診断用文字列・（debugDir指定時は）前処理確認画像を返す。
@@ -182,8 +184,10 @@ public class OcrService
 
         int stride = bytes.Length / height; // 入力にパディングがあっても対応
 
-        // 1) min(R,G,B) でしきい値判定 → 文字マスク
-        var mask = new bool[width * height];
+        // 1) min(R,G,B) を画素ごとに求め、ヒストグラムから Otsu でしきい値を自動決定する
+        //    （白文字=min が高い と 背景・火の粉=min が低い を分離。固定値より明るさのばらつきに強い）。
+        var minVals = new byte[width * height];
+        var hist = new int[256];
         for (int y = 0; y < height; y++)
         {
             int row = y * stride;
@@ -192,9 +196,15 @@ public class OcrService
                 int idx = row + x * 4; // BGRA
                 int b = bytes[idx], g = bytes[idx + 1], r = bytes[idx + 2];
                 int min = b < g ? (b < r ? b : r) : (g < r ? g : r);
-                mask[y * width + x] = min >= WhiteThreshold;
+                minVals[y * width + x] = (byte)min;
+                hist[min]++;
             }
         }
+        int threshold = Math.Clamp(OtsuThreshold(hist, width * height), WhiteThresholdMin, WhiteThresholdMax);
+
+        var mask = new bool[width * height];
+        for (int i = 0; i < mask.Length; i++)
+            mask[i] = minVals[i] >= threshold;
 
         // 2) クローズ(膨張→収縮)で火の粉による線の途切れを繋ぐ
         var closed = Erode(Dilate(mask, width, height), width, height);
@@ -249,6 +259,41 @@ public class OcrService
                 o[y * w + x] = all;
             }
         return o;
+    }
+
+    /// <summary>
+    /// 256 ビンの輝度ヒストグラムから Otsu 法でしきい値（クラス間分散が最大になる境界）を求める。
+    /// </summary>
+    private static int OtsuThreshold(int[] hist, int total)
+    {
+        if (total <= 0) return 190;
+
+        double sum = 0;
+        for (int t = 0; t < 256; t++) sum += t * (double)hist[t];
+
+        double sumB = 0;
+        int weightB = 0;
+        double maxVar = -1;
+        int best = 190;
+        for (int t = 0; t < 256; t++)
+        {
+            weightB += hist[t];
+            if (weightB == 0) continue;
+            int weightF = total - weightB;
+            if (weightF == 0) break;
+
+            sumB += t * (double)hist[t];
+            double meanB = sumB / weightB;
+            double meanF = (sum - sumB) / weightF;
+            double between = (double)weightB * weightF * (meanB - meanF) * (meanB - meanF);
+            if (between > maxVar)
+            {
+                maxVar = between;
+                best = t;
+            }
+        }
+
+        return best;
     }
 
     /// <summary>SoftwareBitmapをPNGで一時保存し、確認用リストに追加する（失敗は無視）。</summary>

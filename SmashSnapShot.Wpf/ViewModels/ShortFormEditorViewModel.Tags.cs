@@ -14,11 +14,12 @@ public partial class ShortFormEditorViewModel
     private string tweetTags = "#スマブラSP #(自キャラ) #(相手キャラ)";
     [ObservableProperty] private string tagStatus = "";
 
+    // OCR用にVS画面付近を複数フレーム取り、左右それぞれ多数決で確定する（火の粉や一瞬のブレに強い）。
     private async Task DetectFightersAsync()
     {
-        if (MatchupCardPath is null || !File.Exists(MatchupCardPath))
+        if (string.IsNullOrEmpty(FilePath) || !File.Exists(FilePath))
         {
-            TagStatus = "対戦カード画像がありません。";
+            TagStatus = "動画がありません。";
             return;
         }
         if (!OcrService.IsAvailable)
@@ -28,24 +29,74 @@ public partial class ShortFormEditorViewModel
         }
         try
         {
-            var (left, right, raw, _) = await _ocr.DetectFightersAsync(MatchupCardPath);
-            var jl = FighterNames.ToJapaneseFromTokens(left);
-            var jr = FighterNames.ToJapaneseFromTokens(right);
+            var frames = await ExtractOcrFramesAsync();
+            if (frames.Count == 0)
+            {
+                TagStatus = "OCR用のフレームを取得できませんでした。";
+                return;
+            }
+
+            // 各フレームを個別にOCRし、左右ごとにトークン列を集める
+            var lefts = new List<IReadOnlyList<string>>();
+            var rights = new List<IReadOnlyList<string>>();
+            string lastRaw = "";
+            foreach (var frame in frames)
+            {
+                var (left, right, raw, _) = await _ocr.DetectFightersAsync(frame);
+                lefts.Add(left);
+                rights.Add(right);
+                if (!string.IsNullOrWhiteSpace(raw)) lastRaw = raw;
+            }
+
+            var jl = FighterNames.Vote(lefts);
+            var jr = FighterNames.Vote(rights);
             string Tag(string? n) => string.IsNullOrWhiteSpace(n) ? "(キャラ)" : n;
             TweetTags = $"#スマブラSP #{Tag(jl)} #{Tag(jr)}";
 
-            var oneLine = string.Join(" / ", (raw ?? "").Split('\n', '\r')
-                .Select(s => s.Trim()).Where(s => s.Length > 0));
-            if (oneLine.Length > 120) oneLine = oneLine[..120] + "…";
-            TagStatus = string.IsNullOrWhiteSpace(oneLine)
-                ? "文字を読み取れませんでした（対戦カードに名前が写っているか確認）。"
-                : $"OCR読み取り: {oneLine}";
+            TagStatus = jl is null && jr is null
+                ? $"キャラ名を特定できませんでした（OCR例: {Trunc(lastRaw)}）。「OCR画像を確認」やキャラ名マップで調整できます。"
+                : $"推定: 1P={Tag(jl)} / 2P={Tag(jr)}（{frames.Count}フレーム投票）";
         }
         catch (Exception ex)
         {
             AppLog.Error("DetectFighters", ex);
             TagStatus = $"推定に失敗: {ex.Message}";
         }
+    }
+
+    // VS画面が映る時間帯（冒頭3秒付近）を中心に、元解像度のフレームを数枚取り出す。
+    private async Task<List<string>> ExtractOcrFramesAsync()
+    {
+        var dur = TotalDuration > 0 ? TotalDuration : await _cutter.GetDurationAsync(FilePath);
+        var baseT = dur >= 3 ? 3.0 : dur / 2;
+        var times = new[] { -1.0, -0.5, 0.0, 0.5, 1.0 }
+            .Select(o => Math.Round(baseT + o, 2))
+            .Where(t => t >= 0 && t <= dur)
+            .Distinct()
+            .ToList();
+        if (times.Count == 0) times.Add(Math.Clamp(baseT, 0, Math.Max(0, dur)));
+
+        var dir = Path.Combine(TempDir, "ocrframes");
+        Directory.CreateDirectory(dir);
+
+        var paths = new List<string>();
+        for (int i = 0; i < times.Count; i++)
+        {
+            var path = Path.Combine(dir, $"f{i}.jpg");
+            try
+            {
+                await _cutter.ExtractFrameAsync(FilePath, times[i], path, width: 0); // width<=0 ＝元解像度
+                if (File.Exists(path)) paths.Add(path);
+            }
+            catch { /* 取得失敗フレームは捨てる */ }
+        }
+        return paths;
+    }
+
+    private static string Trunc(string s)
+    {
+        var oneLine = string.Join(" / ", (s ?? "").Split('\n', '\r').Select(t => t.Trim()).Where(t => t.Length > 0));
+        return oneLine.Length > 120 ? oneLine[..120] + "…" : oneLine;
     }
 
     [RelayCommand]
@@ -56,10 +107,18 @@ public partial class ShortFormEditorViewModel
     /// </summary>
     public async Task<IReadOnlyList<OcrDebugImage>> BuildOcrDebugAsync()
     {
-        if (MatchupCardPath is null || !File.Exists(MatchupCardPath) || !OcrService.IsAvailable)
+        if (string.IsNullOrEmpty(FilePath) || !File.Exists(FilePath) || !OcrService.IsAvailable)
             return Array.Empty<OcrDebugImage>();
+
+        var dur = TotalDuration > 0 ? TotalDuration : await _cutter.GetDurationAsync(FilePath);
+        var baseT = dur >= 3 ? 3.0 : dur / 2;
         var dir = Path.Combine(TempDir, "ocrdebug");
-        var (_, _, _, debug) = await _ocr.DetectFightersAsync(MatchupCardPath, dir);
+        Directory.CreateDirectory(dir);
+        var frame = Path.Combine(dir, "frame.jpg");
+        try { await _cutter.ExtractFrameAsync(FilePath, baseT, frame, width: 0); }
+        catch { return Array.Empty<OcrDebugImage>(); }
+
+        var (_, _, _, debug) = await _ocr.DetectFightersAsync(frame, dir);
         return debug;
     }
 

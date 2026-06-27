@@ -138,5 +138,6 @@ public partial class ShortFormEditorViewModel : ObservableObject
             try { if (p is not null && File.Exists(p)) File.Delete(p); } catch { }
         }
         try { Directory.Delete(Path.Combine(TempDir, "ocrdebug"), true); } catch { }
+        try { Directory.Delete(Path.Combine(TempDir, "ocrframes"), true); } catch { }
     }
 }
