@@ -239,8 +239,9 @@
                                     <ControlTemplate TargetType="ToggleButton">
                                         <Border Background="Transparent">
                                             <DockPanel LastChildFill="True">
-                                                <TextBlock x:Name="Chevron" DockPanel.Dock="Right" Text="▾"
-                                                           Foreground="{StaticResource MutedBrush}" FontSize="13" VerticalAlignment="Center"/>
+                                                <TextBlock x:Name="Chevron" DockPanel.Dock="Left" Text="▾"
+                                                           Foreground="{StaticResource MutedBrush}" FontSize="13" VerticalAlignment="Center"
+                                                           Margin="0,0,8,0"/>
                                                 <ContentPresenter Content="{TemplateBinding Content}"
                                                                   TextElement.Foreground="{StaticResource TextBrush}"
                                                                   TextElement.FontWeight="Bold"/>
