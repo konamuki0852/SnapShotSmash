@@ -9,10 +9,6 @@
         Foreground="{StaticResource TextBrush}"
         FontFamily="Yu Gothic UI">
 
-    <Window.DataContext>
-        <vm:FileManagerViewModel/>
-    </Window.DataContext>
-
     <Grid Margin="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -21,7 +17,7 @@
 
         <!-- ツールバー -->
         <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,12">
-            <TextBlock DockPanel.Dock="Left" Text="作成した動画の管理" FontSize="18" FontWeight="SemiBold"
+            <TextBlock DockPanel.Dock="Left" Text="{Binding Title}" FontSize="18" FontWeight="SemiBold"
                        VerticalAlignment="Center"/>
             <Button DockPanel.Dock="Right" Content="更新" Style="{StaticResource SecondaryButton}" Padding="12,5"
                     Command="{Binding RefreshCommand}"/>
@@ -61,7 +57,7 @@
                     </ContextMenu>
                 </ListView.ContextMenu>
                 <ListView.View>
-                    <GridView>
+                    <GridView x:Name="Grid">
                         <!-- サムネ -->
                         <GridViewColumn Header="サムネ" Width="200">
                             <GridViewColumn.CellTemplate>
@@ -103,14 +99,7 @@
                                 </DataTemplate>
                             </GridViewColumn.CellTemplate>
                         </GridViewColumn>
-                        <GridViewColumn Header="種別" Width="70">
-                            <GridViewColumn.CellTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding KindText}" VerticalAlignment="Center"/>
-                                </DataTemplate>
-                            </GridViewColumn.CellTemplate>
-                        </GridViewColumn>
-                        <GridViewColumn Header="アップロード済み" Width="110">
+                        <GridViewColumn x:Name="UploadedColumn" Header="アップロード済み" Width="110">
                             <GridViewColumn.CellTemplate>
                                 <DataTemplate>
                                     <CheckBox IsChecked="{Binding Uploaded, Mode=TwoWay}"

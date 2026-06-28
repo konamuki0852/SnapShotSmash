@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SmashSnapShot.Wpf.Models;
 using SmashSnapShot.Wpf.Services;
 
 namespace SmashSnapShot.Wpf.ViewModels;
@@ -22,8 +23,18 @@ public enum ThumbnailSize
 public partial class FileManagerViewModel : ObservableObject
 {
     private readonly VideoCutterService _cutter = new();
+    private readonly string _kind;
     private ManagedFileColumn _sortColumn = ManagedFileColumn.Modified;
     private bool _sortAscending;
+
+    /// <param name="kind">表示する種別（<see cref="ManagedFileKinds.Cut"/> / <see cref="ManagedFileKinds.Short"/>）。</param>
+    public FileManagerViewModel(string kind) => _kind = kind;
+
+    /// <summary>画面タイトル（種別ごと）。</summary>
+    public string Title => _kind == ManagedFileKinds.Short ? "ショート化動画" : "カット動画";
+
+    /// <summary>この一覧がショート（アップロード済み列を出す）か。</summary>
+    public bool IsShortList => _kind == ManagedFileKinds.Short;
 
     /// <summary>一覧（1 行＝1 ファイル）。</summary>
     public ObservableCollection<ManagedFileViewModel> Files { get; } = [];
@@ -49,7 +60,7 @@ public partial class FileManagerViewModel : ObservableObject
         Files.Clear();
 
         var loaded = new List<ManagedFileViewModel>();
-        foreach (var entry in AppSettings.Instance.ManagedFiles)
+        foreach (var entry in AppSettings.Instance.ManagedFiles.Where(e => e.Kind == _kind))
         {
             if (!File.Exists(entry.Path))
             {

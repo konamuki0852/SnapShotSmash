@@ -24,7 +24,7 @@ public partial class MainWindow : Window
         => new HelpWindow { Owner = this }.ShowDialog();
 
     private void OpenFileManager_Click(object sender, RoutedEventArgs e)
-        => new FileManagerWindow { Owner = this }.Show();
+        => new FileManagerHubWindow { Owner = this }.Show();
 
     /// <summary>
     /// サムネ一覧（レビュー）のホイールスクロールを、Windowsのマウス設定

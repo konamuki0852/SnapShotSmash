@@ -1,20 +1,31 @@
 using System.Windows;
 using System.Windows.Controls;
+using SmashSnapShot.Wpf.Models;
 using SmashSnapShot.Wpf.ViewModels;
 
 namespace SmashSnapShot.Wpf.Views;
 
-/// <summary>ファイル管理画面（SCR-08）。作成動画の一覧・ソート・サムネ・アップロード状態を扱う。</summary>
+/// <summary>作成動画の一覧（種別ごと）。カット動画（SCR-09）／ショート化動画（SCR-10）を1画面で兼ねる。</summary>
 public partial class FileManagerWindow : Window
 {
     private readonly FileManagerViewModel _vm;
 
-    public FileManagerWindow()
+    /// <param name="kind">表示する種別（<see cref="ManagedFileKinds.Cut"/> / <see cref="ManagedFileKinds.Short"/>）。</param>
+    public FileManagerWindow(string kind)
     {
         InitializeComponent();
-        Services.WindowPlacementService.Apply(this, "FileManager");
-        Closing += (_, _) => Services.WindowPlacementService.Save(this, "FileManager");
-        _vm = (FileManagerViewModel)DataContext;
+        _vm = new FileManagerViewModel(kind);
+        DataContext = _vm;
+        Title = _vm.Title;
+
+        // ショート以外は「アップロード済み」列を出さない
+        if (kind != ManagedFileKinds.Short)
+        {
+            Grid.Columns.Remove(UploadedColumn);
+        }
+
+        Services.WindowPlacementService.Apply(this, "FileManager_" + kind);
+        Closing += (_, _) => Services.WindowPlacementService.Save(this, "FileManager_" + kind);
         Loaded += async (_, _) => await _vm.LoadAsync();
     }
 
