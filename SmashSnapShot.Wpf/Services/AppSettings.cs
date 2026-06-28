@@ -62,6 +62,22 @@ public class AppSettings
         Save();
     }
 
+    /// <summary>
+    /// 指定パスの登録（カット動画）に「ショート化済み」を立てて保存する。ショート書き出し完了時に呼ぶ。
+    /// 入力がショート化された元動画として登録されていなければ何もしない。
+    /// </summary>
+    public void MarkShorted(string path)
+    {
+        var entry = ManagedFiles.FirstOrDefault(e => string.Equals(e.Path, path, StringComparison.OrdinalIgnoreCase));
+        if (entry is null || entry.Shorted)
+        {
+            return;
+        }
+
+        entry.Shorted = true;
+        Save();
+    }
+
     private static AppSettings? _instance;
     public static AppSettings Instance => _instance ??= Load();
 

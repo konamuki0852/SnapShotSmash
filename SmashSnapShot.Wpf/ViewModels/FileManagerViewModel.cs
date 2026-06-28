@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SmashSnapShot.Wpf.Models;
 using SmashSnapShot.Wpf.Services;
+using SmashSnapShot.Wpf.Views;
 
 namespace SmashSnapShot.Wpf.ViewModels;
 
@@ -176,6 +177,17 @@ public partial class FileManagerViewModel : ObservableObject
         {
             AppLog.Error("FileManager.OpenFile", ex);
         }
+    }
+
+    [RelayCommand]
+    private void OpenShortForm(ManagedFileViewModel? file)
+    {
+        if (file is null || !File.Exists(file.FilePath))
+        {
+            return;
+        }
+
+        new ShortFormEditorWindow(file.FilePath).Show();
     }
 
     [RelayCommand]

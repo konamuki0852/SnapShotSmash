@@ -71,8 +71,10 @@ public sealed class ShortFormRenderQueue
                 job.StatusText = "完了";
             });
 
-            // 作成ファイル（ショート）として登録（ファイル管理画面 SCR-08 で一覧／アップロード状態を管理）
+            // 作成ファイル（ショート）として登録（ファイル管理で一覧／アップロード状態を管理）
             AppSettings.Instance.RegisterManagedFile(job.Request.OutputPath, ManagedFileKinds.Short);
+            // 元動画（カット）に「ショート化済み」を自動で付ける（登録があれば）
+            AppSettings.Instance.MarkShorted(job.Request.InputPath);
         }
         catch (OperationCanceledException)
         {

@@ -21,4 +21,7 @@ public sealed class ManagedFileEntry
 
     /// <summary>アップロード済みか（ショートのみ意味を持つ）。</summary>
     public bool Uploaded { get; set; }
+
+    /// <summary>この動画からショートを作成したか（カットのみ意味を持つ。ショート書き出し時に自動で立つ）。</summary>
+    public bool Shorted { get; set; }
 }

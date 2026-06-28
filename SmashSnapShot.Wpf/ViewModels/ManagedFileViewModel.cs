@@ -21,6 +21,7 @@ public partial class ManagedFileViewModel : ObservableObject
         Kind = entry.Kind;
         IsShort = entry.Kind == ManagedFileKinds.Short;
         uploaded = entry.Uploaded;
+        Shorted = entry.Shorted;
     }
 
     public string FilePath { get; }
@@ -29,6 +30,12 @@ public partial class ManagedFileViewModel : ObservableObject
 
     /// <summary>ショートか（アップロード済みチェックを活性にする条件）。</summary>
     public bool IsShort { get; }
+
+    /// <summary>この動画からショートを作成済みか（カット動画一覧のマーク用）。</summary>
+    public bool Shorted { get; }
+
+    /// <summary>ショート化済みマーク（カット動画一覧の列表示用）。</summary>
+    public string ShortedMark => Shorted ? "✓" : "";
 
     /// <summary>種別の表示名。</summary>
     public string KindText => IsShort ? "ショート" : "カット";

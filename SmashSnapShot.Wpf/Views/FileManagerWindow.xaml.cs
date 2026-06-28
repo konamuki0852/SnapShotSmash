@@ -18,8 +18,13 @@ public partial class FileManagerWindow : Window
         DataContext = _vm;
         Title = _vm.Title;
 
-        // ショート以外は「アップロード済み」列を出さない
-        if (kind != ManagedFileKinds.Short)
+        // 種別で列を出し分け：ショートは「アップロード済み」、カットは「ショート化済み／ショート化」
+        if (kind == ManagedFileKinds.Short)
+        {
+            Grid.Columns.Remove(ShortedColumn);
+            Grid.Columns.Remove(MakeShortColumn);
+        }
+        else
         {
             Grid.Columns.Remove(UploadedColumn);
         }
