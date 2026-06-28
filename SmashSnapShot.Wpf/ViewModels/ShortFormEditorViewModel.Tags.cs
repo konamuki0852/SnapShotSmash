@@ -55,7 +55,7 @@ public partial class ShortFormEditorViewModel
 
             TagStatus = jl is null && jr is null
                 ? $"キャラ名を特定できませんでした（OCR例: {Trunc(lastRaw)}）。「OCR画像を確認」やキャラ名マップで調整できます。"
-                : $"推定: 1P={Tag(jl)} / 2P={Tag(jr)}（{frames.Count}フレーム投票）";
+                : $"推定: 1P={Tag(jl)} / 2P={Tag(jr)}";
         }
         catch (Exception ex)
         {
