@@ -74,8 +74,8 @@ public class VideoCutterService
         return segments;
     }
 
-    // 試合冒頭で対戦キャラが大きく映るのは各シーン開始から3秒後で固定
-    private const double ThumbnailAtSeconds = 3.0;
+    // 試合冒頭で対戦キャラが大きく映る（VS画面＝対戦カード）のは各シーン開始から3秒後で固定
+    public const double ThumbnailAtSeconds = 3.0;
 
     /// <summary>シーン開始3秒後（対戦キャラが大きく映る位置）からサムネイルJPEGを生成する</summary>
     public async Task CreateThumbnailAsync(string videoPath, string outputJpg, CancellationToken ct = default)
@@ -126,6 +126,10 @@ public class VideoCutterService
     // 対戦カードに使うフレームの縦比率（上から7/8＝キャラのほとんどを映す）
     public const double MatchupCropRatio = 7.0 / 8.0;
 
+    /// <summary>対戦カード（VS画面）に使うフレーム時刻（秒）。総尺が3秒以下なら中間。</summary>
+    public static double MatchupTimeFor(double durationSeconds) =>
+        durationSeconds > ThumbnailAtSeconds ? ThumbnailAtSeconds : durationSeconds / 2;
+
     /// <summary>
     /// 対戦カード用ストリップを生成する。シーン開始3秒後（対戦キャラが大きく映る）のフレームを
     /// 幅1080にスケールし、上7/8（顔から下半身近くまで）をクロップしてPNG出力する。
@@ -133,7 +137,7 @@ public class VideoCutterService
     public async Task CreateMatchupCardAsync(string videoPath, string outputPng)
     {
         var duration = await GetDurationAsync(videoPath);
-        var at = duration > ThumbnailAtSeconds ? ThumbnailAtSeconds : duration / 2;
+        var at = MatchupTimeFor(duration);
         var args = new List<string>
         {
             "-hide_banner", "-nostdin",

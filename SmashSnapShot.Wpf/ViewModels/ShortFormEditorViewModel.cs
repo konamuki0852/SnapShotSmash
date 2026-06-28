@@ -82,9 +82,10 @@ public partial class ShortFormEditorViewModel : ObservableObject
     private async Task InitAsync()
     {
         TotalDuration = await _cutter.GetDurationAsync(FilePath);
-        TrimStart = 0;
-        // 既定の残す範囲はプラットフォーム最長尺（総尺が短ければ総尺）
-        TrimEnd = Math.Min(TotalDuration, MaxDurationSec);
+        // 残す範囲の始点は対戦カードの地点（VS画面＝冒頭3秒付近）に合わせる
+        TrimStart = Math.Clamp(VideoCutterService.MatchupTimeFor(TotalDuration), 0, Math.Max(0, TotalDuration));
+        // 既定の残す範囲はそこからプラットフォーム最長尺（総尺が短ければ総尺）
+        TrimEnd = Math.Min(TotalDuration, TrimStart + MaxDurationSec);
         var (w, h) = await _cutter.GetVideoSizeAsync(FilePath);
         if (w > 0 && h > 0)
         {
