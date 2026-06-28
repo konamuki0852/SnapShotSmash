@@ -58,6 +58,17 @@
                 </ListView.ContextMenu>
                 <ListView.View>
                     <GridView x:Name="Grid">
+                        <!-- ショート化ボタン（カット動画一覧の先頭） -->
+                        <GridViewColumn x:Name="MakeShortColumn" Header="" Width="92">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Content="ショート化" Style="{StaticResource SecondaryButton}" Padding="8,3"
+                                            Command="{Binding DataContext.OpenShortFormCommand, RelativeSource={RelativeSource AncestorType=ListView}}"
+                                            CommandParameter="{Binding}"
+                                            ToolTip="この動画をショート動画化エディタで開く"/>
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
                         <!-- サムネ -->
                         <GridViewColumn Header="サムネ" Width="200">
                             <GridViewColumn.CellTemplate>
@@ -105,16 +116,6 @@
                                     <TextBlock Text="{Binding ShortedMark}" HorizontalAlignment="Center" VerticalAlignment="Center"
                                                Foreground="{StaticResource SuccessBrush}" FontWeight="Bold"
                                                ToolTip="この動画からショートを作成済み"/>
-                                </DataTemplate>
-                            </GridViewColumn.CellTemplate>
-                        </GridViewColumn>
-                        <GridViewColumn x:Name="MakeShortColumn" Header="" Width="92">
-                            <GridViewColumn.CellTemplate>
-                                <DataTemplate>
-                                    <Button Content="ショート化" Style="{StaticResource SecondaryButton}" Padding="8,3"
-                                            Command="{Binding DataContext.OpenShortFormCommand, RelativeSource={RelativeSource AncestorType=ListView}}"
-                                            CommandParameter="{Binding}"
-                                            ToolTip="この動画をショート動画化エディタで開く"/>
                                 </DataTemplate>
                             </GridViewColumn.CellTemplate>
                         </GridViewColumn>
