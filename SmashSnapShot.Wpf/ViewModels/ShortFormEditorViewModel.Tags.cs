@@ -64,11 +64,11 @@ public partial class ShortFormEditorViewModel
         }
     }
 
-    // VS画面が映る時間帯（冒頭3秒付近）を中心に、元解像度のフレームを数枚取り出す。
+    // サムネに指定した時刻（VS画面が映る位置）を中心に、元解像度のフレームを数枚取り出す。
     private async Task<List<string>> ExtractOcrFramesAsync()
     {
         var dur = TotalDuration > 0 ? TotalDuration : await _cutter.GetDurationAsync(FilePath);
-        var baseT = dur >= 3 ? 3.0 : dur / 2;
+        var baseT = Math.Clamp(ThumbnailTime, 0, Math.Max(0, dur));
         var times = new[] { -1.0, -0.5, 0.0, 0.5, 1.0 }
             .Select(o => Math.Round(baseT + o, 2))
             .Where(t => t >= 0 && t <= dur)
@@ -111,7 +111,7 @@ public partial class ShortFormEditorViewModel
             return Array.Empty<OcrDebugImage>();
 
         var dur = TotalDuration > 0 ? TotalDuration : await _cutter.GetDurationAsync(FilePath);
-        var baseT = dur >= 3 ? 3.0 : dur / 2;
+        var baseT = Math.Clamp(ThumbnailTime, 0, Math.Max(0, dur));
         var dir = Path.Combine(TempDir, "ocrdebug");
         Directory.CreateDirectory(dir);
         var frame = Path.Combine(dir, "frame.jpg");
