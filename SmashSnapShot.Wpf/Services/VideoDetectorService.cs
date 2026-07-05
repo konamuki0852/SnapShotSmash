@@ -26,6 +26,12 @@ public class VideoDetectorService
     private const double BlackDuration = 0.5;
     private const double PixelThreshold = 0.10;
 
+    // 精密検出で blackdetect に渡す領域を画面中央の一部に絞る（面積比）。
+    // 復号量は変わらないがフィルタの画素処理が軽くなる。候補は粗検出で「フレーム全体が暗い」と
+    // 判定済みなので、中央だけを見ても暗転は捉えられ、黒いゲーム内オブジェクトによる誤検出も起きない。
+    // 小さすぎると暗転前後のフェード境界の判定がブレやすいので、面積10%（各辺 √0.10 ≈ 0.316）に留める。
+    private const double CenterDetectAreaFraction = 0.10;
+
     // 暗転判定は平均輝度だけ見れば足りる。フル検出のフォールバック時、GPU側で縮小すると
     // デコード後のCPUへの転送量とフィルタ処理が減る。
     private const int DetectWidth = 128;
@@ -57,7 +63,8 @@ public class VideoDetectorService
     /// <param name="BlackDuration">blackdetect の d=（最小暗転長）</param>
     /// <param name="SeekStart">入力シーク開始秒（リファイン用。null で先頭から）</param>
     /// <param name="Duration">処理する秒数（リファイン用。null で最後まで）</param>
-    private record DetectPass(DecodeMode Mode, double BlackDuration, double? SeekStart, double? Duration);
+    /// <param name="Crop">true なら中央 <see cref="CenterDetectAreaFraction"/> だけを blackdetect に渡す（精密検出用）</param>
+    private record DetectPass(DecodeMode Mode, double BlackDuration, double? SeekStart, double? Duration, bool Crop = false);
 
     /// <summary>
     /// カット点（暗転の中点）を求める。進捗は2系統で通知する：
@@ -101,7 +108,7 @@ public class VideoDetectorService
                 var start = Math.Max(0, c.Start.TotalSeconds - RefineMargin);
                 var duration = (c.End - c.Start).TotalSeconds + RefineMargin * 2;
                 var (_, err) = await RunBlackDetectAsync(
-                    inputPath, new DetectPass(DecodeMode.Cpu, BlackDuration, start, duration), ct);
+                    inputPath, new DetectPass(DecodeMode.Cpu, BlackDuration, start, duration, Crop: true), ct);
 
                 // -ss で出力時刻が0起点になるため、検出値にシーク量を足して絶対時刻へ戻す。
                 // 精密検出で d=0.5 を満たす暗転が無ければ、その候補は誤検出として捨てる。
@@ -275,10 +282,23 @@ public class VideoDetectorService
         }
         psi.ArgumentList.Add("-vf");
         var blackDetect = $"blackdetect=d={pass.BlackDuration.ToString(CultureInfo.InvariantCulture)}:pix_th={PixelThreshold.ToString(CultureInfo.InvariantCulture)}";
-        // CUDA経路はGPU上で縮小→小さいフレームだけCPUへ転送(hwdownload)してから検出
-        psi.ArgumentList.Add(pass.Mode == DecodeMode.CudaDownscale
-            ? $"scale_cuda={DetectWidth}:{DetectHeight},hwdownload,format=nv12,{blackDetect}"
-            : blackDetect);
+        string vf;
+        if (pass.Mode == DecodeMode.CudaDownscale)
+        {
+            // CUDA経路はGPU上で縮小→小さいフレームだけCPUへ転送(hwdownload)してから検出
+            vf = $"scale_cuda={DetectWidth}:{DetectHeight},hwdownload,format=nv12,{blackDetect}";
+        }
+        else if (pass.Crop)
+        {
+            // 中央の一部だけを blackdetect に渡す（x,y 省略で中央。デコードは全フレームだが検出フィルタが軽くなる）
+            var side = Math.Sqrt(CenterDetectAreaFraction).ToString("0.###", CultureInfo.InvariantCulture);
+            vf = $"crop=iw*{side}:ih*{side},{blackDetect}";
+        }
+        else
+        {
+            vf = blackDetect;
+        }
+        psi.ArgumentList.Add(vf);
         psi.ArgumentList.Add("-an");
         psi.ArgumentList.Add("-f");
         psi.ArgumentList.Add("null");
