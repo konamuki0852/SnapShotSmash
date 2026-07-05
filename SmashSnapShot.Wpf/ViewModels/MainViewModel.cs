@@ -463,6 +463,9 @@ public partial class MainViewModel : ObservableObject
                 SavedFiles.Add(new SavedFileViewModel(c.FilePath, c.ThumbPath));
                 // 作成ファイルとして登録（ファイル管理画面 SCR-08 で一覧する）
                 ManagedFileRegistry.Upsert(AppSettings.Instance.ManagedFiles, c.FilePath, ManagedFileKinds.Cut);
+                // 既に生成済みのサムネを、ファイル管理用の軽量サムネとして永続保存する（都度抽出を避ける）
+                if (!string.IsNullOrEmpty(c.ThumbPath))
+                    ManagedThumbnailPaths.TryPersist(c.FilePath, c.ThumbPath);
             }
             AppSettings.Instance.Save();
 

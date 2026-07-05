@@ -95,9 +95,13 @@ public partial class FileManagerViewModel : ObservableObject
         await Task.Run(() => PopulateMetaAsync(targets));
     }
 
+    // 動画作成時（カット保存・ショート書き出し）に永続サムネが既に保存されているはずなので、
+    // ここでは基本その画像を読むだけ（動画本体からの抽出は行わない＝表示が速い）。
+    // 旧登録や生成失敗など永続サムネが無い場合だけ、フォールバックとして小さめに生成し次回のため保存する。
+    private const int FallbackThumbWidth = 240;
+
     private async Task PopulateMetaAsync(IReadOnlyList<ManagedFileViewModel> items)
     {
-        var thumbDir = AppPaths.EnsureFileManagerThumbDir();
         foreach (var vm in items)
         {
             try
@@ -108,12 +112,11 @@ public partial class FileManagerViewModel : ObservableObject
                     vm.DurationSeconds = duration;
                 }
 
-                var ticks = File.GetLastWriteTimeUtc(vm.FilePath).Ticks;
-                var thumb = Path.Combine(thumbDir, $"{StableKey(vm.FilePath, ticks)}.jpg");
+                var thumb = ManagedThumbnailPaths.For(vm.FilePath);
                 if (!File.Exists(thumb))
                 {
                     var at = duration > 3 ? 3 : duration > 1 ? duration / 2 : 0;
-                    await _cutter.ExtractFrameAsync(vm.FilePath, at, thumb, 360);
+                    await _cutter.ExtractFrameAsync(vm.FilePath, at, thumb, FallbackThumbWidth);
                 }
 
                 if (File.Exists(thumb))
@@ -210,20 +213,4 @@ public partial class FileManagerViewModel : ObservableObject
 
     private static void OnUploadedChanged(ManagedFileViewModel file) =>
         AppSettings.Instance.SetUploaded(file.FilePath, file.Uploaded);
-
-    // パス＋更新時刻から安定したキャッシュ名を作る（FNV-1a。実行をまたいで同じ名前になる）
-    private static string StableKey(string path, long ticks)
-    {
-        const ulong offset = 14695981039346656037;
-        const ulong prime = 1099511628211;
-        var seed = $"{path.ToLowerInvariant()}|{ticks}";
-        var hash = offset;
-        foreach (var c in seed)
-        {
-            hash ^= c;
-            hash *= prime;
-        }
-
-        return hash.ToString("x16");
-    }
 }

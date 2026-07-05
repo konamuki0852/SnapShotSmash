@@ -15,16 +15,27 @@ public partial class ShortFormEditorViewModel
     [ObservableProperty] private string tagStatus = "";
 
     // OCR用にVS画面付近を複数フレーム取り、左右それぞれ多数決で確定する（火の粉や一瞬のブレに強い）。
-    private async Task DetectFightersAsync()
+    //
+    // フレーム抽出・前処理（2値化・モルフォロジ）・OCRはCPUを使う重い処理で、キャラ名の確定は
+    // 最速でなくてよい（画面を開いた瞬間の応答性の方が重要）。そのため本体は Task.Run で別スレッドに
+    // 逃がし、UIスレッドは即座に空ける。ViewModelのプロパティ（画面にバインド）はUIスレッド以外から
+    // 更新するとWPFが例外を出すため、結果反映だけ RunOnUi 経由でUIスレッドへ戻す。
+    private Task DetectFightersAsync()
+    {
+        RunOnUi(() => TagStatus = "キャラ名を推定しています...");
+        return Task.Run(DetectFightersCoreAsync);
+    }
+
+    private async Task DetectFightersCoreAsync()
     {
         if (string.IsNullOrEmpty(FilePath) || !File.Exists(FilePath))
         {
-            TagStatus = "動画がありません。";
+            RunOnUi(() => TagStatus = "動画がありません。");
             return;
         }
         if (!OcrService.IsAvailable)
         {
-            TagStatus = "OCRが使えません。設定→時刻と言語→言語と地域→日本語→言語オプションで「OCR（光学式文字認識）」を追加してください。";
+            RunOnUi(() => TagStatus = "OCRが使えません。設定→時刻と言語→言語と地域→日本語→言語オプションで「OCR（光学式文字認識）」を追加してください。");
             return;
         }
         try
@@ -32,7 +43,7 @@ public partial class ShortFormEditorViewModel
             var frames = await ExtractOcrFramesAsync();
             if (frames.Count == 0)
             {
-                TagStatus = "OCR用のフレームを取得できませんでした。";
+                RunOnUi(() => TagStatus = "OCR用のフレームを取得できませんでした。");
                 return;
             }
 
@@ -51,17 +62,28 @@ public partial class ShortFormEditorViewModel
             var jl = FighterNames.Vote(lefts);
             var jr = FighterNames.Vote(rights);
             string Tag(string? n) => string.IsNullOrWhiteSpace(n) ? "(キャラ)" : n;
-            TweetTags = $"#スマブラSP #{Tag(jl)} #{Tag(jr)}";
 
-            TagStatus = jl is null && jr is null
-                ? $"キャラ名を特定できませんでした（OCR例: {Trunc(lastRaw)}）。「OCR画像を確認」やキャラ名マップで調整できます。"
-                : $"推定: 1P={Tag(jl)} / 2P={Tag(jr)}";
+            RunOnUi(() =>
+            {
+                TweetTags = $"#スマブラSP #{Tag(jl)} #{Tag(jr)}";
+                TagStatus = jl is null && jr is null
+                    ? $"キャラ名を特定できませんでした（OCR例: {Trunc(lastRaw)}）。「OCR画像を確認」やキャラ名マップで調整できます。"
+                    : $"推定: 1P={Tag(jl)} / 2P={Tag(jr)}";
+            });
         }
         catch (Exception ex)
         {
             AppLog.Error("DetectFighters", ex);
-            TagStatus = $"推定に失敗: {ex.Message}";
+            RunOnUi(() => TagStatus = $"推定に失敗: {ex.Message}");
         }
+    }
+
+    // ViewModelのバインド対象プロパティはUIスレッドから更新する（WPFのスレッド制約）。
+    private static void RunOnUi(Action action)
+    {
+        var app = System.Windows.Application.Current;
+        if (app is null || app.Dispatcher.CheckAccess()) action();
+        else app.Dispatcher.Invoke(action);
     }
 
     // サムネに指定した時刻（VS画面が映る位置）を中心に、元解像度のフレームを数枚取り出す。
@@ -104,8 +126,11 @@ public partial class ShortFormEditorViewModel
 
     /// <summary>
     /// OCRの前処理（名前バンドの元画像・白文字2値化後）を一時生成して、確認用の画像一覧を返す。
+    /// 前処理・OCR自体は重いため、DetectFightersAsync同様 Task.Run でUIスレッドを塞がないようにする。
     /// </summary>
-    public async Task<IReadOnlyList<OcrDebugImage>> BuildOcrDebugAsync()
+    public Task<IReadOnlyList<OcrDebugImage>> BuildOcrDebugAsync() => Task.Run(BuildOcrDebugCoreAsync);
+
+    private async Task<IReadOnlyList<OcrDebugImage>> BuildOcrDebugCoreAsync()
     {
         if (string.IsNullOrEmpty(FilePath) || !File.Exists(FilePath) || !OcrService.IsAvailable)
             return Array.Empty<OcrDebugImage>();

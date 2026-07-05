@@ -29,10 +29,15 @@ public static class AppPaths
         return dir;
     }
 
-    /// <summary>ファイル管理画面のサムネキャッシュ（<c>%TEMP%\SmashSnapShot\filemanager</c>）。存在しなければ作成して返す。</summary>
-    public static string EnsureFileManagerThumbDir()
+    /// <summary>
+    /// 作成動画ファイル管理（ファイル管理画面）向けの軽量サムネイル保存先（<c>%APPDATA%\SmashSnapShot\thumbs</c>）。
+    /// 一時フォルダ（%TEMP%）と違い時間経過やアプリ再起動で消えない永続領域に置く。
+    /// 動画作成時（カット保存・ショート書き出し）に生成済みの画像をここへ複製しておくことで、
+    /// ファイル管理画面を開くたびに動画本体からサムネを都度抽出する（重い）のを避ける。
+    /// </summary>
+    public static string EnsureManagedThumbsDir()
     {
-        var dir = Path.Combine(TempRoot, "filemanager");
+        var dir = Path.Combine(AppDataDir, "thumbs");
         Directory.CreateDirectory(dir);
         return dir;
     }

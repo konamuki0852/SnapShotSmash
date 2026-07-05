@@ -57,6 +57,8 @@ public sealed class ShortFormRenderQueue
                 await _cutter.ExtractFrameAsync(job.Request.InputPath, job.ThumbnailTime, cover, 1280);
                 if (File.Exists(cover))
                 {
+                    // ファイル管理用の軽量サムネとして先に複製保存してから、mp4への埋め込み・削除を行う
+                    ManagedThumbnailPaths.TryPersist(job.Request.OutputPath, cover);
                     await _cutter.EmbedThumbnailAsync(job.Request.OutputPath, cover);
                     try { File.Delete(cover); } catch { }
                 }
