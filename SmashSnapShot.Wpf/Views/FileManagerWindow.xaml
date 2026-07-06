@@ -119,6 +119,16 @@
                                 </DataTemplate>
                             </GridViewColumn.CellTemplate>
                         </GridViewColumn>
+                        <GridViewColumn x:Name="YouTubeColumn" Header="" Width="112">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Content="YouTube" Style="{StaticResource SecondaryButton}" Padding="8,3"
+                                            Command="{Binding DataContext.OpenYouTubeUploadCommand, RelativeSource={RelativeSource AncestorType=ListView}}"
+                                            CommandParameter="{Binding}"
+                                            ToolTip="この動画を YouTube にアップロード"/>
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
                         <GridViewColumn x:Name="UploadedColumn" Header="アップロード済み" Width="110">
                             <GridViewColumn.CellTemplate>
                                 <DataTemplate>

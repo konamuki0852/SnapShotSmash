@@ -16,7 +16,9 @@
 ## NuGet パッケージ
 
 - **CommunityToolkit.Mvvm** 8.4.0 — MIT License — <https://github.com/CommunityToolkit/dotnet>
-  （唯一の明示的な NuGet 依存。`[ObservableProperty]` / `[RelayCommand]` 等の MVVM ソースジェネレータ）
+  （`[ObservableProperty]` / `[RelayCommand]` 等の MVVM ソースジェネレータ）
+- **System.Security.Cryptography.ProtectedData** 9.0.0 — MIT License — <https://github.com/dotnet/runtime>
+  （YouTube アップロードの認証トークンを DPAPI で暗号化保存するために使用。Microsoft 製）
 
 ## .NET / Windows ランタイム（Microsoft）
 

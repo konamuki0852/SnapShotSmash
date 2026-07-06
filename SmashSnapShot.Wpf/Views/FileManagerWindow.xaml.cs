@@ -27,6 +27,7 @@ public partial class FileManagerWindow : Window
         else
         {
             Grid.Columns.Remove(UploadedColumn);
+            Grid.Columns.Remove(YouTubeColumn);
         }
 
         Services.WindowPlacementService.Apply(this, "FileManager_" + kind);

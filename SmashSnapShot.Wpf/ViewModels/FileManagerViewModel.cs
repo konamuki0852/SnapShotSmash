@@ -194,6 +194,19 @@ public partial class FileManagerViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void OpenYouTubeUpload(ManagedFileViewModel? file)
+    {
+        if (file is null || !File.Exists(file.FilePath))
+        {
+            return;
+        }
+
+        new YouTubeUploadWindow(file.FilePath).ShowDialog();
+        // アップロード成功でアップロード済みが立つので一覧へ反映
+        _ = LoadAsync();
+    }
+
+    [RelayCommand]
     private void OpenContainingFolder(ManagedFileViewModel? file)
     {
         if (file is null || !File.Exists(file.FilePath))

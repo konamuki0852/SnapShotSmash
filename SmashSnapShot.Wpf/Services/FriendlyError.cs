@@ -11,6 +11,20 @@ public static class FriendlyError
         var raw = ex.Message ?? "";
         var lower = raw.ToLowerInvariant();
 
+        // YouTube 連携エラー（ERR-08〜10）。種別で分類済みなのでそれに従う。
+        if (ex is YouTube.YouTubeApiException yt)
+            return yt.Kind switch
+            {
+                YouTube.YouTubeErrorKind.Auth => ("YouTube の認証に失敗しました。",
+                    "Google Cloud で作成した OAuth クライアント設定を配置し、認可し直してください（アップロード権限の許可が必要です）。", raw),
+                YouTube.YouTubeErrorKind.Quota => ("YouTube のアップロード上限に達した可能性があります。",
+                    "時間をおいて再試行してください（無料枠は 1 日あたり約 6 本です）。", raw),
+                YouTube.YouTubeErrorKind.Server => ("YouTube への通信に失敗しました。",
+                    "ネットワークを確認し、時間をおいて再試行してください。", raw),
+                _ => ("YouTube への操作に失敗しました。",
+                    "時間をおいて再試行してください。詳しくは下の技術情報をご確認ください。", raw),
+            };
+
         // FFmpegを起動できない（未導入・パス不正）
         if (ex is System.ComponentModel.Win32Exception
             || lower.Contains("起動に失敗") || lower.Contains("cannot find") || lower.Contains("no such file"))
