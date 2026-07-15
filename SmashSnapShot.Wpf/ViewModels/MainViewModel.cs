@@ -52,6 +52,14 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private AppPhase phase = AppPhase.SelectFile;
 
+    /// <summary>ショート動画化ビュー（SCR-02）を表示中か。フェーズとは独立した画面内遷移の状態。</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HomeVisible))]
+    private bool isShortFormOpen;
+
+    /// <summary>Home 側（フェーズ切替のメインコンテンツ）を表示するか（ショート編集中は隠す）。</summary>
+    public bool HomeVisible => !IsShortFormOpen;
+
     [ObservableProperty]
     private bool ffmpegMissing;
 
@@ -501,8 +509,14 @@ public partial class MainViewModel : ObservableObject
     private void OpenShortForm(string filePath)
     {
         if (!File.Exists(filePath)) return;
-        var window = new ShortFormEditorWindow(filePath);
-        window.Show();
+        NavigateToShortForm(filePath);
+    }
+
+    /// <summary>ショート動画化ビューへの画面内遷移（実体はメインウィンドウが持つ）。</summary>
+    private static void NavigateToShortForm(string filePath)
+    {
+        if (System.Windows.Application.Current.MainWindow is MainWindow main)
+            main.NavigateToShortForm(filePath);
     }
 
     private static string? PickSavedVideo(string title)
@@ -521,7 +535,7 @@ public partial class MainViewModel : ObservableObject
     private void OpenShortFormFromFile()
     {
         if (PickSavedVideo("ショート動画化する動画を選択") is { } path)
-            new ShortFormEditorWindow(path).Show();
+            NavigateToShortForm(path);
     }
 
     [RelayCommand]

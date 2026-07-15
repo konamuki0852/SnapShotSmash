@@ -8,56 +8,84 @@ using SmashSnapShot.Wpf.ViewModels;
 
 namespace SmashSnapShot.Wpf.Views;
 
-/// <summary>ショート動画化エディタのウィンドウ（プレビュー・トリミング・装飾・書き出し）。</summary>
-public partial class ShortFormEditorWindow : Window
+/// <summary>
+/// ショート動画化エディタのビュー（SCR-02。プレビュー・トリミング・装飾・書き出し）。
+/// 別ウィンドウではなくメイン画面（<see cref="MainWindow"/>）内の表示切替で使う。
+/// <see cref="Open"/> で動画を読み込み、<see cref="CloseEditor"/>（左上の「戻る」やアプリ終了時）で
+/// 設定保存と一時画像の清掃を行う。
+/// </summary>
+public partial class ShortFormEditorView : UserControl
 {
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(200) };
     private bool _dragging;
     private bool _playing;
 
-    public ShortFormEditorWindow(string filePath)
+    public ShortFormEditorView()
     {
         InitializeComponent();
-        DataContext = new ShortFormEditorViewModel(filePath);
 
-        Services.WindowPlacementService.Apply(this, "ShortEditor");
-        Closing += (_, _) => Services.WindowPlacementService.Save(this, "ShortEditor");
-
-        Player.Source = new Uri(filePath);
-        Player.Play();
-        Player.Pause();
+        // 親(MainWindow)の DataContext(MainViewModel) を継承させない。
+        // 本ビューの DataContext は Open/CloseEditor が管理する（未編集時は null）。
+        DataContext = null;
 
         // トリミングバーのツマミをドラッグ中、その時間の本動画フレームをプレビューに表示する
         TrimBar.ScrubChanged += TrimBar_ScrubChanged;
-
         _timer.Tick += Timer_Tick;
-        _timer.Start();
-        Closed += (_, _) =>
-        {
-            _timer.Stop();
-            Player.Close();
-            // 時間トリミング以外の設定を保存（次動画/再起動で復元）
-            ViewModel.SaveSettings();
-            // 対戦カード・サムネイルの一時画像を片付ける
-            ViewModel.CleanupTemp();
-        };
     }
 
-    private ShortFormEditorViewModel ViewModel => (ShortFormEditorViewModel)DataContext;
+    private ShortFormEditorViewModel? ViewModel => DataContext as ShortFormEditorViewModel;
+
+    /// <summary>編集対象を読み込んで表示を開始する。既に編集中なら設定保存・清掃してから切り替える。</summary>
+    public void Open(string filePath)
+    {
+        CloseEditor();
+
+        DataContext = new ShortFormEditorViewModel(filePath);
+        Player.Source = new Uri(filePath);
+        Player.Play();
+        Player.Pause();
+        _playing = false;
+        PlayBtn.Content = "▶";
+        Seek.Value = 0;
+        _timer.Start();
+        Focus(); // キーボードショートカット（Space/←→/Ctrl+Z）を効かせる
+    }
+
+    /// <summary>編集を終了する（設定保存・一時画像の清掃・プレビュー解放）。未編集なら何もしない。</summary>
+    public void CloseEditor()
+    {
+        if (ViewModel is not { } vm)
+        {
+            return;
+        }
+
+        _timer.Stop();
+        Player.Close();
+        // 時間トリミング以外の設定を保存（次動画/再起動で復元）
+        vm.SaveSettings();
+        // 対戦カード・サムネイルの一時画像を片付ける
+        vm.CleanupTemp();
+        DataContext = null;
+    }
 
     private void Timer_Tick(object? sender, EventArgs e)
     {
+        if (ViewModel is not { } vm)
+        {
+            return;
+        }
+
         // 再生中は「残す範囲」だけを連続再生（削除区間・トリミング外をスキップ）
         if (_playing && !_dragging && Player.NaturalDuration.HasTimeSpan)
         {
             var pos = Player.Position.TotalSeconds;
-            var resolved = ViewModel.ResolvePlaybackPosition(pos);
+            var resolved = vm.ResolvePlaybackPosition(pos);
             if (resolved is double target)
             {
                 if (double.IsPositiveInfinity(target))
                 {
                     // 末尾に到達 → 残す範囲の先頭へ戻して停止
-                    var start = ViewModel.ResolvePlaybackPosition(0);
+                    var start = vm.ResolvePlaybackPosition(0);
                     var startPos = start is double d && !double.IsInfinity(d) ? d : 0;
                     Player.Position = TimeSpan.FromSeconds(startPos);
                     Player.Pause();
@@ -132,8 +160,10 @@ public partial class ShortFormEditorWindow : Window
     /// キーボードショートカット: Space=再生/停止、←/→=コマ送り、Ctrl+Z/Y=取消/やり直し。
     /// テキスト入力中は無効、スライダー操作中は矢印キーを優先する。
     /// </summary>
-    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    private void View_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (ViewModel is not { } vm) return;
+
         var focused = Keyboard.FocusedElement;
         if (focused is TextBox) return; // テキスト編集を優先
 
@@ -141,11 +171,11 @@ public partial class ShortFormEditorWindow : Window
         switch (e.Key)
         {
             case Key.Z when ctrl:
-                if (ViewModel.UndoCommand.CanExecute(null)) ViewModel.UndoCommand.Execute(null);
+                if (vm.UndoCommand.CanExecute(null)) vm.UndoCommand.Execute(null);
                 e.Handled = true;
                 break;
             case Key.Y when ctrl:
-                if (ViewModel.RedoCommand.CanExecute(null)) ViewModel.RedoCommand.Execute(null);
+                if (vm.RedoCommand.CanExecute(null)) vm.RedoCommand.Execute(null);
                 e.Handled = true;
                 break;
             case Key.Space:
@@ -169,11 +199,12 @@ public partial class ShortFormEditorWindow : Window
     /// </summary>
     private void TrimNudge_Click(object sender, RoutedEventArgs e)
     {
+        if (ViewModel is not { } vm) return;
         if (sender is not Button button || button.Tag is not string tag) return;
         var parts = tag.Split(':');
         if (parts.Length != 2 || !int.TryParse(parts[1], out var frames)) return;
 
-        var pos = ViewModel.NudgeTrim(parts[0] == "start", frames);
+        var pos = vm.NudgeTrim(parts[0] == "start", frames);
 
         if (!Player.NaturalDuration.HasTimeSpan) return;
         if (_playing) { Player.Pause(); PlayBtn.Content = "▶"; _playing = false; }
@@ -198,7 +229,10 @@ public partial class ShortFormEditorWindow : Window
     }
 
     private void OpenLayoutSettings_Click(object sender, RoutedEventArgs e)
-        => new LayoutSettingsWindow(ViewModel) { Owner = this }.ShowDialog();
+    {
+        if (ViewModel is not { } vm) return;
+        new LayoutSettingsWindow(vm) { Owner = Window.GetWindow(this) }.ShowDialog();
+    }
 
     private void SafeArea_Toggle(object sender, RoutedEventArgs e)
         => SafeAreaLayer.Visibility = ((System.Windows.Controls.CheckBox)sender).IsChecked == true
@@ -206,21 +240,23 @@ public partial class ShortFormEditorWindow : Window
 
     private void Export_Click(object sender, RoutedEventArgs e)
     {
-        var path = ViewModel.PrepareExportPath();
+        if (ViewModel is not { } vm) return;
+
+        var path = vm.PrepareExportPath();
         if (path is null) return; // キャンセル or 検証NG
 
         // 現在の編集内容をスナップショットしたジョブをキューに投入（非モーダルで並行処理）
-        var job = ViewModel.BuildRenderJob(path);
+        var job = vm.BuildRenderJob(path);
         if (job is null) return; // オーバーレイ生成失敗（トースト表示済み）
 
         ViewModels.ShortFormRenderQueue.Instance.Enqueue(job);
-        ViewModel.ShowToast("キューに追加しました。書き出し中も編集を続けられます。");
+        vm.ShowToast("キューに追加しました。書き出し中も編集を続けられます。");
         ShortFormQueueWindow.ShowQueue();
     }
 
     private void EditAnother_Click(object sender, RoutedEventArgs e) => OpenAnotherVideo();
 
-    /// <summary>別の動画を選び、新しいショート編集ウィンドウを開いて現在のウィンドウを閉じる。</summary>
+    /// <summary>別の動画を選び、現在の設定を保存してから同じビューで編集を開き直す。</summary>
     private void OpenAnotherVideo()
     {
         var dialog = new Microsoft.Win32.OpenFileDialog
@@ -232,36 +268,40 @@ public partial class ShortFormEditorWindow : Window
         };
         if (dialog.ShowDialog() != true) return; // キャンセル時は現在の編集を継続
 
-        ViewModel.SaveSettings(); // 現在のパラメータを次の動画へ引き継ぐ
-        new ShortFormEditorWindow(dialog.FileName).Show();
-        Close();
+        // Open が現在の編集を保存・清掃（CloseEditor）してから新しい動画へ切り替える
+        Open(dialog.FileName);
     }
 
     private void ThumbFromPlayer_Click(object sender, RoutedEventArgs e)
-        => ViewModel.ThumbnailTime = Player.Position.TotalSeconds;
+    {
+        if (ViewModel is { } vm)
+            vm.ThumbnailTime = Player.Position.TotalSeconds;
+    }
 
     private async void EditFighterMap_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new FighterMapEditorWindow { Owner = this };
+        if (ViewModel is not { } vm) return;
+        var dlg = new FighterMapEditorWindow { Owner = Window.GetWindow(this) };
         if (dlg.ShowDialog() == true)
-            await ViewModel.RedetectTagsCommand.ExecuteAsync(null); // 新しいマップで再推定
+            await vm.RedetectTagsCommand.ExecuteAsync(null); // 新しいマップで再推定
     }
 
     private async void ShowOcrImages_Click(object sender, RoutedEventArgs e)
     {
-        var images = await ViewModel.BuildOcrDebugAsync();
+        if (ViewModel is not { } vm) return;
+        var images = await vm.BuildOcrDebugAsync();
         if (images.Count == 0)
         {
             MessageBox.Show("OCR画像を生成できませんでした（OCR言語が未導入か、対戦カードがありません）。",
                 "OCR画像の確認", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
-        new OcrDebugWindow(images) { Owner = this }.Show();
+        new OcrDebugWindow(images) { Owner = Window.GetWindow(this) }.Show();
     }
 
     private void CutStart_Click(object sender, RoutedEventArgs e)
-        => ViewModel.MarkRemoveStart(Player.Position.TotalSeconds);
+        => ViewModel?.MarkRemoveStart(Player.Position.TotalSeconds);
 
     private void CutEnd_Click(object sender, RoutedEventArgs e)
-        => ViewModel.MarkRemoveEndAndApply(Player.Position.TotalSeconds);
+        => ViewModel?.MarkRemoveEndAndApply(Player.Position.TotalSeconds);
 }

@@ -207,7 +207,11 @@ public partial class FileManagerViewModel : ObservableObject
             return;
         }
 
-        new ShortFormEditorWindow(file.FilePath).Show();
+        // ショート編集はメイン画面内の遷移（SCR-02）。メインウィンドウを前面にして切り替える
+        if (System.Windows.Application.Current.MainWindow is MainWindow main)
+        {
+            main.NavigateToShortForm(file.FilePath);
+        }
     }
 
     [RelayCommand]

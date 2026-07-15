@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:SmashSnapShot.Wpf.ViewModels"
+        xmlns:views="clr-namespace:SmashSnapShot.Wpf.Views"
         Title="SmashSnapShot - スマブラSP録画自動カット"
         Width="980" Height="780" MinWidth="720" MinHeight="560"
         WindowStartupLocation="CenterScreen"
@@ -15,7 +16,8 @@
     </Window.DataContext>
 
   <Grid>
-    <ScrollViewer x:Name="MainScroll" VerticalScrollBarVisibility="Auto">
+    <ScrollViewer x:Name="MainScroll" VerticalScrollBarVisibility="Auto"
+                  Visibility="{Binding HomeVisible, Converter={StaticResource BoolVis}}">
         <StackPanel MaxWidth="880" Margin="32,24">
 
             <!-- ヘッダー -->
@@ -280,16 +282,27 @@
         </StackPanel>
     </ScrollViewer>
 
-    <!-- バージョン（左上）。ホバーで表記の意味・更新日を表示 -->
-    <TextBlock Text="{Binding AppVersion}" HorizontalAlignment="Left" VerticalAlignment="Top"
-               Margin="12,8,0,0" FontSize="12" Foreground="{StaticResource MutedBrush}"
-               ToolTip="{Binding VersionTooltip}"/>
+    <!-- ショート動画化ビュー（SCR-02。ヘッダーのボタン帯と重ならないよう上に余白）。
+         DataContext は編集中のみ ShortFormEditorViewModel になるため、表示切替は Window(MainViewModel) 基準で束縛する -->
+    <views:ShortFormEditorView x:Name="ShortEditor" Margin="0,40,0,0"
+                               Visibility="{Binding DataContext.IsShortFormOpen, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolVis}}"/>
 
-    <!-- ファイル管理・使い方（右上） -->
-    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,12,0">
-        <Button Content="🗂 ファイル管理" Style="{StaticResource SecondaryButton}" Padding="10,4"
+    <!-- 左上: 戻る（ショート編集時のみ）・ファイル管理・バージョン表記（ホバーで意味・更新日） -->
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12,8,0,0">
+        <Button Content="← 戻る" Style="{StaticResource SecondaryButton}" Padding="10,4"
+                Visibility="{Binding IsShortFormOpen, Converter={StaticResource BoolVis}}"
+                ToolTip="ショート動画化を終了して Home 画面へ戻る（設定は保存されます）"
+                Click="BackToHome_Click"/>
+        <Button Content="🗂 ファイル管理" Style="{StaticResource SecondaryButton}" Padding="10,4" Margin="8,0,0,0"
                 ToolTip="作成した動画（カット/ショート）を管理" Click="OpenFileManager_Click"/>
-        <Button Content="？ 使い方" Style="{StaticResource SecondaryButton}" Padding="10,4" Margin="8,0,0,0"
+        <TextBlock Text="{Binding AppVersion}" VerticalAlignment="Center"
+                   Margin="10,0,0,0" FontSize="12" Foreground="{StaticResource MutedBrush}"
+                   ToolTip="{Binding VersionTooltip}"/>
+    </StackPanel>
+
+    <!-- 使い方（右上） -->
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,12,0">
+        <Button Content="？ 使い方" Style="{StaticResource SecondaryButton}" Padding="10,4"
                 ToolTip="アプリの使い方を表示" Click="OpenHelp_Click"/>
     </StackPanel>
 

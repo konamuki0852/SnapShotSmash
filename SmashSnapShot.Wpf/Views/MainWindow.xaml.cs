@@ -8,17 +8,55 @@ namespace SmashSnapShot.Wpf.Views;
 /// <summary>メインウィンドウ。<see cref="ViewModels.MainViewModel"/> をDataContextに、フェーズ切替で1画面に集約。</summary>
 public partial class MainWindow : Window
 {
+    // ショート編集ビュー（SCR-02）が快適に収まる最小サイズ（旧・専用ウィンドウの規定値）
+    private const double ShortFormMinWidth = 980;
+    private const double ShortFormPreferredWidth = 1200;
+    private const double ShortFormPreferredHeight = 900;
+    private double _homeMinWidth;
+
     public MainWindow()
     {
         InitializeComponent();
+        _homeMinWidth = MinWidth;
         Services.WindowPlacementService.Apply(this, "Main");
-        Closing += (_, _) => Services.WindowPlacementService.Save(this, "Main");
+        Closing += (_, _) =>
+        {
+            // ショート編集中の終了でも設定保存・一時画像の清掃を行う
+            ShortEditor.CloseEditor();
+            Services.WindowPlacementService.Save(this, "Main");
+        };
     }
 
     private MainViewModel ViewModel => (MainViewModel)DataContext;
 
     // ドロップ可能を示すハイライト用のテーマ由来ブラシ（薄い緑のにじみ）
     private Brush? _dropTint;
+
+    /// <summary>
+    /// ショート動画化ビュー（SCR-02）へ画面内遷移する。Home（各フェーズ）や
+    /// カット動画一覧（SCR-09）の「ショート化」から呼ばれる。編集に十分な広さへウィンドウを広げる。
+    /// </summary>
+    public void NavigateToShortForm(string filePath)
+    {
+        if (!System.IO.File.Exists(filePath)) return;
+
+        ViewModel.IsShortFormOpen = true;
+        ShortEditor.Open(filePath);
+
+        MinWidth = ShortFormMinWidth;
+        if (Width < ShortFormPreferredWidth) Width = ShortFormPreferredWidth;
+        if (Height < ShortFormPreferredHeight) Height = ShortFormPreferredHeight;
+        Activate();
+    }
+
+    // 左上の「← 戻る」: ショート編集を終了（設定保存・清掃）して Home 画面へ戻る
+    private void BackToHome_Click(object sender, RoutedEventArgs e)
+    {
+        ShortEditor.CloseEditor();
+        ViewModel.IsShortFormOpen = false;
+        ViewModel.Phase = AppPhase.SelectFile;
+        MinWidth = _homeMinWidth;
+    }
 
     private void OpenHelp_Click(object sender, RoutedEventArgs e)
         => new HelpWindow { Owner = this }.ShowDialog();
@@ -61,6 +99,8 @@ public partial class MainWindow : Window
     private void Window_Drop(object sender, DragEventArgs e)
     {
         SetDropHighlight(false);
+        // ショート編集中の誤ドロップでファイル選択を書き換えない
+        if (ViewModel.IsShortFormOpen) return;
         if (e.Data.GetData(DataFormats.FileDrop) is string[] files && files.Length > 0)
             ViewModel.SetFiles(files);
     }
