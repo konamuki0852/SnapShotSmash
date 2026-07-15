@@ -208,6 +208,9 @@
                                    VerticalAlignment="Center" Margin="0,0,16,0"/>
                         <Button Content="選択した試合を保存..." Style="{StaticResource PrimaryButton}"
                                 Command="{Binding SaveSelectedCommand}"/>
+                        <Button Content="ホーム画面に戻る" Style="{StaticResource SecondaryButton}" Margin="10,0,0,0"
+                                Command="{Binding BackToHomeFromReviewCommand}"
+                                ToolTip="動画を保存せずにホーム画面へ戻ります（検出した対戦シーンは破棄されます）"/>
                     </StackPanel>
                 </StackPanel>
             </Border>

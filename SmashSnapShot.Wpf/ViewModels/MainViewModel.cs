@@ -538,6 +538,19 @@ public partial class MainViewModel : ObservableObject
             NavigateToShortForm(path);
     }
 
+    // レビュー画面から: 保存せずにホームへ戻る。検出結果（シーン・サムネ）を破棄するため確認を挟む
+    [RelayCommand]
+    private void BackToHomeFromReview()
+    {
+        var r = System.Windows.MessageBox.Show(
+            "動画を保存せずにホーム画面へ戻ります。検出した対戦シーンは破棄されます。よろしいですか？\n（元の録画ファイルは削除されません）",
+            "ホーム画面に戻る",
+            System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question);
+        if (r != System.Windows.MessageBoxResult.Yes) return;
+
+        Reset();
+    }
+
     [RelayCommand]
     private void Reset()
     {
