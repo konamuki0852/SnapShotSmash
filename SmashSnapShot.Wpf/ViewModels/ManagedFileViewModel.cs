@@ -22,6 +22,7 @@ public partial class ManagedFileViewModel : ObservableObject
         IsShort = entry.Kind == ManagedFileKinds.Short;
         uploaded = entry.Uploaded;
         Shorted = entry.Shorted;
+        Gsp = entry.Gsp;
     }
 
     public string FilePath { get; }
@@ -36,6 +37,12 @@ public partial class ManagedFileViewModel : ObservableObject
 
     /// <summary>ショート化済みマーク（カット動画一覧の列表示用）。</summary>
     public string ShortedMark => Shorted ? "✓" : "";
+
+    /// <summary>抽出済みの世界戦闘力（カットのみ意味を持つ。未抽出は null）。</summary>
+    public long? Gsp { get; }
+
+    /// <summary>GSP の表示文字列（カンマ区切り。未抽出は空）。</summary>
+    public string GspText => Gsp is long g ? GspParsing.Format(g) : "";
 
     /// <summary>種別の表示名。</summary>
     public string KindText => IsShort ? "ショート" : "カット";

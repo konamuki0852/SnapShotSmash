@@ -27,4 +27,33 @@ public static class ManagedFileRegistry
             existing.Kind = kind;
         }
     }
+
+    /// <summary>
+    /// GSP 抽出のリネームに合わせて登録パスを差し替える（Uploaded/Shorted は維持し、Gsp を設定）。
+    /// 旧パスが未登録なら新パスでカットとして登録する（登録漏れの救済）。
+    /// </summary>
+    public static void Rename(IList<ManagedFileEntry> entries, string oldPath, string newPath, long? gsp)
+    {
+        ArgumentNullException.ThrowIfNull(entries);
+        if (string.IsNullOrWhiteSpace(newPath))
+        {
+            return;
+        }
+
+        var entry = entries.FirstOrDefault(e => string.Equals(e.Path, oldPath, StringComparison.OrdinalIgnoreCase));
+        if (entry is null)
+        {
+            entry = new ManagedFileEntry { Path = newPath, Kind = ManagedFileKinds.Cut };
+            entries.Add(entry);
+        }
+        else
+        {
+            entry.Path = newPath;
+        }
+
+        if (gsp is not null)
+        {
+            entry.Gsp = gsp;
+        }
+    }
 }

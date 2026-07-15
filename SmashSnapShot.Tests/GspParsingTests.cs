@@ -1,0 +1,66 @@
+using SmashSnapShot.Wpf.Models;
+
+namespace SmashSnapShot.Tests;
+
+/// <summary>TC-13a/13b: GSP 値のパースとファイル名への付与・置換。</summary>
+public class GspParsingTests
+{
+    [Theory]
+    [InlineData("8,980,527", 8_980_527)]           // 7 桁
+    [InlineData("16,110,094", 16_110_094)]          // 8 桁
+    [InlineData("1,000,000", 1_000_000)]            // 下限
+    [InlineData("99,999,999", 99_999_999)]          // 上限
+    [InlineData("世界戦闘力 8,980,527", 8_980_527)] // ラベル混入
+    [InlineData(" 8,980,527 ", 8_980_527)]          // 空白
+    [InlineData("8, 980, 527", 8_980_527)]          // OCR がカンマ後に空白を入れる
+    public void TryParse_accepts_valid_gsp(string text, long expected)
+    {
+        Assert.True(GspParsing.TryParse(text, out var gsp));
+        Assert.Equal(expected, gsp);
+    }
+
+    [Theory]
+    [InlineData("")]                // 空
+    [InlineData("980,527")]         // 6 桁（カンマ 1 つ）
+    [InlineData("8980527")]         // カンマなし
+    [InlineData("1,23,456")]        // カンマ位置不正
+    [InlineData("123,456,789")]     // 9 桁（長い数値の一部を拾わない）
+    [InlineData("1,234,567,890")]   // 10 桁
+    [InlineData("No.1 16,110,094 総合 11,812,243")] // 異なる値が複数 → 曖昧
+    [InlineData("あいうえお")]      // 数字なし
+    public void TryParse_rejects_invalid_gsp(string text)
+    {
+        Assert.False(GspParsing.TryParse(text, out _));
+    }
+
+    [Fact]
+    public void ApplyToFileName_appends_suffix_before_extension()
+    {
+        var result = GspParsing.ApplyToFileName(@"C:\out\20260101_match_003.mp4", 8_980_527);
+
+        Assert.Equal(@"C:\out\20260101_match_003_GSP8980527.mp4", result);
+    }
+
+    [Fact]
+    public void ApplyToFileName_replaces_existing_suffix()
+    {
+        var result = GspParsing.ApplyToFileName(@"C:\out\a_GSP123.mp4", 16_110_094);
+
+        Assert.Equal(@"C:\out\a_GSP16110094.mp4", result);
+    }
+
+    [Fact]
+    public void ApplyToFileName_same_gsp_is_idempotent()
+    {
+        var once = GspParsing.ApplyToFileName(@"C:\out\a.mp4", 8_980_527);
+        var twice = GspParsing.ApplyToFileName(once, 8_980_527);
+
+        Assert.Equal(once, twice);
+    }
+
+    [Fact]
+    public void Format_uses_comma_grouping()
+    {
+        Assert.Equal("8,980,527", GspParsing.Format(8_980_527));
+    }
+}

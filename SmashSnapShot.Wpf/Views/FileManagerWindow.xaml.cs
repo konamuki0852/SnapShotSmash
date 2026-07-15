@@ -18,11 +18,14 @@ public partial class FileManagerWindow : Window
         DataContext = _vm;
         Title = _vm.Title;
 
-        // 種別で列を出し分け：ショートは「アップロード済み」、カットは「ショート化済み／ショート化」
+        // 種別で列を出し分け：ショートは「アップロード済み」、カットは「ショート化済み／ショート化／GSP」
         if (kind == ManagedFileKinds.Short)
         {
             Grid.Columns.Remove(ShortedColumn);
             Grid.Columns.Remove(MakeShortColumn);
+            Grid.Columns.Remove(GspColumn);
+            Toolbar.Children.Remove(GspButton);
+            Toolbar.Children.Remove(GspStatusText);
         }
         else
         {
@@ -31,7 +34,11 @@ public partial class FileManagerWindow : Window
         }
 
         Services.WindowPlacementService.Apply(this, "FileManager_" + kind);
-        Closing += (_, _) => Services.WindowPlacementService.Save(this, "FileManager_" + kind);
+        Closing += (_, _) =>
+        {
+            _vm.CancelGsp();
+            Services.WindowPlacementService.Save(this, "FileManager_" + kind);
+        };
         Loaded += async (_, _) => await _vm.LoadAsync();
     }
 
@@ -51,6 +58,7 @@ public partial class FileManagerWindow : Window
             "サイズ" => ManagedFileColumn.Size,
             "種別" => ManagedFileColumn.Kind,
             "アップロード済み" => ManagedFileColumn.Uploaded,
+            "GSP" => ManagedFileColumn.Gsp,
             _ => null,
         };
 
@@ -59,6 +67,10 @@ public partial class FileManagerWindow : Window
             _vm.SortBy(c);
         }
     }
+
+    // 選択行数を VM に伝える（GSP 抽出ボタンの活性条件）。
+    private void FileList_SelectionChanged(object sender, SelectionChangedEventArgs e) =>
+        _vm.SelectedCount = FileList.SelectedItems.Count;
 
     // 行のダブルクリックで既定アプリ（プレーヤー）で開く。
     private void FileList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)

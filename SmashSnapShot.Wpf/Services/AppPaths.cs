@@ -29,6 +29,14 @@ public static class AppPaths
         return dir;
     }
 
+    /// <summary>GSP 抽出のフレーム・切り出しデバッグ画像の一時フォルダ。存在しなければ作成して返す。</summary>
+    public static string EnsureGspTempDir()
+    {
+        var dir = Path.Combine(TempRoot, "gsp");
+        Directory.CreateDirectory(dir);
+        return dir;
+    }
+
     /// <summary>
     /// 作成動画ファイル管理（ファイル管理画面）向けの軽量サムネイル保存先（<c>%APPDATA%\SmashSnapShot\thumbs</c>）。
     /// 一時フォルダ（%TEMP%）と違い時間経過やアプリ再起動で消えない永続領域に置く。

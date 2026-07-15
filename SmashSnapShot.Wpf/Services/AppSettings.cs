@@ -78,6 +78,16 @@ public class AppSettings
         Save();
     }
 
+    /// <summary>
+    /// GSP 抽出（FN-21）のリネームに合わせて登録パスと GSP 値を更新し、保存する。
+    /// アップロード済み／ショート化済みフラグは維持される。
+    /// </summary>
+    public void RenameManagedFile(string oldPath, string newPath, long? gsp)
+    {
+        ManagedFileRegistry.Rename(ManagedFiles, oldPath, newPath, gsp);
+        Save();
+    }
+
     private static AppSettings? _instance;
     public static AppSettings Instance => _instance ??= Load();
 

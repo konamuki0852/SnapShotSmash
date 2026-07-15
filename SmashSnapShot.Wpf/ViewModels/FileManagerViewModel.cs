@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
@@ -24,9 +25,11 @@ public enum ThumbnailSize
 public partial class FileManagerViewModel : ObservableObject
 {
     private readonly VideoCutterService _cutter = new();
+    private readonly GspExtractionService _gsp = new();
     private readonly string _kind;
     private ManagedFileColumn _sortColumn = ManagedFileColumn.Modified;
     private bool _sortAscending;
+    private CancellationTokenSource? _gspCts;
 
     /// <param name="kind">表示する種別（<see cref="ManagedFileKinds.Cut"/> / <see cref="ManagedFileKinds.Short"/>）。</param>
     public FileManagerViewModel(string kind) => _kind = kind;
@@ -42,6 +45,20 @@ public partial class FileManagerViewModel : ObservableObject
 
     [ObservableProperty]
     private bool isEmpty;
+
+    /// <summary>選択中の行数（GSP 抽出の活性条件。View の SelectionChanged から更新される）。</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ExtractGspCommand))]
+    private int selectedCount;
+
+    /// <summary>GSP 抽出の進捗表示（n/m）。空なら非表示。</summary>
+    [ObservableProperty]
+    private string gspStatus = "";
+
+    /// <summary>GSP 抽出の実行中か（多重実行の防止）。</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ExtractGspCommand))]
+    private bool gspRunning;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ThumbPixels))]
@@ -204,6 +221,70 @@ public partial class FileManagerViewModel : ObservableObject
         new YouTubeUploadWindow(file.FilePath).ShowDialog();
         // アップロード成功でアップロード済みが立つので一覧へ反映
         _ = LoadAsync();
+    }
+
+    private bool CanExtractGsp => SelectedCount > 0 && !GspRunning;
+
+    /// <summary>
+    /// 選択中のクリップから世界戦闘力を抽出しファイル名に付与する（FN-21/PRC-13）。
+    /// 1 件ずつバックグラウンドで処理し、完了時に結果の要約を表示して一覧を再読込する。
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanExtractGsp))]
+    private async Task ExtractGsp(IList? selectedItems)
+    {
+        var targets = selectedItems?.OfType<ManagedFileViewModel>()
+            .Where(f => File.Exists(f.FilePath)).ToList();
+        if (targets is not { Count: > 0 })
+        {
+            return;
+        }
+
+        GspRunning = true;
+        _gspCts = new CancellationTokenSource();
+        var results = new List<GspExtractionResult>();
+        try
+        {
+            for (var i = 0; i < targets.Count; i++)
+            {
+                GspStatus = $"GSP抽出中... {i + 1} / {targets.Count}";
+                var path = targets[i].FilePath;
+                results.Add(await Task.Run(() => _gsp.ExtractAndRenameAsync(path, _gspCts.Token)));
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // 画面クローズ等で中断（ここまでの結果だけ反映する）
+        }
+        finally
+        {
+            GspStatus = "";
+            GspRunning = false;
+            _gspCts.Dispose();
+            _gspCts = null;
+        }
+
+        await LoadAsync();
+        ShowGspSummary(results);
+    }
+
+    /// <summary>画面クローズ時に実行中の GSP 抽出を中断する。</summary>
+    public void CancelGsp() => _gspCts?.Cancel();
+
+    private static void ShowGspSummary(IReadOnlyList<GspExtractionResult> results)
+    {
+        if (results.Count == 0)
+        {
+            return;
+        }
+
+        var ok = results.Count(r => r.Success);
+        var lines = results.Select(r => r.Success
+            ? $"✔ {Path.GetFileName(r.NewPath ?? r.InputPath)}"
+            : $"✖ {Path.GetFileName(r.InputPath)} — {r.Message}");
+        System.Windows.MessageBox.Show(
+            $"GSP抽出 完了: 成功 {ok} / {results.Count} 件\n\n{string.Join("\n", lines)}",
+            "GSP抽出", System.Windows.MessageBoxButton.OK,
+            ok == results.Count ? System.Windows.MessageBoxImage.Information : System.Windows.MessageBoxImage.Warning);
     }
 
     [RelayCommand]

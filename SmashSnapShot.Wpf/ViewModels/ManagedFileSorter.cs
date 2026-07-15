@@ -9,6 +9,7 @@ public enum ManagedFileColumn
     Size,
     Kind,
     Uploaded,
+    Gsp,
 }
 
 /// <summary>
@@ -30,6 +31,7 @@ public static class ManagedFileSorter
             ManagedFileColumn.Size => Order(items, i => i.SizeBytes, ascending),
             ManagedFileColumn.Kind => Order(items, i => i.KindText, ascending, StringComparer.OrdinalIgnoreCase),
             ManagedFileColumn.Uploaded => Order(items, i => i.Uploaded, ascending),
+            ManagedFileColumn.Gsp => Order(items, i => i.Gsp ?? -1, ascending),
             _ => Order(items, i => i.FileName, ascending, StringComparer.OrdinalIgnoreCase),
         };
 

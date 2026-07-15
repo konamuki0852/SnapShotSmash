@@ -24,4 +24,7 @@ public sealed class ManagedFileEntry
 
     /// <summary>この動画からショートを作成したか（カットのみ意味を持つ。ショート書き出し時に自動で立つ）。</summary>
     public bool Shorted { get; set; }
+
+    /// <summary>抽出済みの世界戦闘力（カットのみ意味を持つ。GSP 抽出（FN-21）成功時に設定。未抽出は null）。</summary>
+    public long? Gsp { get; set; }
 }
