@@ -98,6 +98,38 @@
             </Setter>
         </Style>
 
+        <!-- YouTube 連携ボタン（気づきやすい赤背景・白文字）。
+             商標・著作権への配慮: YouTube/Google のロゴ・再生ボタンアイコン・ワードマーク等の
+             ブランド資産は使用しない（利用にはブランドガイドラインの許諾条件が伴うため）。
+             表示は通常フォントの文字「YouTube」のみ＝アップロード先サービスを示す記述的（指名的）使用。
+             赤は本アプリが独自に選んだ汎用色であり、特定ブランド配色の再現を意図しない。 -->
+        <Style x:Key="YouTubeButton" TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="Background" Value="#CC0000"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Padding" Value="16,9"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#E52D2D"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!-- カード（角丸パネル） -->
         <Style x:Key="Card" TargetType="Border">
             <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
