@@ -17,7 +17,7 @@
          （Major.Minor.Fix.Debug、末尾 Debug はコード変更ごとに +1）。
          実行時の表示は AppInfo.Version が FileVersion を読む。 -->
     <Version>0.1.0</Version>
-    <FileVersion>0.1.0.107</FileVersion>
+    <FileVersion>0.1.0.108</FileVersion>
     <AssemblyVersion>0.1.0.0</AssemblyVersion>
 
     <!-- コード品質: .NETアナライザと.editorconfigのスタイル規約をビルドで適用 -->
@@ -36,6 +36,15 @@
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
     <!-- YouTube 認証トークンを DPAPI で暗号化保存するため（Microsoft 製・単機能） -->
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="9.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Material Design 3 準拠の自作 WPF コントロール集（別リポジトリ MaterialControls をビルドした DLL を同梱・参照）。
+         配布物へコピーするため Private=true。更新時は libs\ の DLL/XML を差し替える。 -->
+    <Reference Include="MaterialControls">
+      <HintPath>..\libs\MaterialControls\MaterialControls.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
   </ItemGroup>
 
 </Project>

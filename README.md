@@ -93,6 +93,8 @@ dotnet run --project SmashSnapShot.Wpf      # 実行
 
 - 必要: **.NET 9 SDK**（Windows）。
 - ビルドは `-c Release` を使用（実行中アプリが Debug 出力をロックするため）。
+- UI の一部は自作の Material Design 3 コントロール（`libs/MaterialControls/MaterialControls.dll`）を参照します。
+  DLL はリポジトリに同梱済みのため追加の取得は不要です。
 - 設計の詳細は [docs/設計書.md](docs/設計書.md)、セキュリティ方針は [docs/セキュリティ対策.md](docs/セキュリティ対策.md)。
 
 ## ライセンス

@@ -20,6 +20,13 @@
 - **System.Security.Cryptography.ProtectedData** 9.0.0 — MIT License — <https://github.com/dotnet/runtime>
   （YouTube アップロードの認証トークンを DPAPI で暗号化保存するために使用。Microsoft 製）
 
+## 同梱ライブラリ（自作）
+
+- **MaterialControls** 1.0.0 — 本開発者による自作の WPF カスタムコントロールライブラリ（Material Design 3 準拠）。
+  `libs/MaterialControls/MaterialControls.dll` として同梱・参照。第三者コード・第三者アセットは含まず、
+  外部ライセンスの制約は発生しない。「Material Design」は Google LLC が公開する**デザインガイドライン**であり、
+  本ライブラリはそれを参考に独自実装したもの。Google のロゴ・ブランド資産・商標は使用していない。
+
 ## .NET / Windows ランタイム（Microsoft）
 
 - **.NET 9 ランタイム** — MIT License — self-contained 配布時にアプリへ同梱 — <https://github.com/dotnet/runtime>

@@ -1,0 +1,2023 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>MaterialControls</name>
+    </assembly>
+    <members>
+        <member name="T:MaterialControls.ButtonVariant">
+            <summary>
+            <see cref="T:MaterialControls.MaterialButton"/> の外観バリアント。
+            Material Design 3 の Common buttons の 5 種類に対応する。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.ButtonVariant.Filled">
+            <summary>プライマリ色の塗りつぶし。最も強調され、主要アクションに使う。</summary>
+        </member>
+        <member name="F:MaterialControls.ButtonVariant.Elevated">
+            <summary>影付きの薄い背景。背景と視覚的に分離したい場面に使う。</summary>
+        </member>
+        <member name="F:MaterialControls.ButtonVariant.Tonal">
+            <summary>セカンダリコンテナ色の塗りつぶし。中程度の強調。</summary>
+        </member>
+        <member name="F:MaterialControls.ButtonVariant.Outlined">
+            <summary>枠線のみで塗りなし。中程度の強調。</summary>
+        </member>
+        <member name="F:MaterialControls.ButtonVariant.Text">
+            <summary>テキストのみ。最も控えめで、補助アクションに使う。</summary>
+        </member>
+        <member name="T:MaterialControls.CardVariant">
+            <summary>
+            <see cref="T:MaterialControls.MaterialCard"/> の外観バリアント。
+            Material Design 3 の Cards の 3 種類に対応する。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.CardVariant.Elevated">
+            <summary>影付きの薄いサーフェス色（既定）。背景から浮かせたい場面に使う。</summary>
+        </member>
+        <member name="F:MaterialControls.CardVariant.Filled">
+            <summary>濃いめのサーフェス色の塗りつぶし。影なしで面として区切る。</summary>
+        </member>
+        <member name="F:MaterialControls.CardVariant.Outlined">
+            <summary>枠線のみ。境界を明確にしたい一覧などに使う。</summary>
+        </member>
+        <member name="T:MaterialControls.ChipVariant">
+            <summary>
+            <see cref="T:MaterialControls.MaterialChip"/> の種類。
+            Material Design 3 の Chips の 4 種類に対応する。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.ChipVariant.Assist">
+            <summary>補助アクション（既定）。文脈に応じた操作をボタンのように実行する。</summary>
+        </member>
+        <member name="F:MaterialControls.ChipVariant.Filter">
+            <summary>絞り込み条件。クリックで選択状態が切り替わる（複数選択可）。</summary>
+        </member>
+        <member name="F:MaterialControls.ChipVariant.Input">
+            <summary>入力された項目（タグ・宛先など）。削除（×）ボタンが付く。</summary>
+        </member>
+        <member name="F:MaterialControls.ChipVariant.Suggestion">
+            <summary>入力候補・提案。控えめな配色のボタンとして動作する。</summary>
+        </member>
+        <member name="T:MaterialControls.FabColor">
+            <summary>
+            <see cref="T:MaterialControls.MaterialFab"/> の配色バリアント。
+            Material Design 3 の FAB の color オプションに対応する。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.FabColor.Primary">
+            <summary>プライマリコンテナ色（既定）。最も標準的な FAB。</summary>
+        </member>
+        <member name="F:MaterialControls.FabColor.Surface">
+            <summary>サーフェス色 + プライマリ色のアイコン。背景になじませたい場面に使う。</summary>
+        </member>
+        <member name="F:MaterialControls.FabColor.Secondary">
+            <summary>セカンダリコンテナ色。プライマリと区別したい補助的な FAB に使う。</summary>
+        </member>
+        <member name="F:MaterialControls.FabColor.Tertiary">
+            <summary>ターシャリコンテナ色。アクセントとして使う。</summary>
+        </member>
+        <member name="T:MaterialControls.FabSize">
+            <summary>
+            <see cref="T:MaterialControls.MaterialFab"/> のサイズバリアント。
+            Material Design 3 の FAB の size オプション（40 / 56 / 96）に対応する。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.FabSize.Standard">
+            <summary>標準サイズ（56、既定）。</summary>
+        </member>
+        <member name="F:MaterialControls.FabSize.Small">
+            <summary>小サイズ（40）。ツールバーなど狭い場所向け。</summary>
+        </member>
+        <member name="F:MaterialControls.FabSize.Large">
+            <summary>大サイズ（96）。最重要アクションを大きく見せたい場面向け。</summary>
+        </member>
+        <member name="T:MaterialControls.IconButtonVariant">
+            <summary>
+            <see cref="T:MaterialControls.MaterialIconButton"/> の外観バリアント。
+            Material Design 3 の Icon buttons の 4 種類に対応する。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.IconButtonVariant.Standard">
+            <summary>コンテナなし（既定）。ツールバーなど最も一般的な用途。</summary>
+        </member>
+        <member name="F:MaterialControls.IconButtonVariant.Filled">
+            <summary>プライマリ色の塗りつぶし。最も強調される。</summary>
+        </member>
+        <member name="F:MaterialControls.IconButtonVariant.Tonal">
+            <summary>セカンダリコンテナ色の塗りつぶし。中程度の強調。</summary>
+        </member>
+        <member name="F:MaterialControls.IconButtonVariant.Outlined">
+            <summary>枠線のみ。中程度の強調。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialBadge">
+            <summary>
+            Material Design 3 の Badges に準拠したバッジ。
+            <see cref="P:System.Windows.Controls.ContentControl.Content"/> に置いた要素（アイコンボタンなど）の右上に、
+            未読数などの小さなラベル（Large badge）または存在通知のドット（Small badge）を重ねて表示する。
+            <see cref="P:MaterialControls.MaterialBadge.BadgeContent"/> が null のときはドットになる。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialBadge.BadgeContentProperty">
+            <summary><see cref="P:MaterialControls.MaterialBadge.BadgeContent"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialBadge.BadgeContentFormattedProperty">
+            <summary><see cref="P:MaterialControls.MaterialBadge.BadgeContentFormatted"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialBadge.IsBadgeVisibleProperty">
+            <summary><see cref="P:MaterialControls.MaterialBadge.IsBadgeVisible"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialBadge.BadgeContent">
+            <summary>
+            バッジに表示する内容。数値または短い文字列を想定する。
+            null の場合は内容なしのドット（Small badge）として表示される。
+            1000 以上の整数は M3 ガイドラインに従い「999+」に丸められる。
+            </summary>
+        </member>
+        <member name="P:MaterialControls.MaterialBadge.BadgeContentFormatted">
+            <summary>表示用に整形されたバッジ内容（読み取り専用。1000 以上は「999+」）。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialBadge.IsBadgeVisible">
+            <summary>バッジを表示するかどうか。既定は true。未読 0 件などで非表示にする。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialBanner">
+            <summary>
+            Material Design の Banner に準拠したバナー。
+            画面上部（通常はアプリバーの直下）に常駐し、重要だが緊急ではないメッセージと
+            1〜2 個のアクションを表示する。ユーザーが対応するまで表示され続ける
+            （一時通知の <see cref="T:MaterialControls.MaterialSnackbar"/> とは異なり、自動では消えない）。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialBanner.IsOpenProperty">
+            <summary><see cref="P:MaterialControls.MaterialBanner.IsOpen"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialBanner.IconProperty">
+            <summary><see cref="P:MaterialControls.MaterialBanner.Icon"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialBanner.PrimaryActionContentProperty">
+            <summary><see cref="P:MaterialControls.MaterialBanner.PrimaryActionContent"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialBanner.SecondaryActionContentProperty">
+            <summary><see cref="P:MaterialControls.MaterialBanner.SecondaryActionContent"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialBanner.PrimaryActionCommandProperty">
+            <summary><see cref="P:MaterialControls.MaterialBanner.PrimaryActionCommand"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialBanner.SecondaryActionCommandProperty">
+            <summary><see cref="P:MaterialControls.MaterialBanner.SecondaryActionCommand"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialBanner.PrimaryActionClickEvent">
+            <summary><see cref="E:MaterialControls.MaterialBanner.PrimaryActionClick"/> のルーティングイベント。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialBanner.SecondaryActionClickEvent">
+            <summary><see cref="E:MaterialControls.MaterialBanner.SecondaryActionClick"/> のルーティングイベント。</summary>
+        </member>
+        <member name="E:MaterialControls.MaterialBanner.PrimaryActionClick">
+            <summary>主アクションが押されたときに発生する（発生後は自動的に閉じる）。</summary>
+        </member>
+        <member name="E:MaterialControls.MaterialBanner.SecondaryActionClick">
+            <summary>副アクションが押されたときに発生する（発生後は自動的に閉じる）。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialBanner.IsOpen">
+            <summary>バナーが表示中かどうか。既定は true。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialBanner.Icon">
+            <summary>メッセージ左の任意アイコン。Segoe Fluent Icons のグリフ文字列など。null で非表示。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialBanner.PrimaryActionContent">
+            <summary>主アクションのラベル（例:「更新」）。null で非表示。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialBanner.SecondaryActionContent">
+            <summary>副アクションのラベル（例:「閉じる」）。null で非表示。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialBanner.PrimaryActionCommand">
+            <summary>主アクション押下時に実行するコマンド（MVVM 用）。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialBanner.SecondaryActionCommand">
+            <summary>副アクション押下時に実行するコマンド（MVVM 用）。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialBanner.Close">
+            <summary>バナーを閉じる。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialBanner.OnApplyTemplate">
+            <summary>テンプレート内のアクションボタンにハンドラーを接続する。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialBottomAppBar">
+            <summary>
+            Material Design 3 の Bottom app bar に準拠した下部アプリバー。
+            左側に主要アクションのアイコンボタン群（Items）、右端に FAB（<see cref="P:MaterialControls.MaterialBottomAppBar.Fab"/>）を配置する。
+            モバイル風の縦長ウィンドウで、画面下部の操作領域として使う。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialBottomAppBar.FabProperty">
+            <summary><see cref="P:MaterialControls.MaterialBottomAppBar.Fab"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialBottomAppBar.Fab">
+            <summary>
+            右端に表示する FAB。<see cref="T:MaterialControls.MaterialFab"/> を指定する想定
+            （M3 では影なし・セカンダリコンテナ色が推奨）。null で非表示。
+            </summary>
+        </member>
+        <member name="T:MaterialControls.MaterialBottomSheet">
+            <summary>
+            Material Design 3 の Bottom sheets に準拠した下部シート。
+            画面下端からスライドインするパネルに補助的なコンテンツ（共有メニュー・詳細情報など）を表示する。
+            スクリム付きのモーダル表示（既定）と、スクリムなしの表示を選べる。
+            通常は最前面の Grid の最後に配置する。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialBottomSheet.IsOpenProperty">
+            <summary><see cref="P:MaterialControls.MaterialBottomSheet.IsOpen"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialBottomSheet.IsModalProperty">
+            <summary><see cref="P:MaterialControls.MaterialBottomSheet.IsModal"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialBottomSheet.CloseOnScrimClickProperty">
+            <summary><see cref="P:MaterialControls.MaterialBottomSheet.CloseOnScrimClick"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialBottomSheet.ShowDragHandleProperty">
+            <summary><see cref="P:MaterialControls.MaterialBottomSheet.ShowDragHandle"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialBottomSheet.ClosedEvent">
+            <summary><see cref="E:MaterialControls.MaterialBottomSheet.Closed"/> のルーティングイベント。</summary>
+        </member>
+        <member name="E:MaterialControls.MaterialBottomSheet.Closed">
+            <summary>シートが閉じられたときに発生する（理由を問わない）。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialBottomSheet.IsOpen">
+            <summary>シートが表示中かどうか。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialBottomSheet.IsModal">
+            <summary>スクリム（背景の幕）で背後を覆うかどうか。既定は true（モーダル）。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialBottomSheet.CloseOnScrimClick">
+            <summary>スクリムのクリックで閉じるかどうか。既定は true（<see cref="P:MaterialControls.MaterialBottomSheet.IsModal"/> = true のときのみ有効）。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialBottomSheet.ShowDragHandle">
+            <summary>上端のドラッグハンドル（つまみ）を表示するかどうか。既定は true。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialBottomSheet.Show">
+            <summary>シートを表示する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialBottomSheet.Close">
+            <summary>シートを閉じる。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialBottomSheet.OnApplyTemplate">
+            <summary>テンプレート内のスクリムにハンドラーを接続する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialBottomSheet.OnPreviewKeyDown(System.Windows.Input.KeyEventArgs)">
+            <summary>Esc キーでシートを閉じる。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialButton">
+            <summary>
+            Material Design 3 の Common buttons に準拠したボタン。
+            <see cref="P:MaterialControls.MaterialButton.Variant"/> で Elevated / Filled / Tonal / Outlined / Text の 5 種類を切り替える。
+            ホバー・押下時はステートレイヤー（前景色の半透明オーバーレイ）で状態を表現する。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialButton.VariantProperty">
+            <summary><see cref="P:MaterialControls.MaterialButton.Variant"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialButton.CornerRadiusProperty">
+            <summary><see cref="P:MaterialControls.MaterialButton.CornerRadius"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialButton.Variant">
+            <summary>ボタンの外観バリアント。既定は <see cref="F:MaterialControls.ButtonVariant.Filled"/>。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialButton.CornerRadius">
+            <summary>角の丸み。既定は 20（M3 標準の高さ 40 に対する完全な丸）。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialButtonGroup">
+            <summary>
+            Material Design 3（Expressive）の Button groups に準拠したボタンの連結グループ。
+            Items に並べた <see cref="T:MaterialControls.MaterialButton"/> / <see cref="T:MaterialControls.MaterialIconButton"/> に対して、
+            位置に応じた角の丸み（両端のみ外側を丸く）と 2px の間隔を自動適用する。
+            関連する複数のアクションを 1 つのまとまりとして見せたいときに使う。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialButtonGroup.OuterRadius">
+            <summary>両端の外側の角の丸み（M3 仕様）。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialButtonGroup.InnerRadius">
+            <summary>連結部（内側）の角の丸み（M3 仕様）。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialButtonGroup.HalfGap">
+            <summary>ボタン間の間隔の半分（両側 1px ずつで計 2px）。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialButtonGroup.#ctor">
+            <summary>コンテナ生成の完了を監視し、各ボタンの形状を位置に応じて更新する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialButtonGroup.OnItemsChanged(System.Collections.Specialized.NotifyCollectionChangedEventArgs)">
+            <summary>項目の増減時に各ボタンの形状を更新する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialButtonGroup.UpdateButtonShapes">
+            <summary>先頭・末尾だけ外側の角を丸め、ボタン間に 2px の間隔を入れる。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialCard">
+            <summary>
+            Material Design 3 の Cards に準拠したカード。
+            <see cref="P:MaterialControls.MaterialCard.Variant"/> で Elevated / Filled / Outlined の 3 種類を切り替える。
+            <see cref="P:MaterialControls.MaterialCard.IsClickable"/> を true にするとカード全体がボタンのように振る舞い、
+            ホバー表現・<see cref="E:MaterialControls.MaterialCard.Click"/> イベント・<see cref="P:MaterialControls.MaterialCard.Command"/> が有効になる。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialCard.VariantProperty">
+            <summary><see cref="P:MaterialControls.MaterialCard.Variant"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialCard.CornerRadiusProperty">
+            <summary><see cref="P:MaterialControls.MaterialCard.CornerRadius"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialCard.IsClickableProperty">
+            <summary><see cref="P:MaterialControls.MaterialCard.IsClickable"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialCard.IsPressedProperty">
+            <summary><see cref="P:MaterialControls.MaterialCard.IsPressed"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialCard.CommandProperty">
+            <summary><see cref="P:MaterialControls.MaterialCard.Command"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialCard.CommandParameterProperty">
+            <summary><see cref="P:MaterialControls.MaterialCard.CommandParameter"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialCard.ClickEvent">
+            <summary><see cref="E:MaterialControls.MaterialCard.Click"/> のルーティングイベント。</summary>
+        </member>
+        <member name="E:MaterialControls.MaterialCard.Click">
+            <summary>クリック可能なカードがクリックされたときに発生する。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialCard.Variant">
+            <summary>カードの外観バリアント。既定は <see cref="F:MaterialControls.CardVariant.Elevated"/>。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialCard.CornerRadius">
+            <summary>角の丸み。既定は 12（M3 仕様）。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialCard.IsClickable">
+            <summary>
+            カード全体をクリック可能にするかどうか。既定は false。
+            true にするとホバー・押下の状態表現、<see cref="E:MaterialControls.MaterialCard.Click"/>、<see cref="P:MaterialControls.MaterialCard.Command"/>、
+            キーボード操作（Enter / Space）が有効になる。
+            </summary>
+        </member>
+        <member name="P:MaterialControls.MaterialCard.IsPressed">
+            <summary>クリック可能なカードが押下中かどうか（読み取り専用）。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialCard.Command">
+            <summary>クリック時に実行するコマンド（MVVM 用）。<see cref="P:MaterialControls.MaterialCard.IsClickable"/> = true で有効。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialCard.CommandParameter">
+            <summary><see cref="P:MaterialControls.MaterialCard.Command"/> に渡すパラメーター。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialCard.OnMouseLeftButtonDown(System.Windows.Input.MouseButtonEventArgs)">
+            <summary>クリック可能なカードの押下を開始する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialCard.OnMouseLeftButtonUp(System.Windows.Input.MouseButtonEventArgs)">
+            <summary>カード上でボタンが離されたらクリックとして処理する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialCard.OnLostMouseCapture(System.Windows.Input.MouseEventArgs)">
+            <summary>キャプチャが外れたら押下状態を解除する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialCard.OnKeyDown(System.Windows.Input.KeyEventArgs)">
+            <summary>Enter / Space をクリックとして処理する（クリック可能時のみ）。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialCarousel">
+            <summary>
+            Material Design 3 の Carousel に準拠した横スクロールのアイテム表示。
+            画像やカードなどの視覚的なアイテムを水平に並べ、前後ボタン・マウスホイール・
+            タッチパンでスクロールする。<see cref="T:System.Windows.Controls.ItemsControl"/> を継承しており、
+            <see cref="P:System.Windows.Controls.ItemsControl.ItemsSource"/> / <see cref="P:System.Windows.Controls.ItemsControl.ItemTemplate"/> がそのまま使える。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialCarousel.ScrollStepRatio">
+            <summary>1 回のボタン操作でスクロールする量（ビューポート幅に対する割合）。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialCarousel.ItemSpacingProperty">
+            <summary><see cref="P:MaterialControls.MaterialCarousel.ItemSpacing"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialCarousel.ShowNavigationButtonsProperty">
+            <summary><see cref="P:MaterialControls.MaterialCarousel.ShowNavigationButtons"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialCarousel.ItemSpacing">
+            <summary>アイテム間の間隔。既定は 8（M3 仕様）。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialCarousel.ShowNavigationButtons">
+            <summary>前へ / 次へのナビゲーションボタンを表示するかどうか。既定は true。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialCarousel.ScrollPrevious">
+            <summary>ビューポート幅の 9 割ぶん左（先頭方向）へスクロールする。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialCarousel.ScrollNext">
+            <summary>ビューポート幅の 9 割ぶん右（末尾方向）へスクロールする。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialCarousel.OnApplyTemplate">
+            <summary>テンプレート内のスクロールビューアーとナビゲーションボタンを接続する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialCarousel.OnPreviewMouseWheel(System.Windows.Input.MouseWheelEventArgs)">
+            <summary>縦ホイール操作を横スクロールに変換する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialCarousel.PrepareContainerForItemOverride(System.Windows.DependencyObject,System.Object)">
+            <summary>生成されたコンテナに <see cref="P:MaterialControls.MaterialCarousel.ItemSpacing"/> の右マージンを適用する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialCarousel.UpdateNavigationButtons">
+            <summary>スクロール位置に応じて前後ボタンの表示を切り替える（端では隠す）。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialCheckBox">
+            <summary>
+            Material Design 3 の Checkbox に準拠したチェックボックス。
+            標準の <see cref="T:System.Windows.Controls.CheckBox"/> を継承しており、<see cref="P:System.Windows.Controls.Primitives.ToggleButton.IsChecked"/> /
+            <see cref="P:System.Windows.Controls.Primitives.ToggleButton.IsThreeState"/>（不確定状態）がそのまま使える。
+            </summary>
+        </member>
+        <member name="T:MaterialControls.MaterialChip">
+            <summary>
+            Material Design 3 の Chips に準拠したチップ。
+            <see cref="P:MaterialControls.MaterialChip.Variant"/> で Assist / Filter / Input / Suggestion の 4 種類を切り替える。
+            Filter のみクリックで選択状態（<see cref="P:System.Windows.Controls.Primitives.ToggleButton.IsChecked"/>）が切り替わり、
+            Input には削除（×）ボタンが付き <see cref="E:MaterialControls.MaterialChip.Removed"/> が発生する。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialChip.VariantProperty">
+            <summary><see cref="P:MaterialControls.MaterialChip.Variant"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialChip.IconProperty">
+            <summary><see cref="P:MaterialControls.MaterialChip.Icon"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialChip.RemovedEvent">
+            <summary><see cref="E:MaterialControls.MaterialChip.Removed"/> のルーティングイベント。</summary>
+        </member>
+        <member name="E:MaterialControls.MaterialChip.Removed">
+            <summary>削除（×）ボタンが押されたときに発生する（Input チップ）。項目の除去は利用側で行う。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialChip.Variant">
+            <summary>チップの種類。既定は <see cref="F:MaterialControls.ChipVariant.Assist"/>。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialChip.Icon">
+            <summary>
+            ラベル前のアイコン。Segoe Fluent Icons のグリフ文字列などを指定する。null で非表示。
+            Filter チップの選択中はチェックマークに置き換わる（M3 仕様）。
+            </summary>
+        </member>
+        <member name="M:MaterialControls.MaterialChip.OnApplyTemplate">
+            <summary>テンプレート内の削除ボタンにハンドラーを接続する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialChip.OnToggle">
+            <summary>Filter チップのときだけ選択状態を切り替える。他の種類は通常のボタンとして動作する。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialCircularProgress">
+            <summary>
+            Material Design 3 の Progress indicators（Circular）に準拠した円形プログレスインジケーター。
+            <see cref="T:System.Windows.Controls.ProgressBar"/> を継承しており、<see cref="P:System.Windows.Controls.Primitives.RangeBase.Value"/> による確定表示と、
+            <see cref="P:System.Windows.Controls.ProgressBar.IsIndeterminate"/> = true の不確定表示（回転スピナー）に対応する。
+            円弧は 12 時位置から時計回りに描画される。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialCircularProgress.StrokeThicknessProperty">
+            <summary><see cref="P:MaterialControls.MaterialCircularProgress.StrokeThickness"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialCircularProgress.SweepAngleProperty">
+            <summary><see cref="P:MaterialControls.MaterialCircularProgress.SweepAngle"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialCircularProgress.TrackGeometryProperty">
+            <summary><see cref="P:MaterialControls.MaterialCircularProgress.TrackGeometry"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialCircularProgress.IndicatorGeometryProperty">
+            <summary><see cref="P:MaterialControls.MaterialCircularProgress.IndicatorGeometry"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialCircularProgress.StrokeThickness">
+            <summary>円弧の線の太さ。既定は 4（M3 仕様、直径 40 に対応）。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialCircularProgress.SweepAngle">
+            <summary>
+            不確定モードで使う円弧の角度（度）。既定は 270。
+            既定スタイルのアニメーションが伸縮させるため、通常は直接設定しない。
+            </summary>
+        </member>
+        <member name="P:MaterialControls.MaterialCircularProgress.TrackGeometry">
+            <summary>トラック（背景の円）のジオメトリ（読み取り専用）。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialCircularProgress.IndicatorGeometry">
+            <summary>インジケーター（進捗の円弧）のジオメトリ（読み取り専用）。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialCircularProgress.OnValueChanged(System.Double,System.Double)">
+            <summary>値の変化に応じて円弧を更新する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialCircularProgress.OnMinimumChanged(System.Double,System.Double)">
+            <summary>最小値の変化に応じて円弧を更新する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialCircularProgress.OnMaximumChanged(System.Double,System.Double)">
+            <summary>最大値の変化に応じて円弧を更新する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialCircularProgress.OnRenderSizeChanged(System.Windows.SizeChangedInfo)">
+            <summary>サイズの変化に応じてトラックと円弧を更新する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialCircularProgress.CreateArcGeometry(System.Windows.Point,System.Double,System.Double)">
+            <summary>12 時位置から時計回りに <paramref name="sweepDegrees"/> 度の円弧を生成する。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialComboBox">
+            <summary>
+            Material Design 3 の Exposed dropdown menu 相当のセレクトボックス。
+            テキストフィールド風の表示部と、M3 メニュー風のドロップダウンで選択肢から 1 つ選ぶ。
+            標準の <see cref="T:System.Windows.Controls.ComboBox"/> を継承しており、<see cref="P:System.Windows.Controls.Primitives.Selector.SelectedItem"/> /
+            <see cref="P:System.Windows.Controls.ItemsControl.ItemsSource"/> / <see cref="P:System.Windows.Controls.ItemsControl.DisplayMemberPath"/> がそのまま使える。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialComboBox.LabelProperty">
+            <summary><see cref="P:MaterialControls.MaterialComboBox.Label"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialComboBox.Label">
+            <summary>
+            フローティングラベル（項目名）。未選択時は表示部の中に大きく表示され、
+            選択があると上に小さく移動する。null で非表示。
+            </summary>
+        </member>
+        <member name="M:MaterialControls.MaterialComboBox.GetContainerForItemOverride">
+            <summary>項目のコンテナとして <see cref="T:MaterialControls.MaterialComboBoxItem"/> を生成する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialComboBox.IsItemItsOwnContainerOverride(System.Object)">
+            <summary>項目が <see cref="T:MaterialControls.MaterialComboBoxItem"/> ならそのままコンテナとして使う。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialComboBoxItem">
+            <summary>
+            <see cref="T:MaterialControls.MaterialComboBox"/> の 1 項目。
+            Material Design 3 のメニュー項目と同じ見た目（高さ 48・ホバー 8%・選択中はセカンダリコンテナ色）。
+            </summary>
+        </member>
+        <member name="T:MaterialControls.MaterialContextMenu">
+            <summary>
+            Material Design 3 の Menus に準拠したメニューコンテナ。
+            右クリックメニュー（<see cref="P:System.Windows.FrameworkElement.ContextMenu"/>）や、ボタンから開く
+            ドロップダウンメニューとして使う。項目は <see cref="T:MaterialControls.MaterialMenuItem"/> で定義し、
+            区切り線には <see cref="T:MaterialControls.MaterialDivider"/> を置ける。
+            </summary>
+        </member>
+        <member name="M:MaterialControls.MaterialContextMenu.GetContainerForItemOverride">
+            <summary>項目のコンテナとして <see cref="T:MaterialControls.MaterialMenuItem"/> を生成する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialContextMenu.IsItemItsOwnContainerOverride(System.Object)">
+            <summary>メニュー項目・区切り線はそのままコンテナとして使う。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialDataTable">
+            <summary>
+            Material Design の Data table に準拠したデータテーブル。
+            標準の <see cref="T:System.Windows.Controls.DataGrid"/> を継承しており、列定義・<see cref="P:System.Windows.Controls.ItemsControl.ItemsSource"/> /
+            並べ替え（<see cref="P:System.Windows.Controls.DataGridColumn.CanUserSort"/>）・選択がそのまま使える。
+            M3 のスタイル（ヘッダー・行ホバー・選択のセカンダリコンテナ色）を適用する。
+            </summary>
+        </member>
+        <member name="T:MaterialControls.MaterialDatePicker">
+            <summary>
+            Material Design 3 の Date pickers（Docked date picker）に準拠した日付選択。
+            テキスト入力欄 + カレンダーポップアップの構成。
+            標準の <see cref="T:System.Windows.Controls.DatePicker"/> を継承しており、<see cref="P:System.Windows.Controls.DatePicker.SelectedDate"/> /
+            <see cref="P:System.Windows.Controls.DatePicker.DisplayDateStart"/> / <see cref="P:System.Windows.Controls.DatePicker.BlackoutDates"/> などがそのまま使える。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialDatePicker.LabelProperty">
+            <summary><see cref="P:MaterialControls.MaterialDatePicker.Label"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialDatePicker.Label">
+            <summary>
+            フローティングラベル（項目名）。日付未選択・未フォーカス時は入力欄の中に大きく表示され、
+            フォーカスまたは選択があると上に小さく移動する。null で非表示。
+            </summary>
+        </member>
+        <member name="T:MaterialControls.MaterialDateRangePicker">
+            <summary>
+            Material Design 3 の Date pickers（Date range）相当の期間選択。
+            開始日と終了日の 2 つの <see cref="T:MaterialControls.MaterialDatePicker"/> を組み合わせ、
+            常に「開始日 ≤ 終了日」が保たれるように相互に制限・補正する。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialDateRangePicker.StartDateProperty">
+            <summary><see cref="P:MaterialControls.MaterialDateRangePicker.StartDate"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialDateRangePicker.EndDateProperty">
+            <summary><see cref="P:MaterialControls.MaterialDateRangePicker.EndDate"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialDateRangePicker.StartLabelProperty">
+            <summary><see cref="P:MaterialControls.MaterialDateRangePicker.StartLabel"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialDateRangePicker.EndLabelProperty">
+            <summary><see cref="P:MaterialControls.MaterialDateRangePicker.EndLabel"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialDateRangePicker.RangeChangedEvent">
+            <summary><see cref="E:MaterialControls.MaterialDateRangePicker.RangeChanged"/> のルーティングイベント。</summary>
+        </member>
+        <member name="E:MaterialControls.MaterialDateRangePicker.RangeChanged">
+            <summary>開始日または終了日が変化したときに発生する。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialDateRangePicker.StartDate">
+            <summary>期間の開始日。終了日より後を設定すると終了日も同日に補正される。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialDateRangePicker.EndDate">
+            <summary>期間の終了日。開始日より前を設定すると開始日も同日に補正される。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialDateRangePicker.StartLabel">
+            <summary>開始日側のラベル。既定は「開始日」。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialDateRangePicker.EndLabel">
+            <summary>終了日側のラベル。既定は「終了日」。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialDialog">
+            <summary>
+            Material Design 3 の Dialogs（Basic dialog）に準拠したダイアログ。
+            ウィンドウ内のオーバーレイとしてスクリム（半透明の幕）と中央のカードを表示する。
+            アイコン・見出し・本文（<see cref="P:System.Windows.Controls.ContentControl.Content"/>）・最大 2 つのアクションを持ち、
+            スクリムのクリックや Esc キーでも閉じられる。通常は最前面の Grid の最後に配置する。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialDialog.IsOpenProperty">
+            <summary><see cref="P:MaterialControls.MaterialDialog.IsOpen"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialDialog.TitleProperty">
+            <summary><see cref="P:MaterialControls.MaterialDialog.Title"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialDialog.IconProperty">
+            <summary><see cref="P:MaterialControls.MaterialDialog.Icon"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialDialog.PrimaryActionContentProperty">
+            <summary><see cref="P:MaterialControls.MaterialDialog.PrimaryActionContent"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialDialog.SecondaryActionContentProperty">
+            <summary><see cref="P:MaterialControls.MaterialDialog.SecondaryActionContent"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialDialog.PrimaryActionCommandProperty">
+            <summary><see cref="P:MaterialControls.MaterialDialog.PrimaryActionCommand"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialDialog.SecondaryActionCommandProperty">
+            <summary><see cref="P:MaterialControls.MaterialDialog.SecondaryActionCommand"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialDialog.CloseOnScrimClickProperty">
+            <summary><see cref="P:MaterialControls.MaterialDialog.CloseOnScrimClick"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialDialog.PrimaryActionClickEvent">
+            <summary><see cref="E:MaterialControls.MaterialDialog.PrimaryActionClick"/> のルーティングイベント。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialDialog.SecondaryActionClickEvent">
+            <summary><see cref="E:MaterialControls.MaterialDialog.SecondaryActionClick"/> のルーティングイベント。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialDialog.ClosedEvent">
+            <summary><see cref="E:MaterialControls.MaterialDialog.Closed"/> のルーティングイベント。</summary>
+        </member>
+        <member name="E:MaterialControls.MaterialDialog.PrimaryActionClick">
+            <summary>主アクション（確定側）が押されたときに発生する（発生後は自動的に閉じる）。</summary>
+        </member>
+        <member name="E:MaterialControls.MaterialDialog.SecondaryActionClick">
+            <summary>副アクション（キャンセル側）が押されたときに発生する（発生後は自動的に閉じる）。</summary>
+        </member>
+        <member name="E:MaterialControls.MaterialDialog.Closed">
+            <summary>ダイアログが閉じられたときに発生する（理由を問わない）。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialDialog.IsOpen">
+            <summary>ダイアログが表示中かどうか。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialDialog.Title">
+            <summary>見出し。null で非表示。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialDialog.Icon">
+            <summary>
+            見出しの上に表示するアイコン。Segoe Fluent Icons のグリフ文字列などを指定する。
+            null で非表示。アイコンがあるとき見出しは中央揃えになる（M3 仕様)。
+            </summary>
+        </member>
+        <member name="P:MaterialControls.MaterialDialog.PrimaryActionContent">
+            <summary>主アクション（確定側）のボタン内容（例:「OK」）。null で非表示。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialDialog.SecondaryActionContent">
+            <summary>副アクション（キャンセル側）のボタン内容（例:「キャンセル」）。null で非表示。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialDialog.PrimaryActionCommand">
+            <summary>主アクション押下時に実行するコマンド（MVVM 用）。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialDialog.SecondaryActionCommand">
+            <summary>副アクション押下時に実行するコマンド（MVVM 用）。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialDialog.CloseOnScrimClick">
+            <summary>スクリム（背景の幕）のクリックで閉じるかどうか。既定は true。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialDialog.Show">
+            <summary>ダイアログを表示する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialDialog.Close">
+            <summary>ダイアログを閉じる。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialDialog.OnApplyTemplate">
+            <summary>テンプレート内のアクションボタンとスクリムにハンドラーを接続する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialDialog.OnPreviewKeyDown(System.Windows.Input.KeyEventArgs)">
+            <summary>Esc キーでダイアログを閉じる。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialDivider">
+            <summary>
+            Material Design 3 の Divider に準拠した区切り線。
+            リスト項目やセクションの間に置く 1px の線。<see cref="P:MaterialControls.MaterialDivider.Orientation"/> で水平 / 垂直を切り替える。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialDivider.OrientationProperty">
+            <summary><see cref="P:MaterialControls.MaterialDivider.Orientation"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialDivider.Orientation">
+            <summary>線の向き。既定は <see cref="F:System.Windows.Controls.Orientation.Horizontal"/>（水平線）。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialExpansionPanel">
+            <summary>
+            Material Design 3 の List（展開可能な項目）に準拠した開閉セクション。
+            ヘッダー（<see cref="P:System.Windows.Controls.HeaderedContentControl.Header"/>）をクリックすると本文
+            （<see cref="P:System.Windows.Controls.ContentControl.Content"/>）が開閉する。設定画面やヘルプの
+            アコーディオン（FAQ）などに使う。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialExpansionPanel.IsExpandedProperty">
+            <summary><see cref="P:MaterialControls.MaterialExpansionPanel.IsExpanded"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialExpansionPanel.IconProperty">
+            <summary><see cref="P:MaterialControls.MaterialExpansionPanel.Icon"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialExpansionPanel.SupportingTextProperty">
+            <summary><see cref="P:MaterialControls.MaterialExpansionPanel.SupportingText"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialExpansionPanel.ExpandedChangedEvent">
+            <summary><see cref="E:MaterialControls.MaterialExpansionPanel.ExpandedChanged"/> のルーティングイベント。</summary>
+        </member>
+        <member name="E:MaterialControls.MaterialExpansionPanel.ExpandedChanged">
+            <summary>開閉状態が変化したときに発生する。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialExpansionPanel.IsExpanded">
+            <summary>本文が開いているかどうか。既定は false（閉じている）。双方向バインド既定。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialExpansionPanel.Icon">
+            <summary>ヘッダー左の任意アイコン。Segoe Fluent Icons のグリフ文字列など。null で非表示。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialExpansionPanel.SupportingText">
+            <summary>ヘッダーの下に表示する補助テキスト（2 行目）。null で非表示。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialExpansionPanel.Toggle">
+            <summary>本文の開閉を反転する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialExpansionPanel.OnApplyTemplate">
+            <summary>テンプレート内のヘッダーにクリックハンドラーを接続する。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialExtendedFab">
+            <summary>
+            Material Design 3 の Extended FAB（ラベル付き FAB）に準拠したボタン。
+            アイコンとテキストラベルで最重要アクションを表す。配色は <see cref="T:MaterialControls.MaterialFab"/> と共通の
+            <see cref="T:MaterialControls.FabColor"/> を使う。<see cref="P:MaterialControls.MaterialExtendedFab.Icon"/> を省略するとラベルのみになる。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialExtendedFab.ColorProperty">
+            <summary><see cref="P:MaterialControls.MaterialExtendedFab.Color"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialExtendedFab.IconProperty">
+            <summary><see cref="P:MaterialControls.MaterialExtendedFab.Icon"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialExtendedFab.CornerRadiusProperty">
+            <summary><see cref="P:MaterialControls.MaterialExtendedFab.CornerRadius"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialExtendedFab.Color">
+            <summary>FAB の配色バリアント。既定は <see cref="F:MaterialControls.FabColor.Primary"/>。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialExtendedFab.Icon">
+            <summary>
+            ラベルの前に表示するアイコン。Segoe Fluent Icons のグリフ文字列（例: <c>&amp;#xE710;</c>）や
+            <c>Path</c> などを指定する。null の場合はラベルのみ表示する。
+            </summary>
+        </member>
+        <member name="P:MaterialControls.MaterialExtendedFab.CornerRadius">
+            <summary>角の丸み。既定は 16（M3 仕様）。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialFab">
+            <summary>
+            Material Design 3 の Floating action button（FAB）に準拠したボタン。
+            画面上の最重要アクションを表す。<see cref="P:MaterialControls.MaterialFab.Color"/> で配色、<see cref="P:MaterialControls.MaterialFab.Size"/> で大きさを切り替える。
+            コンテンツにはアイコン（フォントグリフや <c>Path</c>）を配置する想定。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialFab.ColorProperty">
+            <summary><see cref="P:MaterialControls.MaterialFab.Color"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialFab.SizeProperty">
+            <summary><see cref="P:MaterialControls.MaterialFab.Size"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialFab.CornerRadiusProperty">
+            <summary><see cref="P:MaterialControls.MaterialFab.CornerRadius"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialFab.Color">
+            <summary>FAB の配色バリアント。既定は <see cref="F:MaterialControls.FabColor.Primary"/>。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialFab.Size">
+            <summary>FAB のサイズバリアント。既定は <see cref="F:MaterialControls.FabSize.Standard"/>。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialFab.CornerRadius">
+            <summary>角の丸み。既定は 16（サイズにより 12 / 16 / 28 が自動適用される）。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialFabMenu">
+            <summary>
+            Material Design 3（Expressive）の FAB menu に準拠した展開メニュー付き FAB。
+            メイン FAB を押すと、Items に並べたアクションボタン（<see cref="T:MaterialControls.MaterialExtendedFab"/> など）が
+            上方向に展開される。アクションを押すと自動で閉じる。
+            画面右下に <c>HorizontalAlignment="Right" VerticalAlignment="Bottom"</c> で配置する想定。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialFabMenu.IconProperty">
+            <summary><see cref="P:MaterialControls.MaterialFabMenu.Icon"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialFabMenu.ColorProperty">
+            <summary><see cref="P:MaterialControls.MaterialFabMenu.Color"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialFabMenu.IsOpenProperty">
+            <summary><see cref="P:MaterialControls.MaterialFabMenu.IsOpen"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialFabMenu.#ctor">
+            <summary>メニュー内のボタン押下で自動的に閉じるハンドラーを登録する。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialFabMenu.Icon">
+            <summary>メイン FAB のアイコン。既定は追加（+、E710）。展開中は 45° 回転して × に見える。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialFabMenu.Color">
+            <summary>メイン FAB の配色バリアント。既定は <see cref="F:MaterialControls.FabColor.Primary"/>。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialFabMenu.IsOpen">
+            <summary>メニューが展開中かどうか。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialFabMenu.OnApplyTemplate">
+            <summary>テンプレート内のメイン FAB にハンドラーを接続する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialFabMenu.PrepareContainerForItemOverride(System.Windows.DependencyObject,System.Object)">
+            <summary>生成されたコンテナを右寄せ + 縦間隔 12 で配置する。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialFullScreenDialog">
+            <summary>
+            Material Design 3 の Full-screen dialog に準拠した全画面ダイアログ。
+            新規作成・編集など、入力量が多くひとまとまりの作業をウィンドウ全面で行う。
+            上部に閉じる（×）・タイトル・確定アクションのヘッダーを持ち、
+            本文（<see cref="P:System.Windows.Controls.ContentControl.Content"/>）は自動でスクロールする。
+            通常は最前面の Grid の最後に配置する。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialFullScreenDialog.IsOpenProperty">
+            <summary><see cref="P:MaterialControls.MaterialFullScreenDialog.IsOpen"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialFullScreenDialog.TitleProperty">
+            <summary><see cref="P:MaterialControls.MaterialFullScreenDialog.Title"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialFullScreenDialog.ConfirmActionContentProperty">
+            <summary><see cref="P:MaterialControls.MaterialFullScreenDialog.ConfirmActionContent"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialFullScreenDialog.ConfirmCommandProperty">
+            <summary><see cref="P:MaterialControls.MaterialFullScreenDialog.ConfirmCommand"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialFullScreenDialog.ConfirmClickEvent">
+            <summary><see cref="E:MaterialControls.MaterialFullScreenDialog.ConfirmClick"/> のルーティングイベント。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialFullScreenDialog.ClosedEvent">
+            <summary><see cref="E:MaterialControls.MaterialFullScreenDialog.Closed"/> のルーティングイベント。</summary>
+        </member>
+        <member name="E:MaterialControls.MaterialFullScreenDialog.ConfirmClick">
+            <summary>確定アクションが押されたときに発生する（発生後は自動的に閉じる）。</summary>
+        </member>
+        <member name="E:MaterialControls.MaterialFullScreenDialog.Closed">
+            <summary>ダイアログが閉じられたときに発生する（理由を問わない）。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialFullScreenDialog.IsOpen">
+            <summary>ダイアログが表示中かどうか。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialFullScreenDialog.Title">
+            <summary>ヘッダーのタイトル。null で非表示。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialFullScreenDialog.ConfirmActionContent">
+            <summary>ヘッダー右端の確定アクション（例:「保存」）。null で非表示。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialFullScreenDialog.ConfirmCommand">
+            <summary>確定アクション押下時に実行するコマンド（MVVM 用）。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialFullScreenDialog.Show">
+            <summary>ダイアログを表示する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialFullScreenDialog.Close">
+            <summary>ダイアログを閉じる。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialFullScreenDialog.OnApplyTemplate">
+            <summary>テンプレート内の閉じる・確定ボタンにハンドラーを接続する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialFullScreenDialog.OnPreviewKeyDown(System.Windows.Input.KeyEventArgs)">
+            <summary>Esc キーでダイアログを閉じる。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialIconButton">
+            <summary>
+            Material Design 3 の Icon buttons に準拠したアイコンボタン。
+            <see cref="P:MaterialControls.MaterialIconButton.Variant"/> で Standard / Filled / Tonal / Outlined の 4 種類を切り替える。
+            <see cref="P:MaterialControls.MaterialIconButton.IsToggleMode"/> を true にすると選択状態（<see cref="P:System.Windows.Controls.Primitives.ToggleButton.IsChecked"/>）で
+            見た目が変わるトグルボタンとして動作する。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialIconButton.VariantProperty">
+            <summary><see cref="P:MaterialControls.MaterialIconButton.Variant"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialIconButton.IsToggleModeProperty">
+            <summary><see cref="P:MaterialControls.MaterialIconButton.IsToggleMode"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialIconButton.CornerRadiusProperty">
+            <summary><see cref="P:MaterialControls.MaterialIconButton.CornerRadius"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialIconButton.Variant">
+            <summary>ボタンの外観バリアント。既定は <see cref="F:MaterialControls.IconButtonVariant.Standard"/>。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialIconButton.IsToggleMode">
+            <summary>
+            トグル（選択可能）ボタンとして使うかどうか。既定は false。
+            true の場合、クリックで <see cref="P:System.Windows.Controls.Primitives.ToggleButton.IsChecked"/> が切り替わり、
+            選択状態に応じた配色（M3 の selected / unselected）が適用される。
+            </summary>
+        </member>
+        <member name="P:MaterialControls.MaterialIconButton.CornerRadius">
+            <summary>角の丸み。既定は 20（40 × 40 の完全な丸）。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialIconButton.OnToggle">
+            <summary>
+            トグルモードのときだけ選択状態を切り替える。
+            通常ボタンとして使う場合（<see cref="P:MaterialControls.MaterialIconButton.IsToggleMode"/> = false）はクリックしても
+            <see cref="P:System.Windows.Controls.Primitives.ToggleButton.IsChecked"/> を変化させない。
+            </summary>
+        </member>
+        <member name="T:MaterialControls.MaterialLinearProgress">
+            <summary>
+            Material Design 3 の Progress indicators（Linear）に準拠した水平プログレスバー。
+            <see cref="T:System.Windows.Controls.ProgressBar"/> を継承しており、<see cref="P:System.Windows.Controls.Primitives.RangeBase.Value"/> による確定表示と、
+            <see cref="P:System.Windows.Controls.ProgressBar.IsIndeterminate"/> = true の不確定表示（スライドアニメーション）に対応する。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialLinearProgress.CornerRadiusProperty">
+            <summary><see cref="P:MaterialControls.MaterialLinearProgress.CornerRadius"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialLinearProgress.CornerRadius">
+            <summary>トラックとインジケーターの角の丸み。既定は 2（M3 仕様、高さ 4 に対応）。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialList">
+            <summary>
+            Material Design 3 の Lists に準拠したリスト。
+            項目は <see cref="T:MaterialControls.MaterialListItem"/>（先頭アイコン + 見出し + 補助テキスト + 末尾コンテンツ）。
+            <see cref="T:System.Windows.Controls.ListBox"/> を継承しており、選択・<see cref="P:System.Windows.Controls.ItemsControl.ItemsSource"/> がそのまま使える。
+            </summary>
+        </member>
+        <member name="M:MaterialControls.MaterialList.GetContainerForItemOverride">
+            <summary>項目のコンテナとして <see cref="T:MaterialControls.MaterialListItem"/> を生成する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialList.IsItemItsOwnContainerOverride(System.Object)">
+            <summary>項目が <see cref="T:MaterialControls.MaterialListItem"/> ならそのままコンテナとして使う。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialListItem">
+            <summary>
+            <see cref="T:MaterialControls.MaterialList"/> の 1 項目。Material Design 3 の List item の構造
+            （先頭アイコン → 見出し + 補助テキスト → 末尾コンテンツ）を持つ。
+            見出しは <see cref="P:System.Windows.Controls.ContentControl.Content"/> に指定する。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialListItem.LeadingIconProperty">
+            <summary><see cref="P:MaterialControls.MaterialListItem.LeadingIcon"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialListItem.SupportingTextProperty">
+            <summary><see cref="P:MaterialControls.MaterialListItem.SupportingText"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialListItem.TrailingContentProperty">
+            <summary><see cref="P:MaterialControls.MaterialListItem.TrailingContent"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialListItem.LeadingIcon">
+            <summary>
+            見出しの前に表示するアイコン。Segoe Fluent Icons のグリフ文字列や
+            <c>Image</c> / <c>Path</c> などを指定する。null で非表示。
+            </summary>
+        </member>
+        <member name="P:MaterialControls.MaterialListItem.SupportingText">
+            <summary>見出しの下に表示する補助テキスト（2 行目）。null で非表示（1 行項目になる）。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialListItem.TrailingContent">
+            <summary>末尾（右端）に表示するコンテンツ。日時・アイコン・チェックなど。null で非表示。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialLoadingIndicator">
+            <summary>
+            Material Design 3（Expressive）の Loading indicator に準拠した読み込み表示。
+            角丸四角形と円の間で形を変えながら回転する図形で「処理中」を表す。
+            所要時間が読めない読み込みに使う（進捗率がわかる場合は
+            <see cref="T:MaterialControls.MaterialCircularProgress"/> / <see cref="T:MaterialControls.MaterialLinearProgress"/> を使う）。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialLoadingIndicator.IsActiveProperty">
+            <summary><see cref="P:MaterialControls.MaterialLoadingIndicator.IsActive"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialLoadingIndicator.ContainedProperty">
+            <summary><see cref="P:MaterialControls.MaterialLoadingIndicator.Contained"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialLoadingIndicator.IsActive">
+            <summary>
+            動作中かどうか。既定は true。false にするとアニメーションが止まり非表示になる
+            （読み込み完了時に false にする）。
+            </summary>
+        </member>
+        <member name="P:MaterialControls.MaterialLoadingIndicator.Contained">
+            <summary>背景の円形コンテナを表示するかどうか。既定は false。
+            コンテンツの上に重ねるときなど、背景と分離したい場面で true にする。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialMenuBar">
+            <summary>
+            Material Design のスタイルを適用したメニューバー。
+            ウィンドウ上部に置く File / Edit 型の水平メニュー。
+            標準の <see cref="T:System.Windows.Controls.Menu"/> を継承しており、項目は <see cref="T:MaterialControls.MaterialMenuItem"/> で定義する。
+            トップレベル項目のサブメニューは下方向に、入れ子のサブメニューは右方向に開く。
+            </summary>
+        </member>
+        <member name="M:MaterialControls.MaterialMenuBar.GetContainerForItemOverride">
+            <summary>項目のコンテナとして <see cref="T:MaterialControls.MaterialMenuItem"/> を生成する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialMenuBar.IsItemItsOwnContainerOverride(System.Object)">
+            <summary>項目・区切り線はそのままコンテナとして使う。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialMenuItem">
+            <summary>
+            <see cref="T:MaterialControls.MaterialContextMenu"/> の 1 項目。
+            <see cref="P:System.Windows.Controls.HeaderedItemsControl.Header"/> にラベル、<see cref="P:System.Windows.Controls.MenuItem.Icon"/> に先頭アイコン
+            （Segoe Fluent Icons のグリフ文字列など）、<see cref="P:System.Windows.Controls.MenuItem.InputGestureText"/> に
+            ショートカット表示を指定する。子項目を持たせるとサブメニューになる。
+            </summary>
+        </member>
+        <member name="M:MaterialControls.MaterialMenuItem.GetContainerForItemOverride">
+            <summary>サブメニュー項目のコンテナとして <see cref="T:MaterialControls.MaterialMenuItem"/> を生成する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialMenuItem.IsItemItsOwnContainerOverride(System.Object)">
+            <summary>メニュー項目・区切り線はそのままコンテナとして使う。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialNavigationBar">
+            <summary>
+            Material Design 3 の Navigation bar に準拠した下部ナビゲーション。
+            3〜5 個の主要な遷移先を等幅で並べ、選択中の項目をピル形状のインジケーターで示す。
+            <see cref="T:System.Windows.Controls.ListBox"/> を継承しており、選択・<see cref="P:System.Windows.Controls.ItemsControl.ItemsSource"/> がそのまま使える。
+            </summary>
+        </member>
+        <member name="M:MaterialControls.MaterialNavigationBar.GetContainerForItemOverride">
+            <summary>項目のコンテナとして <see cref="T:MaterialControls.MaterialNavigationBarItem"/> を生成する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialNavigationBar.IsItemItsOwnContainerOverride(System.Object)">
+            <summary>項目が <see cref="T:MaterialControls.MaterialNavigationBarItem"/> ならそのままコンテナとして使う。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialNavigationBarItem">
+            <summary>
+            <see cref="T:MaterialControls.MaterialNavigationBar"/> の 1 項目（遷移先）。
+            アイコン（<see cref="P:MaterialControls.MaterialNavigationBarItem.Icon"/>）とラベル（<see cref="P:System.Windows.Controls.ContentControl.Content"/>）で構成され、
+            選択中はアイコンの背後にピル形状のインジケーターが表示される。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialNavigationBarItem.IconProperty">
+            <summary><see cref="P:MaterialControls.MaterialNavigationBarItem.Icon"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialNavigationBarItem.Icon">
+            <summary>
+            項目のアイコン。Segoe Fluent Icons のグリフ文字列を指定する。
+            未読表示が必要な場合は <see cref="T:MaterialControls.MaterialBadge"/> で包んだ要素も置ける。
+            </summary>
+        </member>
+        <member name="T:MaterialControls.MaterialNavigationDrawer">
+            <summary>
+            Material Design 3 の Navigation drawer に準拠したナビゲーションドロワー。
+            多数の遷移先やセクション分けが必要なアプリで、画面左に項目一覧を表示する。
+            レイアウトに常設する Standard モード（既定）と、スクリム付きで重ねる
+            Modal モード（<see cref="P:MaterialControls.MaterialNavigationDrawer.IsModal"/> = true）を選べる。
+            <see cref="T:System.Windows.Controls.ListBox"/> を継承しており、項目には <see cref="T:MaterialControls.MaterialNavigationDrawerItem"/> のほか
+            セクション見出しの <see cref="T:System.Windows.Controls.TextBlock"/> や <see cref="T:MaterialControls.MaterialDivider"/> も直接置ける。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialNavigationDrawer.HeaderProperty">
+            <summary><see cref="P:MaterialControls.MaterialNavigationDrawer.Header"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialNavigationDrawer.IsModalProperty">
+            <summary><see cref="P:MaterialControls.MaterialNavigationDrawer.IsModal"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialNavigationDrawer.IsOpenProperty">
+            <summary><see cref="P:MaterialControls.MaterialNavigationDrawer.IsOpen"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialNavigationDrawer.CloseOnScrimClickProperty">
+            <summary><see cref="P:MaterialControls.MaterialNavigationDrawer.CloseOnScrimClick"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialNavigationDrawer.DrawerWidthProperty">
+            <summary><see cref="P:MaterialControls.MaterialNavigationDrawer.DrawerWidth"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialNavigationDrawer.ClosedEvent">
+            <summary><see cref="E:MaterialControls.MaterialNavigationDrawer.Closed"/> のルーティングイベント。</summary>
+        </member>
+        <member name="E:MaterialControls.MaterialNavigationDrawer.Closed">
+            <summary>ドロワーが閉じられたときに発生する（理由を問わない）。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialNavigationDrawer.Header">
+            <summary>ドロワー上部に表示するコンテンツ（アプリ名など）。null で非表示。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialNavigationDrawer.IsModal">
+            <summary>
+            スクリム付きのオーバーレイ（Modal drawer）として表示するかどうか。既定は false（常設の Standard drawer）。
+            Modal で使う場合は最前面の Grid に配置し、初期状態は <see cref="P:MaterialControls.MaterialNavigationDrawer.IsOpen"/> = false にする。
+            </summary>
+        </member>
+        <member name="P:MaterialControls.MaterialNavigationDrawer.IsOpen">
+            <summary>ドロワーが表示中かどうか。既定は true（Standard 用）。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialNavigationDrawer.CloseOnScrimClick">
+            <summary>スクリムのクリックで閉じるかどうか。既定は true（<see cref="P:MaterialControls.MaterialNavigationDrawer.IsModal"/> = true のときのみ有効）。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialNavigationDrawer.DrawerWidth">
+            <summary>ドロワーの幅。既定は 300（M3 標準は 360）。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialNavigationDrawer.Show">
+            <summary>ドロワーを表示する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialNavigationDrawer.Close">
+            <summary>ドロワーを閉じる。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialNavigationDrawer.GetContainerForItemOverride">
+            <summary>項目のコンテナとして <see cref="T:MaterialControls.MaterialNavigationDrawerItem"/> を生成する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialNavigationDrawer.IsItemItsOwnContainerOverride(System.Object)">
+            <summary>
+            項目・セクション見出し（<see cref="T:System.Windows.Controls.TextBlock"/>）・区切り線（<see cref="T:MaterialControls.MaterialDivider"/>）は
+            そのままコンテナとして使う（選択対象にならない）。
+            </summary>
+        </member>
+        <member name="M:MaterialControls.MaterialNavigationDrawer.OnApplyTemplate">
+            <summary>テンプレート内のスクリムにハンドラーを接続する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialNavigationDrawer.OnPreviewKeyDown(System.Windows.Input.KeyEventArgs)">
+            <summary>Esc キーでドロワーを閉じる（Modal のときのみ）。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialNavigationDrawerItem">
+            <summary>
+            <see cref="T:MaterialControls.MaterialNavigationDrawer"/> の 1 項目（遷移先）。
+            アイコン（<see cref="P:MaterialControls.MaterialNavigationDrawerItem.Icon"/>）・ラベル（<see cref="P:System.Windows.Controls.ContentControl.Content"/>）・
+            末尾テキスト（<see cref="P:MaterialControls.MaterialNavigationDrawerItem.TrailingText"/>、件数など）で構成され、
+            選択中は全幅のピル形状（セカンダリコンテナ色）になる。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialNavigationDrawerItem.IconProperty">
+            <summary><see cref="P:MaterialControls.MaterialNavigationDrawerItem.Icon"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialNavigationDrawerItem.TrailingTextProperty">
+            <summary><see cref="P:MaterialControls.MaterialNavigationDrawerItem.TrailingText"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialNavigationDrawerItem.Icon">
+            <summary>項目のアイコン。Segoe Fluent Icons のグリフ文字列を指定する。null で非表示。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialNavigationDrawerItem.TrailingText">
+            <summary>末尾（右端）に表示するテキスト。未読件数など。null で非表示。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialNavigationRail">
+            <summary>
+            Material Design 3 の Navigation rail に準拠した縦型ナビゲーション。
+            デスクトップの横長画面で、画面左端に主要な遷移先（3〜7 個）を縦に並べる。
+            上部の <see cref="P:MaterialControls.MaterialNavigationRail.Header"/> にはメニューボタンや FAB を置ける。
+            <see cref="T:System.Windows.Controls.ListBox"/> を継承しており、選択・<see cref="P:System.Windows.Controls.ItemsControl.ItemsSource"/> がそのまま使える。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialNavigationRail.HeaderProperty">
+            <summary><see cref="P:MaterialControls.MaterialNavigationRail.Header"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialNavigationRail.ItemsVerticalAlignmentProperty">
+            <summary><see cref="P:MaterialControls.MaterialNavigationRail.ItemsVerticalAlignment"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialNavigationRail.Header">
+            <summary>レール上部に表示するコンテンツ（メニューボタン・FAB など）。null で非表示。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialNavigationRail.ItemsVerticalAlignment">
+            <summary>項目群の縦位置。既定は <see cref="F:System.Windows.VerticalAlignment.Center"/>（M3 の中央寄せ）。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialNavigationRail.GetContainerForItemOverride">
+            <summary>項目のコンテナとして <see cref="T:MaterialControls.MaterialNavigationRailItem"/> を生成する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialNavigationRail.IsItemItsOwnContainerOverride(System.Object)">
+            <summary>項目が <see cref="T:MaterialControls.MaterialNavigationRailItem"/> ならそのままコンテナとして使う。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialNavigationRailItem">
+            <summary>
+            <see cref="T:MaterialControls.MaterialNavigationRail"/> の 1 項目（遷移先）。
+            アイコン（<see cref="P:MaterialControls.MaterialNavigationRailItem.Icon"/>）とラベル（<see cref="P:System.Windows.Controls.ContentControl.Content"/>）で構成され、
+            選択中はアイコンの背後にピル形状のインジケーターが表示される。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialNavigationRailItem.IconProperty">
+            <summary><see cref="P:MaterialControls.MaterialNavigationRailItem.Icon"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialNavigationRailItem.Icon">
+            <summary>
+            項目のアイコン。Segoe Fluent Icons のグリフ文字列を指定する。
+            未読表示が必要な場合は <see cref="T:MaterialControls.MaterialBadge"/> で包んだ要素も置ける。
+            </summary>
+        </member>
+        <member name="T:MaterialControls.MaterialRadioButton">
+            <summary>
+            Material Design 3 の Radio button に準拠したラジオボタン。
+            標準の <see cref="T:System.Windows.Controls.RadioButton"/> を継承しており、<see cref="P:System.Windows.Controls.RadioButton.GroupName"/> による
+            排他選択がそのまま使える。
+            </summary>
+        </member>
+        <member name="T:MaterialControls.MaterialRangeSlider">
+            <summary>
+            Material Design 3 の Sliders（Range slider）に準拠した範囲選択スライダー。
+            2 つのつまみで下限（<see cref="P:MaterialControls.MaterialRangeSlider.LowerValue"/>）と上限（<see cref="P:MaterialControls.MaterialRangeSlider.UpperValue"/>）を選ぶ。
+            価格帯・期間などの範囲指定に使う。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialRangeSlider.ThumbSize">
+            <summary>つまみの幅（見た目 20px + 余白。中心位置の計算に使う）。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialRangeSlider.MinimumProperty">
+            <summary><see cref="P:MaterialControls.MaterialRangeSlider.Minimum"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialRangeSlider.MaximumProperty">
+            <summary><see cref="P:MaterialControls.MaterialRangeSlider.Maximum"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialRangeSlider.LowerValueProperty">
+            <summary><see cref="P:MaterialControls.MaterialRangeSlider.LowerValue"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialRangeSlider.UpperValueProperty">
+            <summary><see cref="P:MaterialControls.MaterialRangeSlider.UpperValue"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialRangeSlider.TickFrequencyProperty">
+            <summary><see cref="P:MaterialControls.MaterialRangeSlider.TickFrequency"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialRangeSlider.IsSnapToTickEnabledProperty">
+            <summary><see cref="P:MaterialControls.MaterialRangeSlider.IsSnapToTickEnabled"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialRangeSlider.RangeChangedEvent">
+            <summary><see cref="E:MaterialControls.MaterialRangeSlider.RangeChanged"/> のルーティングイベント。</summary>
+        </member>
+        <member name="E:MaterialControls.MaterialRangeSlider.RangeChanged">
+            <summary>下限または上限が変化したときに発生する。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialRangeSlider.Minimum">
+            <summary>選択可能な最小値。既定は 0。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialRangeSlider.Maximum">
+            <summary>選択可能な最大値。既定は 100。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialRangeSlider.LowerValue">
+            <summary>選択範囲の下限。常に <see cref="P:MaterialControls.MaterialRangeSlider.Minimum"/> 以上・<see cref="P:MaterialControls.MaterialRangeSlider.UpperValue"/> 以下に丸められる。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialRangeSlider.UpperValue">
+            <summary>選択範囲の上限。常に <see cref="P:MaterialControls.MaterialRangeSlider.LowerValue"/> 以上・<see cref="P:MaterialControls.MaterialRangeSlider.Maximum"/> 以下に丸められる。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialRangeSlider.TickFrequency">
+            <summary>スナップの刻み幅。既定は 1（<see cref="P:MaterialControls.MaterialRangeSlider.IsSnapToTickEnabled"/> = true のとき有効）。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialRangeSlider.IsSnapToTickEnabled">
+            <summary>値を <see cref="P:MaterialControls.MaterialRangeSlider.TickFrequency"/> の刻みにスナップするかどうか。既定は false。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialRangeSlider.OnApplyTemplate">
+            <summary>テンプレート内のつまみにドラッグハンドラーを接続する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialRangeSlider.OnRenderSizeChanged(System.Windows.SizeChangedInfo)">
+            <summary>サイズの変化に応じてつまみと選択区間の表示位置を更新する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialRangeSlider.UpdateVisuals">
+            <summary>値の割合からつまみの位置と選択区間の帯を再配置する。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialSearchBar">
+            <summary>
+            Material Design 3 の Search（Search bar）に準拠した検索バー。
+            丸型のコンテナに先頭アイコン・プレースホルダー・クリアボタンを備える。
+            <see cref="T:System.Windows.Controls.TextBox"/> を継承しており、<see cref="P:System.Windows.Controls.TextBox.Text"/> や入力操作はそのまま使える。
+            Enter キーで <see cref="E:MaterialControls.MaterialSearchBar.Search"/> イベントと <see cref="P:MaterialControls.MaterialSearchBar.SearchCommand"/> が発火する。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialSearchBar.PlaceholderProperty">
+            <summary><see cref="P:MaterialControls.MaterialSearchBar.Placeholder"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialSearchBar.LeadingIconProperty">
+            <summary><see cref="P:MaterialControls.MaterialSearchBar.LeadingIcon"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialSearchBar.ShowClearButtonProperty">
+            <summary><see cref="P:MaterialControls.MaterialSearchBar.ShowClearButton"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialSearchBar.SearchCommandProperty">
+            <summary><see cref="P:MaterialControls.MaterialSearchBar.SearchCommand"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialSearchBar.HasTextProperty">
+            <summary><see cref="P:MaterialControls.MaterialSearchBar.HasText"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialSearchBar.SearchEvent">
+            <summary><see cref="E:MaterialControls.MaterialSearchBar.Search"/> のルーティングイベント。</summary>
+        </member>
+        <member name="E:MaterialControls.MaterialSearchBar.Search">
+            <summary>Enter キーで検索が実行されたときに発生する。検索語は <see cref="P:System.Windows.Controls.TextBox.Text"/> から取得する。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialSearchBar.Placeholder">
+            <summary>未入力時に表示するプレースホルダー。既定は「検索」。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialSearchBar.LeadingIcon">
+            <summary>先頭のアイコン。既定は検索アイコン（E721）。null で非表示。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialSearchBar.ShowClearButton">
+            <summary>入力中にクリア（×）ボタンを表示するかどうか。既定は true。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialSearchBar.SearchCommand">
+            <summary>Enter キー押下時に実行するコマンド。検索語（<see cref="P:System.Windows.Controls.TextBox.Text"/>）がパラメーターとして渡される。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialSearchBar.HasText">
+            <summary>テキストが入力されているかどうか（読み取り専用）。プレースホルダー・クリアボタンの表示制御に使う。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialSearchBar.OnApplyTemplate">
+            <summary>テンプレート内のクリアボタンにハンドラーを接続する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialSearchBar.OnTextChanged(System.Windows.Controls.TextChangedEventArgs)">
+            <summary>テキストの有無を <see cref="P:MaterialControls.MaterialSearchBar.HasText"/> に反映する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialSearchBar.OnKeyDown(System.Windows.Input.KeyEventArgs)">
+            <summary>Enter キーで検索を実行する。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialSearchView">
+            <summary>
+            Material Design 3 の Search（Search view）に準拠した候補付き検索バー。
+            <see cref="T:MaterialControls.MaterialSearchBar"/> の機能に加え、入力中に <see cref="P:MaterialControls.MaterialSearchView.SuggestionsSource"/> の
+            候補一覧をバーの下に表示し、クリックで確定できる。
+            候補の絞り込みは利用側が行う（<c>TextChanged</c> で <see cref="P:MaterialControls.MaterialSearchView.SuggestionsSource"/> を更新する）。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialSearchView.SuggestionsSourceProperty">
+            <summary><see cref="P:MaterialControls.MaterialSearchView.SuggestionsSource"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialSearchView.IsSuggestionsOpenProperty">
+            <summary><see cref="P:MaterialControls.MaterialSearchView.IsSuggestionsOpen"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialSearchView.SuggestionChosenEvent">
+            <summary><see cref="E:MaterialControls.MaterialSearchView.SuggestionChosen"/> のルーティングイベント。</summary>
+        </member>
+        <member name="E:MaterialControls.MaterialSearchView.SuggestionChosen">
+            <summary>候補が選択されたときに発生する（選択内容は <see cref="P:System.Windows.Controls.TextBox.Text"/> に反映済み）。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialSearchView.SuggestionsSource">
+            <summary>
+            表示する候補のコレクション。入力に応じた絞り込みは利用側で行い、
+            候補が空（または null）のとき一覧は自動的に閉じる。
+            </summary>
+        </member>
+        <member name="P:MaterialControls.MaterialSearchView.IsSuggestionsOpen">
+            <summary>候補一覧が表示中かどうか。通常は自動管理される。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialSearchView.OnApplyTemplate">
+            <summary>テンプレート内の候補一覧にハンドラーを接続する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialSearchView.OnTextChanged(System.Windows.Controls.TextChangedEventArgs)">
+            <summary>入力の変化に応じて候補一覧の開閉を更新する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialSearchView.OnIsKeyboardFocusWithinChanged(System.Windows.DependencyPropertyChangedEventArgs)">
+            <summary>フォーカスが外れたら候補一覧を閉じる。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialSearchView.OnPreviewKeyDown(System.Windows.Input.KeyEventArgs)">
+            <summary>Esc キーで候補一覧を閉じる（開いていないときは既定の動作）。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialSearchView.UpdateSuggestionsOpen">
+            <summary>フォーカスがあり候補が 1 件以上あるときだけ一覧を開く。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialSegment">
+            <summary>
+            <see cref="T:MaterialControls.MaterialSegmentedButton"/> 内の 1 セグメント。
+            選択状態（<see cref="P:System.Windows.Controls.ListBoxItem.IsSelected"/>）でチェックアイコンと選択配色が適用される。
+            角の丸みと区切り線は親の <see cref="T:MaterialControls.MaterialSegmentedButton"/> が位置に応じて自動設定する。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialSegment.CornerRadiusProperty">
+            <summary><see cref="P:MaterialControls.MaterialSegment.CornerRadius"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialSegment.CornerRadius">
+            <summary>角の丸み。両端のセグメントのみ親から外側の丸みが設定される。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialSegmentedButton">
+            <summary>
+            Material Design 3 の Segmented buttons に準拠した選択コントロール。
+            2〜5 個のセグメントから単一選択（既定）または複数選択する。
+            <see cref="T:System.Windows.Controls.ListBox"/> を継承しており、<see cref="P:System.Windows.Controls.ListBox.SelectionMode"/> と
+            <see cref="P:System.Windows.Controls.ItemsControl.ItemsSource"/> / <see cref="P:System.Windows.Controls.Primitives.Selector.SelectedItem"/> がそのまま使える。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialSegmentedButton.CornerRadiusProperty">
+            <summary><see cref="P:MaterialControls.MaterialSegmentedButton.CornerRadius"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialSegmentedButton.#ctor">
+            <summary>コンテナ生成の完了を監視し、各セグメントの形状を位置に応じて更新する。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialSegmentedButton.CornerRadius">
+            <summary>外周の角の丸み。既定は 20（高さ 40 の完全な丸）。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialSegmentedButton.GetContainerForItemOverride">
+            <summary>セグメントのコンテナとして <see cref="T:MaterialControls.MaterialSegment"/> を生成する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialSegmentedButton.IsItemItsOwnContainerOverride(System.Object)">
+            <summary>項目が <see cref="T:MaterialControls.MaterialSegment"/> ならそのままコンテナとして使う。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialSegmentedButton.OnItemsChanged(System.Collections.Specialized.NotifyCollectionChangedEventArgs)">
+            <summary>項目の増減時に各セグメントの形状（角の丸み・区切り線）を更新する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialSegmentedButton.UpdateSegmentShapes">
+            <summary>
+            先頭・末尾のセグメントだけ外側の角を丸め、末尾以外の右辺に 1px の区切り線を引く。
+            外周ボーダー（1px）の内側に収まるよう、丸みは外周より 1 小さくする。
+            </summary>
+        </member>
+        <member name="T:MaterialControls.MaterialSideSheet">
+            <summary>
+            Material Design 3 の Side sheets に準拠した横シート。
+            画面右端からスライドインするパネルに補足情報やフィルターなどの補助コンテンツを表示する。
+            スクリム付きのモーダル表示（既定）と、スクリムなしの表示を選べる。
+            通常は最前面の Grid の最後に配置する。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialSideSheet.IsOpenProperty">
+            <summary><see cref="P:MaterialControls.MaterialSideSheet.IsOpen"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialSideSheet.IsModalProperty">
+            <summary><see cref="P:MaterialControls.MaterialSideSheet.IsModal"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialSideSheet.CloseOnScrimClickProperty">
+            <summary><see cref="P:MaterialControls.MaterialSideSheet.CloseOnScrimClick"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialSideSheet.TitleProperty">
+            <summary><see cref="P:MaterialControls.MaterialSideSheet.Title"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialSideSheet.ShowCloseButtonProperty">
+            <summary><see cref="P:MaterialControls.MaterialSideSheet.ShowCloseButton"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialSideSheet.SheetWidthProperty">
+            <summary><see cref="P:MaterialControls.MaterialSideSheet.SheetWidth"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialSideSheet.ClosedEvent">
+            <summary><see cref="E:MaterialControls.MaterialSideSheet.Closed"/> のルーティングイベント。</summary>
+        </member>
+        <member name="E:MaterialControls.MaterialSideSheet.Closed">
+            <summary>シートが閉じられたときに発生する（理由を問わない）。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialSideSheet.IsOpen">
+            <summary>シートが表示中かどうか。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialSideSheet.IsModal">
+            <summary>スクリム（背景の幕）で背後を覆うかどうか。既定は true（モーダル）。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialSideSheet.CloseOnScrimClick">
+            <summary>スクリムのクリックで閉じるかどうか。既定は true（<see cref="P:MaterialControls.MaterialSideSheet.IsModal"/> = true のときのみ有効）。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialSideSheet.Title">
+            <summary>ヘッダーの見出し。null で非表示。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialSideSheet.ShowCloseButton">
+            <summary>ヘッダーの閉じる（×）ボタンを表示するかどうか。既定は true。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialSideSheet.SheetWidth">
+            <summary>シートの幅。既定は 320（M3 推奨は 256〜400）。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialSideSheet.Show">
+            <summary>シートを表示する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialSideSheet.Close">
+            <summary>シートを閉じる。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialSideSheet.OnApplyTemplate">
+            <summary>テンプレート内のスクリムと閉じるボタンにハンドラーを接続する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialSideSheet.OnPreviewKeyDown(System.Windows.Input.KeyEventArgs)">
+            <summary>Esc キーでシートを閉じる。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialSlider">
+            <summary>
+            Material Design 3 の Sliders に準拠したスライダー（水平方向）。
+            音量や明るさなど、範囲から値を選ぶ操作に使う。
+            標準の <see cref="T:System.Windows.Controls.Slider"/> を継承しており、<see cref="P:System.Windows.Controls.Primitives.RangeBase.Value"/> /
+            <see cref="P:System.Windows.Controls.Slider.TickFrequency"/> / <see cref="P:System.Windows.Controls.Slider.IsSnapToTickEnabled"/>（離散スライダー）がそのまま使える。
+            </summary>
+        </member>
+        <member name="T:MaterialControls.MaterialSnackbar">
+            <summary>
+            Material Design 3 の Snackbar に準拠した一時通知。
+            画面下部に短いメッセージを表示し、一定時間（既定 4 秒）で自動的に閉じる。
+            任意でアクションボタン（「元に戻す」など）と閉じるボタンを表示できる。
+            オーバーレイとして重ねられるよう、通常は最前面の Grid の最後に配置する。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialSnackbar.MessageProperty">
+            <summary><see cref="P:MaterialControls.MaterialSnackbar.Message"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialSnackbar.ActionContentProperty">
+            <summary><see cref="P:MaterialControls.MaterialSnackbar.ActionContent"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialSnackbar.ActionCommandProperty">
+            <summary><see cref="P:MaterialControls.MaterialSnackbar.ActionCommand"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialSnackbar.IsOpenProperty">
+            <summary><see cref="P:MaterialControls.MaterialSnackbar.IsOpen"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialSnackbar.AutoHideSecondsProperty">
+            <summary><see cref="P:MaterialControls.MaterialSnackbar.AutoHideSeconds"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialSnackbar.ShowCloseButtonProperty">
+            <summary><see cref="P:MaterialControls.MaterialSnackbar.ShowCloseButton"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialSnackbar.ActionClickEvent">
+            <summary><see cref="E:MaterialControls.MaterialSnackbar.ActionClick"/> のルーティングイベント。</summary>
+        </member>
+        <member name="E:MaterialControls.MaterialSnackbar.ActionClick">
+            <summary>アクションボタンが押されたときに発生する（発生後は自動的に閉じる）。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialSnackbar.Message">
+            <summary>表示するメッセージ。1〜2 行の短い文を想定する。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialSnackbar.ActionContent">
+            <summary>アクションボタンの内容（例:「元に戻す」）。null のときはボタンを表示しない。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialSnackbar.ActionCommand">
+            <summary>アクションボタン押下時に実行するコマンド（MVVM 用）。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialSnackbar.IsOpen">
+            <summary>スナックバーが表示中かどうか。true にすると表示し、自動クローズのタイマーが始まる。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialSnackbar.AutoHideSeconds">
+            <summary>自動的に閉じるまでの秒数。既定は 4。0 以下で自動クローズしない。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialSnackbar.ShowCloseButton">
+            <summary>閉じる（×）ボタンを表示するかどうか。既定は false。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialSnackbar.Show(System.String,System.Object)">
+            <summary>
+            メッセージを設定して表示する。すでに表示中の場合は内容を差し替えてタイマーをやり直す。
+            </summary>
+            <param name="message">表示するメッセージ。</param>
+            <param name="actionContent">アクションボタンの内容。null でボタンなし。</param>
+        </member>
+        <member name="M:MaterialControls.MaterialSnackbar.Hide">
+            <summary>スナックバーを閉じる。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialSnackbar.OnApplyTemplate">
+            <summary>テンプレート内のアクション・閉じるボタンにハンドラーを接続する。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialSplitButton">
+            <summary>
+            Material Design 3（Expressive）の Split button に準拠した分割ボタン。
+            左側が主アクション（<see cref="E:MaterialControls.MaterialSplitButton.Click"/> / <see cref="P:MaterialControls.MaterialSplitButton.Command"/>）、
+            右側の矢印が関連アクションのメニュー（<see cref="P:MaterialControls.MaterialSplitButton.Menu"/>）を開く。
+            配色は <see cref="T:MaterialControls.MaterialButton"/> と共通の <see cref="T:MaterialControls.ButtonVariant"/> を使う。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialSplitButton.ContentProperty">
+            <summary><see cref="P:MaterialControls.MaterialSplitButton.Content"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialSplitButton.CommandProperty">
+            <summary><see cref="P:MaterialControls.MaterialSplitButton.Command"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialSplitButton.CommandParameterProperty">
+            <summary><see cref="P:MaterialControls.MaterialSplitButton.CommandParameter"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialSplitButton.VariantProperty">
+            <summary><see cref="P:MaterialControls.MaterialSplitButton.Variant"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialSplitButton.MenuProperty">
+            <summary><see cref="P:MaterialControls.MaterialSplitButton.Menu"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialSplitButton.ClickEvent">
+            <summary><see cref="E:MaterialControls.MaterialSplitButton.Click"/> のルーティングイベント。</summary>
+        </member>
+        <member name="E:MaterialControls.MaterialSplitButton.Click">
+            <summary>主アクション（左側）が押されたときに発生する。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialSplitButton.Content">
+            <summary>主アクションのラベル。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialSplitButton.Command">
+            <summary>主アクション押下時に実行するコマンド（MVVM 用）。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialSplitButton.CommandParameter">
+            <summary><see cref="P:MaterialControls.MaterialSplitButton.Command"/> に渡すパラメーター。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialSplitButton.Variant">
+            <summary>ボタンの外観バリアント。既定は <see cref="F:MaterialControls.ButtonVariant.Filled"/>。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialSplitButton.Menu">
+            <summary>矢印（右側）で開くメニュー。<see cref="T:MaterialControls.MaterialMenuItem"/> を並べた
+            <see cref="T:MaterialControls.MaterialContextMenu"/> を指定する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialSplitButton.OnApplyTemplate">
+            <summary>テンプレート内の 2 つのボタンにハンドラーを接続する。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialSwitch">
+            <summary>
+            Material Design 3 の Switch に準拠したトグルスイッチ。
+            設定のオン/オフなど、即時に反映される二値の切り替えに使う。
+            <see cref="T:System.Windows.Controls.Primitives.ToggleButton"/> を継承しており、<see cref="P:System.Windows.Controls.Primitives.ToggleButton.IsChecked"/> /
+            <see cref="E:System.Windows.Controls.Primitives.ToggleButton.Checked"/> / <see cref="E:System.Windows.Controls.Primitives.ToggleButton.Unchecked"/> がそのまま使える。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialSwitch.ShowIconsProperty">
+            <summary><see cref="P:MaterialControls.MaterialSwitch.ShowIcons"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialSwitch.ShowIcons">
+            <summary>
+            つまみの中にオン（チェック）/ オフ（×）のアイコンを表示するかどうか。既定は false。
+            状態を強調したい設定画面などで true にする（M3 のアイコン付きスイッチ）。
+            </summary>
+        </member>
+        <member name="T:MaterialControls.MaterialTabControl">
+            <summary>
+            Material Design 3 の Tabs に準拠したタブコントロール。
+            同じ階層のコンテンツ群を切り替える。<see cref="P:MaterialControls.MaterialTabControl.Variant"/> で Primary / Secondary を切り替える。
+            <see cref="T:System.Windows.Controls.TabControl"/> を継承しており、タブは <see cref="T:MaterialControls.MaterialTabItem"/> で定義する。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialTabControl.VariantProperty">
+            <summary><see cref="P:MaterialControls.MaterialTabControl.Variant"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialTabControl.Variant">
+            <summary>タブの外観バリアント。既定は <see cref="F:MaterialControls.TabVariant.Primary"/>。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialTabControl.GetContainerForItemOverride">
+            <summary>タブのコンテナとして <see cref="T:MaterialControls.MaterialTabItem"/> を生成する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialTabControl.IsItemItsOwnContainerOverride(System.Object)">
+            <summary>項目が <see cref="T:MaterialControls.MaterialTabItem"/> ならそのままコンテナとして使う。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialTabItem">
+            <summary>
+            <see cref="T:MaterialControls.MaterialTabControl"/> の 1 タブ。
+            <see cref="P:System.Windows.Controls.HeaderedContentControl.Header"/> にラベル、<see cref="P:System.Windows.Controls.ContentControl.Content"/> に
+            タブの中身を指定する。<see cref="P:MaterialControls.MaterialTabItem.Icon"/> を設定するとラベルの上にアイコンが表示される。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialTabItem.IconProperty">
+            <summary><see cref="P:MaterialControls.MaterialTabItem.Icon"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialTabItem.Icon">
+            <summary>ラベルの上に表示するアイコン。Segoe Fluent Icons のグリフ文字列など。null で非表示。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialTextField">
+            <summary>
+            Material Design 3 の Text fields に準拠したテキスト入力欄。
+            <see cref="P:MaterialControls.MaterialTextField.Variant"/> で Filled / Outlined を切り替える。
+            フォーカスまたは入力があるとラベルが上に小さく移動する（フローティングラベル）。
+            標準の <see cref="T:System.Windows.Controls.TextBox"/> を継承しており、<see cref="P:System.Windows.Controls.TextBox.Text"/> や入力操作はそのまま使える。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialTextField.VariantProperty">
+            <summary><see cref="P:MaterialControls.MaterialTextField.Variant"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialTextField.LabelProperty">
+            <summary><see cref="P:MaterialControls.MaterialTextField.Label"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialTextField.SupportingTextProperty">
+            <summary><see cref="P:MaterialControls.MaterialTextField.SupportingText"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialTextField.ErrorTextProperty">
+            <summary><see cref="P:MaterialControls.MaterialTextField.ErrorText"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialTextField.LeadingIconProperty">
+            <summary><see cref="P:MaterialControls.MaterialTextField.LeadingIcon"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialTextField.TrailingIconProperty">
+            <summary><see cref="P:MaterialControls.MaterialTextField.TrailingIcon"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialTextField.HasTextProperty">
+            <summary><see cref="P:MaterialControls.MaterialTextField.HasText"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialTextField.HasErrorProperty">
+            <summary><see cref="P:MaterialControls.MaterialTextField.HasError"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialTextField.Variant">
+            <summary>入力欄の外観バリアント。既定は <see cref="F:MaterialControls.TextFieldVariant.Filled"/>。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialTextField.Label">
+            <summary>フローティングラベル（項目名）。null で非表示。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialTextField.SupportingText">
+            <summary>入力欄の下に表示する補足説明。null で非表示。エラー時は <see cref="P:MaterialControls.MaterialTextField.ErrorText"/> に置き換わる。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialTextField.ErrorText">
+            <summary>
+            エラーメッセージ。null または空文字以外を設定するとエラー状態
+            （赤い下線 / 枠 + メッセージ表示）になる。null に戻すと解除される。
+            </summary>
+        </member>
+        <member name="P:MaterialControls.MaterialTextField.LeadingIcon">
+            <summary>先頭のアイコン。Segoe Fluent Icons のグリフ文字列など。null で非表示。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialTextField.TrailingIcon">
+            <summary>末尾のアイコン。null で非表示。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialTextField.HasText">
+            <summary>テキストが入力されているかどうか（読み取り専用）。ラベルの位置制御に使う。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialTextField.HasError">
+            <summary>エラー状態かどうか（読み取り専用）。<see cref="P:MaterialControls.MaterialTextField.ErrorText"/> の有無で決まる。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialTextField.OnTextChanged(System.Windows.Controls.TextChangedEventArgs)">
+            <summary>テキストの有無を <see cref="P:MaterialControls.MaterialTextField.HasText"/> に反映する。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialTheme">
+            <summary>
+            MaterialControls のカラーテーマ。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialTheme.Light">
+            <summary>ライトテーマ（既定）。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialTheme.Dark">
+            <summary>ダークテーマ。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialThemeManager">
+            <summary>
+            MaterialControls のライト / ダークテーマを切り替えるヘルパー。
+            ダークテーマのカラートークン辞書（MaterialColorsDark.xaml）を
+            <see cref="P:System.Windows.Application.Resources"/> に追加・削除することで、
+            DynamicResource 参照している全コントロールの配色を一括で切り替える。
+            </summary>
+        </member>
+        <member name="P:MaterialControls.MaterialThemeManager.CurrentTheme">
+            <summary>現在適用中のテーマ。既定は <see cref="F:MaterialControls.MaterialTheme.Light"/>。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialThemeManager.Apply(MaterialControls.MaterialTheme)">
+            <summary>
+            指定したテーマを適用する。アプリ起動後いつ呼んでもよい
+            （表示中の画面にも即座に反映される）。
+            </summary>
+            <param name="theme">適用するテーマ。</param>
+            <exception cref="T:System.InvalidOperationException">WPF アプリケーションが初期化されていない場合。</exception>
+        </member>
+        <member name="M:MaterialControls.MaterialThemeManager.Toggle">
+            <summary>ライト ⇔ ダークを反転して適用する。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialTimePicker">
+            <summary>
+            Material Design 3 の Time pickers（Time input）に準拠した時刻入力。
+            時・分の 2 桁入力欄と、12 時間制のときの午前 / 午後トグルで構成される。
+            値は <see cref="P:MaterialControls.MaterialTimePicker.SelectedTime"/>（<see cref="T:System.TimeSpan"/>?）で取得・設定する。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialTimePicker.SelectedTimeProperty">
+            <summary><see cref="P:MaterialControls.MaterialTimePicker.SelectedTime"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialTimePicker.LabelProperty">
+            <summary><see cref="P:MaterialControls.MaterialTimePicker.Label"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialTimePicker.Is24HoursProperty">
+            <summary><see cref="P:MaterialControls.MaterialTimePicker.Is24Hours"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialTimePicker.SelectedTimeChangedEvent">
+            <summary><see cref="E:MaterialControls.MaterialTimePicker.SelectedTimeChanged"/> のルーティングイベント。</summary>
+        </member>
+        <member name="E:MaterialControls.MaterialTimePicker.SelectedTimeChanged">
+            <summary><see cref="P:MaterialControls.MaterialTimePicker.SelectedTime"/> が変化したときに発生する。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialTimePicker.SelectedTime">
+            <summary>選択された時刻。未入力のときは null。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialTimePicker.Label">
+            <summary>フローティングラベル（項目名）。null で非表示。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialTimePicker.Is24Hours">
+            <summary>24 時間制で表示するかどうか。既定は true。false で午前 / 午後トグルが表示される。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialTimePicker.OnApplyTemplate">
+            <summary>テンプレート内の入力欄・午前 / 午後トグルにハンドラーを接続する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialTimePicker.SetPeriod(System.Boolean)">
+            <summary>午前 / 午後を排他で切り替えて時刻を確定する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialTimePicker.Commit">
+            <summary>入力欄の内容を解析して <see cref="P:MaterialControls.MaterialTimePicker.SelectedTime"/> に反映する。不正な入力は元の表示に戻す。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialTimePicker.UpdateDisplay">
+            <summary><see cref="P:MaterialControls.MaterialTimePicker.SelectedTime"/> を入力欄と午前 / 午後トグルに反映する。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialTimePickerDial">
+            <summary>
+            Material Design 3 の Time pickers（Dial）に準拠したダイヤル式時刻選択。
+            時計の文字盤をクリック / ドラッグして時刻を選ぶ。時を選ぶと自動で分の選択に切り替わる。
+            24 時間制専用（外側リング = 1〜12、内側リング = 13〜0）。
+            テキスト入力式の <see cref="T:MaterialControls.MaterialTimePicker"/> と用途に応じて使い分ける。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialTimePickerDial.DialSize">
+            <summary>文字盤の直径。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialTimePickerDial.OuterRadius">
+            <summary>外側リングのラベル半径。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialTimePickerDial.InnerRadius">
+            <summary>内側リング（13〜0 時）のラベル半径。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialTimePickerDial.RingThreshold">
+            <summary>外側 / 内側リングの判定しきい値。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialTimePickerDial.SelectedTimeProperty">
+            <summary><see cref="P:MaterialControls.MaterialTimePickerDial.SelectedTime"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialTimePickerDial.ModeProperty">
+            <summary><see cref="P:MaterialControls.MaterialTimePickerDial.Mode"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialTimePickerDial.SelectedTimeChangedEvent">
+            <summary><see cref="E:MaterialControls.MaterialTimePickerDial.SelectedTimeChanged"/> のルーティングイベント。</summary>
+        </member>
+        <member name="E:MaterialControls.MaterialTimePickerDial.SelectedTimeChanged">
+            <summary><see cref="P:MaterialControls.MaterialTimePickerDial.SelectedTime"/> が変化したときに発生する。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialTimePickerDial.SelectedTime">
+            <summary>選択された時刻。未選択のときは null（文字盤の針は表示されない）。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialTimePickerDial.Mode">
+            <summary>選択対象（時 / 分）。時を選ぶと自動で <see cref="F:MaterialControls.TimePickerDialMode.Minutes"/> に切り替わる。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialTimePickerDial.OnApplyTemplate">
+            <summary>テンプレート内の文字盤キャンバスとヘッダーにハンドラーを接続する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialTimePickerDial.HandlePoint(System.Windows.Point)">
+            <summary>クリック位置の角度・距離から時または分を決定する。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialTimePickerDial.Rebuild">
+            <summary>文字盤（ラベル・針・選択ドット）とヘッダーの表示を作り直す。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialToolbar">
+            <summary>
+            Material Design 3（Expressive）の Toolbar（Floating toolbar）に準拠したツールバー。
+            ピル形状のコンテナに、文脈に応じたアクション（<see cref="T:MaterialControls.MaterialIconButton"/> など）を並べる。
+            コンテンツの上に浮かせて配置し、編集ツール・書式設定などの操作群をまとめる。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialToolbar.VibrantProperty">
+            <summary><see cref="P:MaterialControls.MaterialToolbar.Vibrant"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialToolbar.OrientationProperty">
+            <summary><see cref="P:MaterialControls.MaterialToolbar.Orientation"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialToolbar.Vibrant">
+            <summary>
+            強調配色（プライマリコンテナ色）にするかどうか。既定は false（サーフェス色）。
+            画面の主役となるツールバーで true にする（M3 の vibrant バリアント）。
+            </summary>
+        </member>
+        <member name="P:MaterialControls.MaterialToolbar.Orientation">
+            <summary>ツールバーの向き。既定は <see cref="F:System.Windows.Controls.Orientation.Horizontal"/>。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialToolbar.PrepareContainerForItemOverride(System.Windows.DependencyObject,System.Object)">
+            <summary>生成されたコンテナに項目間の間隔（2px）を適用する。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialTooltip">
+            <summary>
+            Material Design 3 の Tooltips に準拠したツールチップ。
+            <see cref="P:MaterialControls.MaterialTooltip.Variant"/> で Plain（短いラベル）/ Rich（見出し + 本文のカード）を切り替える。
+            WPF 標準の <see cref="T:System.Windows.Controls.ToolTip"/> を継承しているため、任意の要素の
+            <c>ToolTip</c> プロパティにそのまま設定できる。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialTooltip.VariantProperty">
+            <summary><see cref="P:MaterialControls.MaterialTooltip.Variant"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialTooltip.TitleProperty">
+            <summary><see cref="P:MaterialControls.MaterialTooltip.Title"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialTooltip.CornerRadiusProperty">
+            <summary><see cref="P:MaterialControls.MaterialTooltip.CornerRadius"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialTooltip.Variant">
+            <summary>ツールチップの外観バリアント。既定は <see cref="F:MaterialControls.TooltipVariant.Plain"/>。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialTooltip.Title">
+            <summary>Rich バリアントの見出し。null または空文字で非表示。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialTooltip.CornerRadius">
+            <summary>角の丸み。既定は 4（Rich バリアントでは 12 が自動適用される）。</summary>
+        </member>
+        <member name="T:MaterialControls.MaterialTopAppBar">
+            <summary>
+            Material Design 3 の Top app bar に準拠した上部アプリバー。
+            左からナビゲーションアイコン・タイトル・右端にアクション群を配置する。
+            アクションは <see cref="T:System.Windows.Controls.ItemsControl"/> の Items として指定する
+            （<see cref="T:MaterialControls.MaterialIconButton"/> を並べる想定）。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.MaterialTopAppBar.VariantProperty">
+            <summary><see cref="P:MaterialControls.MaterialTopAppBar.Variant"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialTopAppBar.TitleProperty">
+            <summary><see cref="P:MaterialControls.MaterialTopAppBar.Title"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialTopAppBar.NavigationIconProperty">
+            <summary><see cref="P:MaterialControls.MaterialTopAppBar.NavigationIcon"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialTopAppBar.NavigationCommandProperty">
+            <summary><see cref="P:MaterialControls.MaterialTopAppBar.NavigationCommand"/> の依存関係プロパティ。</summary>
+        </member>
+        <member name="F:MaterialControls.MaterialTopAppBar.NavigationClickEvent">
+            <summary><see cref="E:MaterialControls.MaterialTopAppBar.NavigationClick"/> のルーティングイベント。</summary>
+        </member>
+        <member name="E:MaterialControls.MaterialTopAppBar.NavigationClick">
+            <summary>ナビゲーションアイコンが押されたときに発生する。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialTopAppBar.Variant">
+            <summary>アプリバーの外観バリアント。既定は <see cref="F:MaterialControls.TopAppBarVariant.Small"/>。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialTopAppBar.Title">
+            <summary>タイトル。<see cref="P:MaterialControls.MaterialTopAppBar.Variant"/> に応じて 1 行目または 2 行目に表示される。</summary>
+        </member>
+        <member name="P:MaterialControls.MaterialTopAppBar.NavigationIcon">
+            <summary>
+            左端のナビゲーションアイコン。Segoe Fluent Icons のグリフ文字列
+            （例: <c>&amp;#xE700;</c> = メニュー、<c>&amp;#xE72B;</c> = 戻る）を指定する。null で非表示。
+            </summary>
+        </member>
+        <member name="P:MaterialControls.MaterialTopAppBar.NavigationCommand">
+            <summary>ナビゲーションアイコン押下時に実行するコマンド（MVVM 用）。</summary>
+        </member>
+        <member name="M:MaterialControls.MaterialTopAppBar.OnApplyTemplate">
+            <summary>テンプレート内のナビゲーションボタンにハンドラーを接続する。</summary>
+        </member>
+        <member name="T:MaterialControls.TabVariant">
+            <summary>
+            <see cref="T:MaterialControls.MaterialTabControl"/> の外観バリアント。
+            Material Design 3 の Tabs の 2 種類に対応する。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.TabVariant.Primary">
+            <summary>主要な切り替え（既定）。選択ラベルはプライマリ色、インジケーターは丸角。</summary>
+        </member>
+        <member name="F:MaterialControls.TabVariant.Secondary">
+            <summary>ページ内の補助的な切り替え。選択ラベルは OnSurface、インジケーターはフラット。</summary>
+        </member>
+        <member name="T:MaterialControls.TextFieldVariant">
+            <summary>
+            <see cref="T:MaterialControls.MaterialTextField"/> の外観バリアント。
+            Material Design 3 の Text fields の 2 種類に対応する。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.TextFieldVariant.Filled">
+            <summary>塗りつぶし + 下線（既定）。フォームの標準的な入力欄。</summary>
+        </member>
+        <member name="F:MaterialControls.TextFieldVariant.Outlined">
+            <summary>枠線のみ。カードの上など背景と区別したい場面に使う。</summary>
+        </member>
+        <member name="T:MaterialControls.TimePickerDialMode">
+            <summary>
+            <see cref="T:MaterialControls.MaterialTimePickerDial"/> の選択対象。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.TimePickerDialMode.Hours">
+            <summary>時を選択中（既定）。</summary>
+        </member>
+        <member name="F:MaterialControls.TimePickerDialMode.Minutes">
+            <summary>分を選択中。</summary>
+        </member>
+        <member name="T:MaterialControls.TooltipVariant">
+            <summary>
+            <see cref="T:MaterialControls.MaterialTooltip"/> の外観バリアント。
+            Material Design 3 の Tooltips の 2 種類に対応する。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.TooltipVariant.Plain">
+            <summary>短いラベルのみの標準ツールチップ（既定）。アイコンボタンの説明など。</summary>
+        </member>
+        <member name="F:MaterialControls.TooltipVariant.Rich">
+            <summary>見出しと本文を持つカード型ツールチップ。補足説明が必要な場面に使う。</summary>
+        </member>
+        <member name="T:MaterialControls.TopAppBarVariant">
+            <summary>
+            <see cref="T:MaterialControls.MaterialTopAppBar"/> の外観バリアント。
+            Material Design 3 の Top app bar の 4 種類に対応する。
+            </summary>
+        </member>
+        <member name="F:MaterialControls.TopAppBarVariant.Small">
+            <summary>高さ 64・タイトル左寄せ（既定）。最も一般的。</summary>
+        </member>
+        <member name="F:MaterialControls.TopAppBarVariant.CenterAligned">
+            <summary>高さ 64・タイトル中央寄せ。トップ画面など。</summary>
+        </member>
+        <member name="F:MaterialControls.TopAppBarVariant.Medium">
+            <summary>高さ 112・見出しを 2 行目に大きく表示（24）。</summary>
+        </member>
+        <member name="F:MaterialControls.TopAppBarVariant.Large">
+            <summary>高さ 152・見出しを 2 行目にさらに大きく表示（28）。</summary>
+        </member>
+        <member name="T:XamlGeneratedNamespace.GeneratedInternalTypeHelper">
+            <summary>
+            GeneratedInternalTypeHelper
+            </summary>
+        </member>
+        <member name="M:XamlGeneratedNamespace.GeneratedInternalTypeHelper.CreateInstance(System.Type,System.Globalization.CultureInfo)">
+            <summary>
+            CreateInstance
+            </summary>
+        </member>
+        <member name="M:XamlGeneratedNamespace.GeneratedInternalTypeHelper.GetPropertyValue(System.Reflection.PropertyInfo,System.Object,System.Globalization.CultureInfo)">
+            <summary>
+            GetPropertyValue
+            </summary>
+        </member>
+        <member name="M:XamlGeneratedNamespace.GeneratedInternalTypeHelper.SetPropertyValue(System.Reflection.PropertyInfo,System.Object,System.Object,System.Globalization.CultureInfo)">
+            <summary>
+            SetPropertyValue
+            </summary>
+        </member>
+        <member name="M:XamlGeneratedNamespace.GeneratedInternalTypeHelper.CreateDelegate(System.Type,System.Object,System.String)">
+            <summary>
+            CreateDelegate
+            </summary>
+        </member>
+        <member name="M:XamlGeneratedNamespace.GeneratedInternalTypeHelper.AddEventHandler(System.Reflection.EventInfo,System.Object,System.Delegate)">
+            <summary>
+            AddEventHandler
+            </summary>
+        </member>
+    </members>
+</doc>

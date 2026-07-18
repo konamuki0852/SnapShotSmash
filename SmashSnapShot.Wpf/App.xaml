@@ -4,6 +4,22 @@
              xmlns:conv="clr-namespace:SmashSnapShot.Wpf.Converters"
              StartupUri="Views/MainWindow.xaml">
     <Application.Resources>
+      <ResourceDictionary>
+        <ResourceDictionary.MergedDictionaries>
+            <!-- Material Design 3 コントロール（自作 MaterialControls.dll）の基盤リソース。
+                 色/タイポグラフィ/シェイプ/エレベーション/モーションのトークンを取り込む。
+                 ダーク配色は App.xaml.cs の MaterialThemeManager.Apply(Dark) で上書きする。 -->
+            <ResourceDictionary Source="pack://application:,,,/MaterialControls;component/Themes/MaterialResources.xaml"/>
+        </ResourceDictionary.MergedDictionaries>
+
+        <!-- ブランド色の踏襲: Material の Primary トークンを本アプリの赤アクセントに上書きする
+             （直接エントリはマージ辞書より優先されるため、M3 の構造のまま配色だけ本アプリらしくなる）。
+             商標配慮: これは本アプリ独自の配色であり Google/Material ブランドの再現を意図しない。 -->
+        <SolidColorBrush x:Key="MaterialPrimaryBrush" Color="#E5484D"/>
+        <SolidColorBrush x:Key="MaterialOnPrimaryBrush" Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="MaterialPrimaryContainerBrush" Color="#5A1518"/>
+        <SolidColorBrush x:Key="MaterialOnPrimaryContainerBrush" Color="#FFDAD9"/>
+        <SolidColorBrush x:Key="MaterialInversePrimaryBrush" Color="#E5484D"/>
 
         <!-- カラーパレット（Web版のダークテーマを踏襲） -->
         <SolidColorBrush x:Key="BgBrush" Color="#14161A"/>
@@ -303,5 +319,6 @@
             <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
         </Style>
 
+      </ResourceDictionary>
     </Application.Resources>
 </Application>

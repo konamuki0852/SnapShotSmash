@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:SmashSnapShot.Wpf.ViewModels"
         xmlns:views="clr-namespace:SmashSnapShot.Wpf.Views"
+        xmlns:m="clr-namespace:MaterialControls;assembly=MaterialControls"
         Title="SmashSnapShot - スマブラSP録画自動カット"
         Width="980" Height="780" MinWidth="720" MinHeight="560"
         WindowStartupLocation="CenterScreen"
@@ -66,7 +67,7 @@
                             <TextBlock Text="ここに録画ファイルをドラッグ＆ドロップ（複数可）" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center"/>
                             <TextBlock Text="対応形式: mp4 / mov / mkv / ts / m2ts / avi / webm"
                                        Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" Margin="0,6,0,14"/>
-                            <Button Content="ファイルを選択...（複数可）" Style="{StaticResource SecondaryButton}"
+                            <m:MaterialButton Content="ファイルを選択...（複数可）" Variant="Outlined"
                                     HorizontalAlignment="Center" Command="{Binding SelectFileCommand}"/>
                         </StackPanel>
                     </Border>
@@ -96,14 +97,14 @@
                         </StackPanel>
                     </Border>
 
-                    <Button Content="カット処理を開始" Style="{StaticResource PrimaryButton}"
+                    <m:MaterialButton Content="カット処理を開始" Variant="Filled" Height="44" FontSize="15"
                             HorizontalAlignment="Center" Command="{Binding StartCommand}"/>
 
                     <Border Height="1" Background="{StaticResource LineBrush}" Margin="0,20,0,14"/>
                     <TextBlock Text="すでに分割済みの動画から作る" HorizontalAlignment="Center"
                                Foreground="{StaticResource MutedBrush}" Margin="0,0,0,10"/>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                        <Button Content="ショート動画化" Style="{StaticResource SecondaryButton}"
+                        <m:MaterialButton Content="ショート動画化" Variant="Outlined"
                                 Command="{Binding OpenShortFormFromFileCommand}"/>
                     </StackPanel>
                 </StackPanel>
@@ -185,9 +186,9 @@
                     <TextBlock Text="20秒を超えるシーンを「対戦」として自動選択済みです。キャラ選択や待機所が混ざっていたらチェックを外してください。"
                                Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" TextWrapping="Wrap" Margin="0,6,0,12"/>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,14">
-                        <Button Content="すべて選択" Style="{StaticResource SecondaryButton}" Padding="10,4"
+                        <m:MaterialButton Content="すべて選択" Variant="Text"
                                 Command="{Binding SelectAllCommand}"/>
-                        <Button Content="すべて解除" Style="{StaticResource SecondaryButton}" Padding="10,4" Margin="8,0,0,0"
+                        <m:MaterialButton Content="すべて解除" Variant="Text" Margin="8,0,0,0"
                                 Command="{Binding DeselectAllCommand}"/>
                     </StackPanel>
                     <ItemsControl ItemsSource="{Binding Scenes}" HorizontalAlignment="Center"
@@ -206,9 +207,9 @@
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
                         <TextBlock Text="{Binding SelectedCountText}" Foreground="{StaticResource MutedBrush}"
                                    VerticalAlignment="Center" Margin="0,0,16,0"/>
-                        <Button Content="選択した試合を保存..." Style="{StaticResource PrimaryButton}"
+                        <m:MaterialButton Content="選択した試合を保存..." Variant="Filled" Height="44" FontSize="15"
                                 Command="{Binding SaveSelectedCommand}"/>
-                        <Button Content="ホーム画面に戻る" Style="{StaticResource SecondaryButton}" Margin="10,0,0,0"
+                        <m:MaterialButton Content="ホーム画面に戻る" Variant="Outlined" Margin="10,0,0,0"
                                 Command="{Binding BackToHomeFromReviewCommand}"
                                 ToolTip="動画を保存せずにホーム画面へ戻ります（検出した対戦シーンは破棄されます）"/>
                     </StackPanel>
@@ -251,9 +252,9 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
-                        <Button Content="保存先フォルダを開く" Style="{StaticResource SecondaryButton}"
+                        <m:MaterialButton Content="保存先フォルダを開く" Variant="Outlined"
                                 Command="{Binding OpenOutputFolderCommand}" Margin="0,0,10,0"/>
-                        <Button Content="ホーム画面に戻る" Style="{StaticResource PrimaryButton}"
+                        <m:MaterialButton Content="ホーム画面に戻る" Variant="Filled" Height="44" FontSize="15"
                                 Command="{Binding ResetCommand}"/>
                     </StackPanel>
                 </StackPanel>
