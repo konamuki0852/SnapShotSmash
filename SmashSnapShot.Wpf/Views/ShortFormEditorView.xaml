@@ -4,6 +4,7 @@
         xmlns:views="clr-namespace:SmashSnapShot.Wpf.Views"
         xmlns:ctl="clr-namespace:SmashSnapShot.Wpf.Controls"
         xmlns:conv="clr-namespace:SmashSnapShot.Wpf.Converters"
+        xmlns:m="clr-namespace:MaterialControls;assembly=MaterialControls"
         Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}"
         FontFamily="Yu Gothic UI" Focusable="True" PreviewKeyDown="View_PreviewKeyDown">
 
@@ -74,10 +75,10 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
-                <Button x:Name="PlayBtn" Grid.Column="0" Grid.Row="0" Content="▶" Width="44"
-                        Style="{StaticResource SecondaryButton}" Click="PlayPause_Click" Margin="0,0,8,0"
+                <m:MaterialButton x:Name="PlayBtn" Grid.Column="0" Grid.Row="0" Content="▶" Width="44"
+                        Variant="Filled" Click="PlayPause_Click" Margin="0,0,8,0"
                         ToolTip="再生 / 一時停止"/>
-                <Slider x:Name="Seek" Grid.Column="1" Grid.Row="0" VerticalAlignment="Center" IsMoveToPointEnabled="True"
+                <m:MaterialSlider x:Name="Seek" Grid.Column="1" Grid.Row="0" VerticalAlignment="Center" IsMoveToPointEnabled="True"
                         Thumb.DragStarted="Seek_DragStarted" Thumb.DragCompleted="Seek_DragCompleted"
                         ValueChanged="Seek_ValueChanged"/>
                 <TextBlock x:Name="TimeText" Grid.Column="2" Grid.Row="0" Text="0:00.0" VerticalAlignment="Center"
@@ -112,10 +113,10 @@
                 </StackPanel>
             </Grid>
 
-            <CheckBox Content="セーフエリアを表示（ボタンが被る領域）" Margin="0,10,0,0"
+            <m:MaterialCheckBox Content="セーフエリアを表示（ボタンが被る領域）" Margin="0,10,0,0"
                       Checked="SafeArea_Toggle" Unchecked="SafeArea_Toggle"
                       ToolTip="各SNSのUI（ステータスバー・操作ボタン等）が重なる領域を破線で表示します。書き出し結果には含まれません。"/>
-            <CheckBox Content="対戦カード（冒頭のキャラ）を下部に合成" Margin="0,8,0,0"
+            <m:MaterialCheckBox Content="対戦カード（冒頭のキャラ）を下部に合成" Margin="0,8,0,0"
                       IsChecked="{Binding MatchupEnabled}"
                       ToolTip="試合冒頭のVS画面（対戦キャラ）を切り出し、動画下部に重ねて合成します。"/>
 
@@ -133,15 +134,15 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <Slider Grid.Column="0" Minimum="0" Maximum="{Binding TotalDuration}"
+                        <m:MaterialSlider Grid.Column="0" Minimum="0" Maximum="{Binding TotalDuration}"
                                 Value="{Binding ThumbnailTime, Mode=TwoWay}" IsMoveToPointEnabled="True"
                                 VerticalAlignment="Center"/>
                         <TextBlock Grid.Column="1" Text="{Binding ThumbnailTimeText}" MinWidth="48"
                                    TextAlignment="Right" VerticalAlignment="Center"
                                    Foreground="{StaticResource MutedBrush}" Margin="8,0,0,0"/>
                     </Grid>
-                    <Button Content="再生中の位置をサムネにする" Style="{StaticResource SecondaryButton}"
-                            HorizontalAlignment="Left" Margin="0,8,0,0" Padding="12,5" Click="ThumbFromPlayer_Click"/>
+                    <m:MaterialButton Content="再生中の位置をサムネにする" Variant="Outlined"
+                            HorizontalAlignment="Left" Margin="0,8,0,0" Click="ThumbFromPlayer_Click"/>
                   </StackPanel>
                 </Expander>
             </Border>
@@ -151,12 +152,12 @@
                 <Expander Style="{StaticResource Section}" Header="中間カット（不要区間を除去して詰める）">
                   <StackPanel>
                     <StackPanel Orientation="Horizontal">
-                        <Button Content="削除開始" Style="{StaticResource SecondaryButton}" Padding="12,5" Click="CutStart_Click"/>
-                        <Button Content="ここまで削除（即トリミング）" Style="{StaticResource SecondaryButton}" Padding="12,5" Margin="8,0,0,0" Click="CutEnd_Click"/>
+                        <m:MaterialButton Content="削除開始" Variant="Outlined" Click="CutStart_Click"/>
+                        <m:MaterialButton Content="ここまで削除（即トリミング）" Variant="Outlined" Margin="8,0,0,0" Click="CutEnd_Click"/>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <Button Content="↶ 戻る" Style="{StaticResource SecondaryButton}" Padding="12,5" Command="{Binding UndoCommand}"/>
-                        <Button Content="↷ やり直し" Style="{StaticResource SecondaryButton}" Padding="12,5" Margin="8,0,0,0" Command="{Binding RedoCommand}"/>
+                        <m:MaterialButton Content="↶ 戻る" Variant="Text" Command="{Binding UndoCommand}"/>
+                        <m:MaterialButton Content="↷ やり直し" Variant="Text" Margin="8,0,0,0" Command="{Binding RedoCommand}"/>
                     </StackPanel>
                     <TextBlock Text="{Binding PendingText}" Foreground="{StaticResource MutedBrush}" Margin="0,6,0,0" TextWrapping="Wrap"/>
                     <ItemsControl ItemsSource="{Binding RemoveRanges}" Margin="0,6,0,0">
@@ -193,8 +194,8 @@
             <StackPanel>
 
                 <!-- 設定（歯車）: レイアウトなど普段触らない項目は別ウィンドウへ -->
-                <Button Content="⚙ レイアウト設定" Style="{StaticResource SecondaryButton}"
-                        HorizontalAlignment="Right" Padding="12,5" Margin="0,0,0,8"
+                <m:MaterialButton Content="⚙ レイアウト設定" Variant="Text"
+                        HorizontalAlignment="Right" Margin="0,0,0,8"
                         ToolTip="行の高さ（レイアウト）を別ウィンドウで調整"
                         Click="OpenLayoutSettings_Click"/>
 
@@ -202,15 +203,15 @@
                 <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,12">
                     <Expander Style="{StaticResource Section}" Header="プリセット">
                         <StackPanel>
-                            <ComboBox ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}"
+                            <m:MaterialComboBox ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}"
                                       DisplayMemberPath="DisplayName"/>
                             <TextBlock Text="{Binding ResultDurationText}" Foreground="{StaticResource MutedBrush}" Margin="0,8,0,0"/>
                             <TextBlock Text="現在の全パラメータ（位置・色・フォント・レイアウト・BGM・出力など）をファイルに保存／読み込みできます。"
                                        Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,10,0,4"/>
                             <StackPanel Orientation="Horizontal">
-                                <Button Content="設定を保存..." Style="{StaticResource SecondaryButton}" Padding="12,5"
+                                <m:MaterialButton Content="設定を保存..." Variant="Outlined"
                                         Command="{Binding SavePresetCommand}"/>
-                                <Button Content="設定を読込..." Style="{StaticResource SecondaryButton}" Padding="12,5" Margin="8,0,0,0"
+                                <m:MaterialButton Content="設定を読込..." Variant="Outlined" Margin="8,0,0,0"
                                         Command="{Binding LoadPresetCommand}"/>
                             </StackPanel>
                         </StackPanel>
@@ -245,7 +246,7 @@
                                             </Grid>
                                             <DockPanel Margin="0,8,0,0">
                                                 <TextBlock DockPanel.Dock="Left" Text="フォント" Width="70" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
-                                                <ComboBox SelectedItem="{Binding FontFamily}"
+                                                <m:MaterialComboBox SelectedItem="{Binding FontFamily}"
                                                           ItemsSource="{Binding DataContext.FontsView, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
                                             </DockPanel>
                                             <ctl:LabeledSlider Label="サイズ" LabelWidth="70" Minimum="24" Maximum="140"
@@ -270,7 +271,7 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
-                        <Button Content="＋ タイトル行を追加" Style="{StaticResource SecondaryButton}"
+                        <m:MaterialButton Content="＋ タイトル行を追加" Variant="Text"
                                 HorizontalAlignment="Left" Command="{Binding AddTitleLineCommand}"/>
                       </StackPanel>
                     </Expander>
@@ -281,7 +282,7 @@
                     <Expander Style="{StaticResource Section}" Header="コメント（下部・複数行可）">
                       <StackPanel>
                         <Grid Margin="0,0,0,8">
-                            <CheckBox Content="コメントを表示" IsChecked="{Binding CommentEnabled}" VerticalAlignment="Center"/>
+                            <m:MaterialCheckBox Content="コメントを表示" IsChecked="{Binding CommentEnabled}" VerticalAlignment="Center"/>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
                                         Visibility="{Binding CommentEnabled, Converter={StaticResource BVis}}">
                                 <TextBlock Text="帯色" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="0,0,6,0"/>
@@ -303,7 +304,7 @@
                                                 </Grid>
                                                 <DockPanel Margin="0,8,0,0">
                                                     <TextBlock DockPanel.Dock="Left" Text="フォント" Width="70" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
-                                                    <ComboBox SelectedItem="{Binding FontFamily}"
+                                                    <m:MaterialComboBox SelectedItem="{Binding FontFamily}"
                                                               ItemsSource="{Binding DataContext.FontsView, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
                                                 </DockPanel>
                                                 <ctl:LabeledSlider Label="サイズ" LabelWidth="70" Minimum="20" Maximum="120"
@@ -327,7 +328,7 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                            <Button Content="＋ コメント行を追加" Style="{StaticResource SecondaryButton}"
+                            <m:MaterialButton Content="＋ コメント行を追加" Variant="Text"
                                     HorizontalAlignment="Left" Command="{Binding AddCommentLineCommand}"/>
                         </StackPanel>
                       </StackPanel>
@@ -339,9 +340,9 @@
                     <Expander Style="{StaticResource Section}" Header="BGM">
                       <StackPanel>
                         <StackPanel Orientation="Horizontal">
-                            <Button Content="ファイルを選択" Style="{StaticResource SecondaryButton}" Padding="10,5"
+                            <m:MaterialButton Content="ファイルを選択" Variant="Outlined"
                                     Command="{Binding SelectBgmCommand}"/>
-                            <Button Content="解除" Style="{StaticResource SecondaryButton}" Padding="10,5" Margin="8,0,0,0"
+                            <m:MaterialButton Content="解除" Variant="Text" Margin="8,0,0,0"
                                     Command="{Binding ClearBgmCommand}"
                                     Visibility="{Binding BgmEnabled, Converter={StaticResource BVis}}"/>
                             <TextBlock Text="{Binding BgmFileName}" VerticalAlignment="Center" Margin="12,0,0,0"
@@ -351,12 +352,12 @@
                             <DockPanel Margin="0,2">
                                 <TextBlock DockPanel.Dock="Left" Text="開始(IN)" Width="90" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
                                 <TextBlock DockPanel.Dock="Right" Text="{Binding BgmInSec, StringFormat={}{0:F1}s}" Width="50" TextAlignment="Right"/>
-                                <Slider Minimum="0" Maximum="{Binding BgmDuration}" Value="{Binding BgmInSec}" VerticalAlignment="Center"/>
+                                <m:MaterialSlider Minimum="0" Maximum="{Binding BgmDuration}" Value="{Binding BgmInSec}" VerticalAlignment="Center"/>
                             </DockPanel>
                             <DockPanel Margin="0,2">
                                 <TextBlock DockPanel.Dock="Left" Text="終了(OUT)" Width="90" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
                                 <TextBlock DockPanel.Dock="Right" Text="{Binding BgmOutSec, StringFormat={}{0:F1}s}" Width="50" TextAlignment="Right"/>
-                                <Slider Minimum="0" Maximum="{Binding BgmDuration}" Value="{Binding BgmOutSec}" VerticalAlignment="Center"/>
+                                <m:MaterialSlider Minimum="0" Maximum="{Binding BgmDuration}" Value="{Binding BgmOutSec}" VerticalAlignment="Center"/>
                             </DockPanel>
                             <ctl:LabeledSlider Label="BGM音量" LabelWidth="90" Unit="%" IsPercent="True"
                                                Minimum="0" Maximum="1.5" Value="{Binding BgmVolume, Mode=TwoWay}" Margin="0,2"/>
@@ -365,9 +366,9 @@
                             <DockPanel Margin="0,2">
                                 <TextBlock DockPanel.Dock="Left" Text="フェードアウト" Width="90" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
                                 <TextBlock DockPanel.Dock="Right" Text="{Binding BgmFadeOut, StringFormat={}{0:F1}s}" Width="50" TextAlignment="Right"/>
-                                <Slider Minimum="0" Maximum="5" Value="{Binding BgmFadeOut}" VerticalAlignment="Center"/>
+                                <m:MaterialSlider Minimum="0" Maximum="5" Value="{Binding BgmFadeOut}" VerticalAlignment="Center"/>
                             </DockPanel>
-                            <CheckBox Content="BGMが短い場合ループする" IsChecked="{Binding BgmLoop}" Margin="0,6,0,0"/>
+                            <m:MaterialCheckBox Content="BGMが短い場合ループする" IsChecked="{Binding BgmLoop}" Margin="0,6,0,0"/>
                         </StackPanel>
                       </StackPanel>
                     </Expander>
@@ -380,13 +381,13 @@
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="fps" VerticalAlignment="Center" Width="80" Foreground="{StaticResource MutedBrush}"
                                            ToolTip="動画のフレームレート。60は滑らかですがファイルが大きく書き出しも遅くなります。迷ったら30。"/>
-                                <ComboBox Width="80" ItemsSource="{Binding FpsOptions}" SelectedItem="{Binding Fps}"
+                                <m:MaterialComboBox Width="80" ItemsSource="{Binding FpsOptions}" SelectedItem="{Binding Fps}"
                                           ToolTip="動画のフレームレート。60は滑らかですがファイルが大きく書き出しも遅くなります。迷ったら30。"/>
-                                <CheckBox Content="GPUエンコード（速い／不可なら自動でCPU）" IsChecked="{Binding UseGpu}" Margin="20,0,0,0"
+                                <m:MaterialCheckBox Content="GPUエンコード（速い／不可なら自動でCPU）" IsChecked="{Binding UseGpu}" Margin="20,0,0,0"
                                           ToolTip="GPU(NVIDIA等)で高速に書き出します。対応しない環境では自動的にCPU(高品質・低速)に切り替わります。"/>
                             </StackPanel>
-                            <Button Content="出力設定を既定に戻す" Style="{StaticResource SecondaryButton}"
-                                    HorizontalAlignment="Left" Padding="10,4" Margin="0,10,0,0"
+                            <m:MaterialButton Content="出力設定を既定に戻す" Variant="Text"
+                                    HorizontalAlignment="Left" Margin="0,10,0,0"
                                     Command="{Binding ResetOutputCommand}"/>
                         </StackPanel>
                     </Expander>
@@ -398,16 +399,16 @@
                       <StackPanel>
                         <TextBox Text="{Binding TweetTags, UpdateSourceTrigger=PropertyChanged}"
                                  TextWrapping="Wrap" AcceptsReturn="False" MinHeight="32"/>
-                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <Button Content="サムネから再推定" Style="{StaticResource SecondaryButton}" Padding="12,5"
+                        <WrapPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <m:MaterialButton Content="サムネから再推定" Variant="Text" Margin="0,0,4,4"
                                     Command="{Binding RedetectTagsCommand}"/>
-                            <Button Content="コピー" Style="{StaticResource SecondaryButton}" Padding="12,5" Margin="8,0,0,0"
+                            <m:MaterialButton Content="コピー" Variant="Text" Margin="0,0,4,4"
                                     Command="{Binding CopyTagsCommand}"/>
-                            <Button Content="キャラ名マップを編集" Style="{StaticResource SecondaryButton}" Padding="12,5" Margin="8,0,0,0"
+                            <m:MaterialButton Content="キャラ名マップを編集" Variant="Text" Margin="0,0,4,4"
                                     Click="EditFighterMap_Click"/>
-                            <Button Content="OCR画像を確認" Style="{StaticResource SecondaryButton}" Padding="12,5" Margin="8,0,0,0"
+                            <m:MaterialButton Content="OCR画像を確認" Variant="Text" Margin="0,0,4,4"
                                     Click="ShowOcrImages_Click"/>
-                        </StackPanel>
+                        </WrapPanel>
                         <TextBlock Text="対戦カードの「1P/2P」名から自動推定します。誤りは直接編集してください。"
                                    Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap"/>
                         <TextBlock Text="{Binding TagStatus}" Foreground="{StaticResource MutedBrush}" FontSize="12"
@@ -424,10 +425,10 @@
                                    Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap"
                                    TextAlignment="Center" Margin="0,0,0,10"
                                    ToolTip="保存時のダイアログでファイル名は変更できます。"/>
-                        <Button Content="ショート動画を書き出す（キューに追加）" Style="{StaticResource PrimaryButton}"
+                        <m:MaterialButton Content="ショート動画を書き出す（キューに追加）" Variant="Filled" Height="44" FontSize="15"
                                 HorizontalAlignment="Center" Click="Export_Click"
                                 ToolTip="保存先を選ぶとキューに追加され、バックグラウンドで順番に書き出します。処理中も編集を続けられます。"/>
-                        <Button Content="別の動画を編集" Style="{StaticResource SecondaryButton}"
+                        <m:MaterialButton Content="別の動画を編集" Variant="Outlined"
                                 HorizontalAlignment="Center" Margin="0,8,0,0" Click="EditAnother_Click"
                                 ToolTip="現在の設定を引き継いで、別の動画の編集を開始します。"/>
                     </StackPanel>
