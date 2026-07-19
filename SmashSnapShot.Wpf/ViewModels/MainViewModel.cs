@@ -440,15 +440,16 @@ public partial class MainViewModel : ObservableObject
         AppSettings.Instance.LastSaveFolder = destDir;
         AppSettings.Instance.Save();
 
-        // 入力ファイルごとに、選択シーンを開始順に統合した区間からカットジョブを作る
-        // （連続選択は1本に統合・非選択は除外＝カット回数を削減）
+        // 入力ファイルごとに、選択した「各シーン」を1本ずつカットジョブにする（1シーン=1ファイル）。
+        // ※以前は連続選択を1本に統合していたが、全シーン選択時に全体が1本へ潰れてしまうため廃止。
+        //   分割された各試合をそのまま別ファイルとして保存する。
         var jobs = new List<CutJob>();
         foreach (var g in Scenes.Where(s => s.IsSelected).GroupBy(s => s.Info.InputPath))
         {
             var baseName = g.First().Info.SourceName;
-            var ranges = SceneRangeMerger.Merge(g.Select(s => (s.Info.StartSec, s.Info.EndSec)));
-            for (int i = 0; i < ranges.Count; i++)
-                jobs.Add(new CutJob(g.Key, baseName, i + 1, ranges[i].Start, ranges[i].End));
+            var ordered = g.OrderBy(s => s.Info.StartSec).ToList();
+            for (int i = 0; i < ordered.Count; i++)
+                jobs.Add(new CutJob(g.Key, baseName, i + 1, ordered[i].Info.StartSec, ordered[i].Info.EndSec));
         }
         if (jobs.Count == 0) return;
 
