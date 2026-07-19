@@ -72,4 +72,15 @@ public class DarkRunFinderTests
             (60, 10000, false));
         Assert.Equal(2, DarkRunFinder.Find(packets).Count);
     }
+
+    // 回帰: CBR（固定ビットレート）エンコードでは暗転フレームも一定サイズにパディングされ、
+    // 「小さいパケット」にならないため、パケットサイズ走査（粗検出）では暗転を検出できない。
+    // このとき候補は空になり、VideoDetectorService は復号ベースのフル検出へフォールバックする。
+    [Fact]
+    public void Cbr_padded_black_is_not_detected_by_packet_size()
+    {
+        // 暗転区間もゲームプレイと同程度（むしろやや大きい）一定サイズにパディングされている想定
+        var packets = Build((60, 20000, false), (16, 25000, false), (60, 18000, false));
+        Assert.Empty(DarkRunFinder.Find(packets));
+    }
 }

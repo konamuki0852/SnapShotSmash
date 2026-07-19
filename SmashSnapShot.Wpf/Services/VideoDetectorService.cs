@@ -17,7 +17,9 @@ public record BlackSegment(TimeSpan Start, TimeSpan End);
 /// 高速化: まず <b>ffprobe でパケットサイズだけ取得（復号せず＝高速・全フレーム分解能）</b>し、
 /// 暗転フレームは極端に小さいパケットになることを利用して暗転候補を洗い出す（<see cref="DarkRunFinder"/>）。
 /// 続いて各候補の<b>周辺だけ</b>を blackdetect で精密検出して境界を確定する。これにより全フレーム復号を
-/// 避けつつ、キーフレーム間隔より短い暗転も取りこぼさない。パケット取得が使えない場合は
+/// 避けつつ、キーフレーム間隔より短い暗転も取りこぼさない。パケット取得が使えない場合や、
+/// パケット走査で切れ目が1つも得られなかった場合（<b>CBR エンコードでは暗転フレームも一定サイズに
+/// パディングされ「小さいパケット」にならず、粗検出が暗転を捉えられない</b>）は、
 /// 従来のフル検出（全フレーム blackdetect）へフォールバックする。
 /// </summary>
 public class VideoDetectorService
@@ -84,14 +86,33 @@ public class VideoDetectorService
             return full;
         }
 
-        if (candidates.Count == 0)
+        // ② 精密化: 候補がある場合のみ実行して切れ目（暗転の中点）を得る。
+        var cuts = candidates.Count > 0
+            ? await RefineCandidatesAsync(inputPath, candidates, refineProgress, ct)
+            : new List<TimeSpan>();
+
+        // ③ フォールバック: 粗検出→精密検出で切れ目が1つも得られなかったとき。
+        // CBR エンコードでは暗転フレームも一定サイズにパディングされ「小さいパケット」にならないため、
+        // 粗検出が暗転を捉えられず候補0（または精密検出で全滅）になり得る。実際には暗転がある動画を
+        // 誤って1本（分割なし）にしないよう、復号ベースのフル検出で確認する。
+        if (cuts.Count == 0)
         {
+            refineProgress?.Report(0);
+            var full = await DetectFullAsync(inputPath, ct);
             refineProgress?.Report(100);
-            return new();
+            return full;
         }
 
-        // ② 精密化(C案): 各候補は独立なので並列実行する。並列ではバイト位置が当てにならないので、
-        // 進捗は「完了した候補数/総数」で出す（Interlockedで数えるので並列でも正確）。
+        return cuts;
+    }
+
+    /// <summary>
+    /// 各暗転候補の周辺だけを blackdetect で精密検出し、切れ目（暗転の中点）の一覧を返す。
+    /// 候補は独立なので並列実行する。進捗は「完了した候補数/総数」で通知する（並列でも正確）。
+    /// </summary>
+    private async Task<List<TimeSpan>> RefineCandidatesAsync(
+        string inputPath, List<BlackSegment> candidates, IProgress<int>? refineProgress, CancellationToken ct)
+    {
         // 通知はリアルタイムでなく、開始/1秒ごと/完了の3回だけ（ループ側は done を増やすだけ）。
         int done = 0;
         using var ticker = new ProgressTicker(
