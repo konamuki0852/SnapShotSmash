@@ -203,8 +203,15 @@
                 <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,12">
                     <Expander Style="{StaticResource Section}" Header="プリセット">
                         <StackPanel>
-                            <m:MaterialComboBox ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}"
-                                      DisplayMemberPath="DisplayName"/>
+                            <!-- 選択表示にも反映させるため DisplayMemberPath ではなく ItemTemplate を使う
+                                 （MaterialComboBox の選択欄は SelectionBoxItemTemplate を参照するため） -->
+                            <m:MaterialComboBox ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}">
+                                <m:MaterialComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis"/>
+                                    </DataTemplate>
+                                </m:MaterialComboBox.ItemTemplate>
+                            </m:MaterialComboBox>
                             <TextBlock Text="{Binding ResultDurationText}" Foreground="{StaticResource MutedBrush}" Margin="0,8,0,0"/>
                             <TextBlock Text="現在の全パラメータ（位置・色・フォント・レイアウト・BGM・出力など）をファイルに保存／読み込みできます。"
                                        Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,10,0,4"/>
@@ -226,24 +233,23 @@
                             <TextBlock Text="帯色" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="0,0,6,0"/>
                             <ctl:ColorPicker Hex="{Binding TitleBandColor, Mode=TwoWay}"/>
                         </StackPanel>
-                        <DockPanel Margin="0,0,0,8">
-                            <TextBlock DockPanel.Dock="Left" Text="フォント絞り込み" Width="100" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
-                            <TextBox Text="{Binding FontFilter, UpdateSourceTrigger=PropertyChanged}"/>
-                        </DockPanel>
+                        <m:MaterialTextField Label="フォント絞り込み" Variant="Outlined" Margin="0,0,0,8"
+                                             Text="{Binding FontFilter, UpdateSourceTrigger=PropertyChanged}"/>
 
                         <ItemsControl ItemsSource="{Binding TitleLines}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Border Background="{StaticResource Surface2Brush}" CornerRadius="8" Padding="10" Margin="0,0,0,8">
                                         <StackPanel>
-                                            <Grid>
-                                                <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" MinHeight="32" Margin="0,0,40,0"/>
-                                                <Button Content="✕" Width="30" Height="28" HorizontalAlignment="Right" VerticalAlignment="Top"
-                                                        Style="{StaticResource SecondaryButton}" Padding="0"
+                                            <DockPanel>
+                                                <m:MaterialButton DockPanel.Dock="Right" Content="✕" Variant="Text"
+                                                        Width="40" MinWidth="0" VerticalAlignment="Center" Margin="4,0,0,0"
                                                         ToolTip="この行を削除"
                                                         Command="{Binding DataContext.RemoveTitleLineCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                         CommandParameter="{Binding}"/>
-                                            </Grid>
+                                                <m:MaterialTextField Label="テキスト" Variant="Outlined"
+                                                        Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}"/>
+                                            </DockPanel>
                                             <DockPanel Margin="0,8,0,0">
                                                 <TextBlock DockPanel.Dock="Left" Text="フォント" Width="70" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
                                                 <m:MaterialComboBox SelectedItem="{Binding FontFamily}"
@@ -260,10 +266,10 @@
                                                 <ctl:ColorPicker Hex="{Binding Color, Mode=TwoWay}"/>
                                                 <TextBlock Text="縁1" VerticalAlignment="Center" Margin="14,0,4,0" Foreground="{StaticResource MutedBrush}"/>
                                                 <ctl:ColorPicker Hex="{Binding StrokeColor, Mode=TwoWay}"/>
-                                                <Slider Width="60" Minimum="0" Maximum="8" Value="{Binding StrokeThickness}" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                                                <m:MaterialSlider Width="72" Minimum="0" Maximum="8" Value="{Binding StrokeThickness}" VerticalAlignment="Center" Margin="4,0,0,0"/>
                                                 <TextBlock Text="縁2" VerticalAlignment="Center" Margin="10,0,4,0" Foreground="{StaticResource MutedBrush}"/>
                                                 <ctl:ColorPicker Hex="{Binding Stroke2Color, Mode=TwoWay}"/>
-                                                <Slider Width="60" Minimum="0" Maximum="8" Value="{Binding Stroke2Thickness}" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                                                <m:MaterialSlider Width="72" Minimum="0" Maximum="8" Value="{Binding Stroke2Thickness}" VerticalAlignment="Center" Margin="4,0,0,0"/>
                                             </StackPanel>
                                         </StackPanel>
                                     </Border>
@@ -295,13 +301,14 @@
                                     <DataTemplate>
                                         <Border Background="{StaticResource Surface2Brush}" CornerRadius="8" Padding="10" Margin="0,0,0,8">
                                             <StackPanel>
-                                                <Grid>
-                                                    <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" MinHeight="32" Margin="0,0,40,0"/>
-                                                    <Button Content="✕" Width="30" Height="28" HorizontalAlignment="Right" VerticalAlignment="Top"
-                                                            Style="{StaticResource SecondaryButton}" Padding="0" ToolTip="この行を削除"
+                                                <DockPanel>
+                                                    <m:MaterialButton DockPanel.Dock="Right" Content="✕" Variant="Text"
+                                                            Width="40" MinWidth="0" VerticalAlignment="Center" Margin="4,0,0,0" ToolTip="この行を削除"
                                                             Command="{Binding DataContext.RemoveCommentLineCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                             CommandParameter="{Binding}"/>
-                                                </Grid>
+                                                    <m:MaterialTextField Label="テキスト" Variant="Outlined"
+                                                            Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}"/>
+                                                </DockPanel>
                                                 <DockPanel Margin="0,8,0,0">
                                                     <TextBlock DockPanel.Dock="Left" Text="フォント" Width="70" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
                                                     <m:MaterialComboBox SelectedItem="{Binding FontFamily}"
@@ -318,10 +325,10 @@
                                                     <ctl:ColorPicker Hex="{Binding Color, Mode=TwoWay}"/>
                                                     <TextBlock Text="縁1" VerticalAlignment="Center" Margin="14,0,4,0" Foreground="{StaticResource MutedBrush}"/>
                                                     <ctl:ColorPicker Hex="{Binding StrokeColor, Mode=TwoWay}"/>
-                                                    <Slider Width="60" Minimum="0" Maximum="8" Value="{Binding StrokeThickness}" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                                                    <m:MaterialSlider Width="72" Minimum="0" Maximum="8" Value="{Binding StrokeThickness}" VerticalAlignment="Center" Margin="4,0,0,0"/>
                                                     <TextBlock Text="縁2" VerticalAlignment="Center" Margin="10,0,4,0" Foreground="{StaticResource MutedBrush}"/>
                                                     <ctl:ColorPicker Hex="{Binding Stroke2Color, Mode=TwoWay}"/>
-                                                    <Slider Width="60" Minimum="0" Maximum="8" Value="{Binding Stroke2Thickness}" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                                                    <m:MaterialSlider Width="72" Minimum="0" Maximum="8" Value="{Binding Stroke2Thickness}" VerticalAlignment="Center" Margin="4,0,0,0"/>
                                                 </StackPanel>
                                             </StackPanel>
                                         </Border>
@@ -397,8 +404,9 @@
                 <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,12">
                     <Expander Style="{StaticResource Section}" Header="ツイート用タグ">
                       <StackPanel>
-                        <TextBox Text="{Binding TweetTags, UpdateSourceTrigger=PropertyChanged}"
-                                 TextWrapping="Wrap" AcceptsReturn="False" MinHeight="32"/>
+                        <m:MaterialTextField Label="タグ" Variant="Outlined"
+                                 Text="{Binding TweetTags, UpdateSourceTrigger=PropertyChanged}"
+                                 TextWrapping="Wrap" AcceptsReturn="False"/>
                         <WrapPanel Orientation="Horizontal" Margin="0,8,0,0">
                             <m:MaterialButton Content="サムネから再推定" Variant="Text" Margin="0,0,4,4"
                                     Command="{Binding RedetectTagsCommand}"/>

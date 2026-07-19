@@ -1,18 +1,32 @@
 <UserControl x:Class="SmashSnapShot.Wpf.Controls.LabeledSlider"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <DockPanel>
-        <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"
-                   Width="{Binding LabelWidth, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                   Text="{Binding Label, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
-        <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Margin="3,0,0,0" Foreground="{StaticResource MutedBrush}"
-                   Text="{Binding Unit, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
-        <!-- 数値を直接入力できるボックス（コードビハインドでValueと同期。%表示にも対応） -->
-        <TextBox x:Name="Box" DockPanel.Dock="Right" Width="46" VerticalAlignment="Center" TextAlignment="Right"
-                 LostFocus="Box_LostFocus" KeyDown="Box_KeyDown"/>
-        <Slider VerticalAlignment="Center" Margin="0,0,8,0"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="clr-namespace:MaterialControls;assembly=MaterialControls">
+    <!-- Material Design 3 のパラメータ調整 UI:
+         上段に「ラベル ……… 数値（直接入力可）＋単位」、下段に MaterialSlider を置く。
+         数値ボックスは M3 の下線付き入力（透明背景・OnSurface 文字）で、Value と双方向同期する。 -->
+    <StackPanel Margin="0,2,0,2">
+        <Grid Margin="0,0,0,1">
+            <TextBlock VerticalAlignment="Center" FontSize="12"
+                       Foreground="{DynamicResource MaterialOnSurfaceVariantBrush}"
+                       Text="{Binding Label, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <!-- 数値の直接入力（コードビハインドで Value と同期。% 表示にも対応） -->
+                <Border BorderBrush="{DynamicResource MaterialOutlineVariantBrush}" BorderThickness="0,0,0,1" MinWidth="40">
+                    <TextBox x:Name="Box" TextAlignment="Right" MinWidth="40"
+                             Background="Transparent" BorderThickness="0" Padding="0,0,2,1" FontSize="13"
+                             Foreground="{DynamicResource MaterialOnSurfaceBrush}"
+                             CaretBrush="{DynamicResource MaterialPrimaryBrush}"
+                             LostFocus="Box_LostFocus" KeyDown="Box_KeyDown"/>
+                </Border>
+                <TextBlock VerticalAlignment="Center" Margin="3,0,0,0" FontSize="12"
+                           Foreground="{DynamicResource MaterialOnSurfaceVariantBrush}"
+                           Text="{Binding Unit, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+            </StackPanel>
+        </Grid>
+        <m:MaterialSlider VerticalAlignment="Center"
                 Minimum="{Binding Minimum, RelativeSource={RelativeSource AncestorType=UserControl}}"
                 Maximum="{Binding Maximum, RelativeSource={RelativeSource AncestorType=UserControl}}"
                 Value="{Binding Value, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}"/>
-    </DockPanel>
+    </StackPanel>
 </UserControl>
