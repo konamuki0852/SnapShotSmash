@@ -75,6 +75,36 @@
                             </Setter.Value>
                         </Setter>
                     </Style>
+                    <!-- 行のホバー/選択を暗い面・赤系にして、明るい文字（TextBrush）を読みやすくする。
+                         WPF 既定の ListViewItem は明るいホバー背景で、ダーク＋明るい文字だと視認性が悪いため差し替える。 -->
+                    <Style TargetType="ListViewItem">
+                        <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                        <Setter Property="SnapsToDevicePixels" Value="True"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListViewItem">
+                                    <Border x:Name="row" Background="Transparent" CornerRadius="4" Padding="2" SnapsToDevicePixels="True">
+                                        <GridViewRowPresenter VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="row" Property="Background" Value="{DynamicResource MaterialSurfaceContainerHighestBrush}"/>
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="row" Property="Background" Value="{DynamicResource MaterialSecondaryContainerBrush}"/>
+                                        </Trigger>
+                                        <MultiTrigger>
+                                            <MultiTrigger.Conditions>
+                                                <Condition Property="IsSelected" Value="True"/>
+                                                <Condition Property="IsMouseOver" Value="True"/>
+                                            </MultiTrigger.Conditions>
+                                            <Setter TargetName="row" Property="Background" Value="{DynamicResource MaterialSecondaryContainerBrush}"/>
+                                        </MultiTrigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
                 </ListView.Resources>
                 <ListView.ContextMenu>
                     <ContextMenu>
