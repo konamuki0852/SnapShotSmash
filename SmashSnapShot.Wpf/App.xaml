@@ -20,6 +20,10 @@
         <SolidColorBrush x:Key="MaterialPrimaryContainerBrush" Color="#5A1518"/>
         <SolidColorBrush x:Key="MaterialOnPrimaryContainerBrush" Color="#FFDAD9"/>
         <SolidColorBrush x:Key="MaterialInversePrimaryBrush" Color="#E5484D"/>
+        <!-- セカンダリコンテナも赤系に寄せる（Tonal ボタン・セグメント選択・コンボの選択ハイライトを
+             M3 既定の紫から本アプリの赤基調へ統一する）。 -->
+        <SolidColorBrush x:Key="MaterialSecondaryContainerBrush" Color="#5A2A2C"/>
+        <SolidColorBrush x:Key="MaterialOnSecondaryContainerBrush" Color="#FFDAD9"/>
 
         <!-- カラーパレット（Web版のダークテーマを踏襲） -->
         <SolidColorBrush x:Key="BgBrush" Color="#14161A"/>

@@ -20,20 +20,20 @@
         <DockPanel x:Name="Toolbar" Grid.Row="0" LastChildFill="False" Margin="0,0,0,12">
             <TextBlock DockPanel.Dock="Left" Text="{Binding Title}" FontSize="18" FontWeight="SemiBold"
                        VerticalAlignment="Center"/>
-            <Button DockPanel.Dock="Right" Content="更新" Style="{StaticResource SecondaryButton}" Padding="12,5"
+            <m:MaterialButton DockPanel.Dock="Right" Content="更新" Variant="Text"
                     Command="{Binding RefreshCommand}"/>
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
-                <TextBlock Text="サムネ:" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                <Button Content="小" Style="{StaticResource SecondaryButton}" Padding="10,4"
-                        Command="{Binding SetThumbnailSizeCommand}" CommandParameter="small"/>
-                <Button Content="中" Style="{StaticResource SecondaryButton}" Padding="10,4" Margin="4,0,0,0"
-                        Command="{Binding SetThumbnailSizeCommand}" CommandParameter="medium"/>
-                <Button Content="大" Style="{StaticResource SecondaryButton}" Padding="10,4" Margin="4,0,0,0"
-                        Command="{Binding SetThumbnailSizeCommand}" CommandParameter="large"/>
+                <TextBlock Text="サムネ:" Foreground="{DynamicResource MaterialOnSurfaceVariantBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <!-- サムネサイズは M3 セグメントボタン（0=小/1=中/2=大 を SelectedIndex で双方向束縛） -->
+                <m:MaterialSegmentedButton SelectedIndex="{Binding ThumbnailSizeIndex, Mode=TwoWay}" VerticalAlignment="Center">
+                    <m:MaterialSegment Content="小"/>
+                    <m:MaterialSegment Content="中"/>
+                    <m:MaterialSegment Content="大"/>
+                </m:MaterialSegmentedButton>
             </StackPanel>
             <!-- GSP抽出（カット動画一覧のみ。選択したクリップの冒頭からキャラ選択画面のGSPを読む） -->
-            <Button x:Name="GspButton" DockPanel.Dock="Right" Content="GSP抽出" Style="{StaticResource SecondaryButton}"
-                    Padding="12,5" Margin="0,0,12,0"
+            <m:MaterialButton x:Name="GspButton" DockPanel.Dock="Right" Content="GSP抽出" Variant="Outlined"
+                    Margin="0,0,12,0"
                     Command="{Binding ExtractGspCommand}"
                     CommandParameter="{Binding SelectedItems, ElementName=FileList}"
                     ToolTip="選択したクリップの冒頭からキャラ選択画面の世界戦闘力を読み取り、ファイル名に付与します"/>
@@ -51,10 +51,29 @@
                       SelectionChanged="FileList_SelectionChanged"
                       MouseDoubleClick="FileList_MouseDoubleClick">
                 <ListView.Resources>
+                    <!-- M3 風のフラットな列ヘッダ（グレーの WPF 標準見た目を解消） -->
                     <Style TargetType="GridViewColumnHeader">
                         <Setter Property="HorizontalContentAlignment" Value="Left"/>
-                        <Setter Property="Padding" Value="8,4"/>
+                        <Setter Property="Padding" Value="8,6"/>
+                        <Setter Property="Background" Value="Transparent"/>
+                        <Setter Property="Foreground" Value="{DynamicResource MaterialOnSurfaceVariantBrush}"/>
+                        <Setter Property="FontWeight" Value="SemiBold"/>
+                        <Setter Property="Cursor" Value="Hand"/>
                         <EventSetter Event="Click" Handler="ColumnHeader_Click"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="GridViewColumnHeader">
+                                    <Border x:Name="bd" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="bd" Property="Background" Value="{DynamicResource MaterialSurfaceContainerHighestBrush}"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
                     </Style>
                 </ListView.Resources>
                 <ListView.ContextMenu>
@@ -70,10 +89,10 @@
                 <ListView.View>
                     <GridView x:Name="Grid">
                         <!-- ショート化ボタン（カット動画一覧の先頭） -->
-                        <GridViewColumn x:Name="MakeShortColumn" Header="" Width="92">
+                        <GridViewColumn x:Name="MakeShortColumn" Header="" Width="116">
                             <GridViewColumn.CellTemplate>
                                 <DataTemplate>
-                                    <Button Content="ショート化" Style="{StaticResource SecondaryButton}" Padding="8,3"
+                                    <m:MaterialButton Content="ショート化" Variant="Outlined" MinWidth="0" VerticalAlignment="Center"
                                             Command="{Binding DataContext.OpenShortFormCommand, RelativeSource={RelativeSource AncestorType=ListView}}"
                                             CommandParameter="{Binding}"
                                             ToolTip="この動画をショート動画化エディタで開く"/>

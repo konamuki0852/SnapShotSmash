@@ -37,6 +37,8 @@
   MaterialSlider 内蔵の M3 レイアウトへ、テキスト入力（フォント絞り込み・タイトル/コメント本文・タグ）を
   MaterialTextField（フローティングラベル）へ、色選択を M3 サーフェス＋ MaterialTextField(HEX) へ刷新し、
   残る WPF 標準の見た目を解消。数値の直接入力・±フレーム微調整などの機能は維持。
+  ファイル管理（カット/ショート一覧）も Material 化: サムネサイズ＝MaterialSegmentedButton、
+  GSP抽出/更新/ショート化＝MaterialButton、列ヘッダをフラットな M3 に。選択状態の配色を赤基調へ統一。
 
 ### Notes
 

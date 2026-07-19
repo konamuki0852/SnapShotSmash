@@ -62,7 +62,24 @@ public partial class FileManagerViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ThumbPixels))]
+    [NotifyPropertyChangedFor(nameof(ThumbnailSizeIndex))]
     private ThumbnailSize thumbnailSize = ThumbnailSize.Medium;
+
+    /// <summary>
+    /// サムネサイズを 0=小 / 1=中 / 2=大 のインデックスで扱う（MaterialSegmentedButton の SelectedIndex 双方向束縛用）。
+    /// 選択なし（-1）は無視する。
+    /// </summary>
+    public int ThumbnailSizeIndex
+    {
+        get => (int)ThumbnailSize;
+        set
+        {
+            if (value >= 0)
+            {
+                ThumbnailSize = (ThumbnailSize)value;
+            }
+        }
+    }
 
     /// <summary>サムネの表示ピクセル（大中小）。行高もこれに連動させる。</summary>
     public double ThumbPixels => ThumbnailSize switch
