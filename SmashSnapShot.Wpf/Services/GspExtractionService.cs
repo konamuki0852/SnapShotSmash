@@ -118,6 +118,51 @@ public class GspExtractionService
         return candidates.Distinct().Count() == 1 ? candidates[0] : null;
     }
 
+    /// <summary>
+    /// 元動画の指定区間 [startSec, endSec] を密（0.5s間隔）にサンプリングして GSP を検出する。
+    /// 分割時に「試合判定されていないシーン（＝キャラ選択/READY to FIGHT が写る短い区間）」から
+    /// 世界戦闘力を拾うために使う。見つからなければ null。
+    /// </summary>
+    public async Task<long?> DetectGspInRangeAsync(string videoPath, double startSec, double endSec, CancellationToken ct = default)
+    {
+        var frameDir = AppPaths.EnsureGspTempDir();
+        var candidates = new List<long>();
+        for (var at = Math.Max(0, startSec); at <= endSec; at += DenseStepSeconds)
+        {
+            ct.ThrowIfCancellationRequested();
+            // フレーム上書きロックを避けるためサンプルごとに別ファイルへ取り出す
+            var framePath = Path.Combine(frameDir, $"{Guid.NewGuid():N}.jpg");
+            try
+            {
+                await _cutter.ExtractFrameAsync(videoPath, at, framePath, width: 0, ct);
+                var (gsp, _) = await _ocr.ReadAsync(framePath, frameDir);
+                if (gsp is long g)
+                {
+                    if (candidates.Contains(g))
+                    {
+                        return g;
+                    }
+
+                    candidates.Add(g);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                AppLog.Warn("Gsp.Range", $"{Path.GetFileName(videoPath)} at={at:F1}s: {ex.Message}");
+            }
+            finally
+            {
+                try { File.Delete(framePath); } catch { /* 一時ファイルの削除失敗は無視 */ }
+            }
+        }
+
+        return candidates.Distinct().Count() == 1 ? candidates[0] : null;
+    }
+
     /// <summary>ファイル名に `_GSP数字` を付与（既存は置換）し、永続サムネと登録（ENT-06）を追従させる。</summary>
     private static GspExtractionResult Rename(string videoPath, long gsp)
     {

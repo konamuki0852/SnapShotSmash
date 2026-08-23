@@ -23,6 +23,7 @@ public partial class MainViewModel : ObservableObject
     private const double BattleMinSeconds = 20;
 
     private readonly VideoProcessingService _processing = new();
+    private readonly GspExtractionService _gsp = new();
 
     public MainViewModel()
     {
@@ -440,33 +441,32 @@ public partial class MainViewModel : ObservableObject
         AppSettings.Instance.LastSaveFolder = destDir;
         AppSettings.Instance.Save();
 
-        // 入力ファイルごとに、選択した「各シーン」を1本ずつカットジョブにする（1シーン=1ファイル）。
-        // ※以前は連続選択を1本に統合していたが、全シーン選択時に全体が1本へ潰れてしまうため廃止。
-        //   分割された各試合をそのまま別ファイルとして保存する。
-        var jobs = new List<CutJob>();
-        foreach (var g in Scenes.Where(s => s.IsSelected).GroupBy(s => s.Info.InputPath))
-        {
-            var baseName = g.First().Info.SourceName;
-            var ordered = g.OrderBy(s => s.Info.StartSec).ToList();
-            for (int i = 0; i < ordered.Count; i++)
-                jobs.Add(new CutJob(g.Key, baseName, i + 1, ordered[i].Info.StartSec, ordered[i].Info.EndSec));
-        }
-        if (jobs.Count == 0) return;
+        // 全シーンのスナップショット（UIスレッドで取得）。試合判定は自動（一定長以上）。
+        var sceneSnapshot = Scenes
+            .Select(s => new SceneShot(s.Info, s.Info.DurationSec > BattleMinSeconds, s.IsSelected))
+            .ToList();
+        if (!sceneSnapshot.Any(s => s.IsSelected)) return;
 
         StatusMessage = "カットして保存しています...";
-        BusyMessage = $"カットの準備をしています...（全 {jobs.Count} 本）";
+        BusyMessage = "分割の準備をしています...";
         BusyDetail = "";
         IsBusy = true;
         try
         {
             SavedFiles.Clear();
+            var gspStatus = new Progress<string>(m => { BusyMessage = m; BusyDetail = ""; });
             var progress = new Progress<CutProgress>(p =>
             {
                 BusyMessage = $"{p.Step}（{p.Current} / {p.Total} 本目）：{p.CurrentName}";
                 BusyDetail = p.NextName is null ? "次：これで最後です" : $"次：{p.NextName}";
             });
-            // カット処理もUIスレッドを塞がないようバックグラウンドで実行する
-            var clips = await Task.Run(() => _processing.CutRangesAsync(jobs, destDir, progress));
+            // 分割手順: ①非試合シーンから世界戦闘力を検出（都度更新・未検出は前の値を流用）しつつ
+            //          選択シーンのカットジョブを作る → ②カット。いずれもバックグラウンドで実行。
+            var clips = await Task.Run(async () =>
+            {
+                var jobs = await BuildJobsWithGspAsync(sceneSnapshot, gspStatus);
+                return await _processing.CutRangesAsync(jobs, destDir, progress);
+            });
             foreach (var c in clips)
             {
                 SavedFiles.Add(new SavedFileViewModel(c.FilePath, c.ThumbPath));
@@ -497,6 +497,52 @@ public partial class MainViewModel : ObservableObject
         {
             IsBusy = false;
         }
+    }
+
+    /// <summary>保存対象を選ぶための、UIスレッドで取得したシーンのスナップショット。</summary>
+    private sealed record SceneShot(SceneInfo Info, bool IsBattle, bool IsSelected);
+
+    /// <summary>
+    /// 選択シーンからカットジョブを作る（分割手順の一部）。時系列順に、
+    /// 試合判定されていないシーンだけ世界戦闘力（GSP）を検出し、検出できたら「現在の GSP」を更新
+    /// （検出できなければ前の値を流用）、各試合ファイルにその時点の GSP を割り当てる。
+    /// </summary>
+    private async Task<List<CutJob>> BuildJobsWithGspAsync(
+        IReadOnlyList<SceneShot> scenes, IProgress<string>? gspStatus)
+    {
+        var jobs = new List<CutJob>();
+        foreach (var g in scenes.GroupBy(s => s.Info.InputPath))
+        {
+            var ordered = g.OrderBy(s => s.Info.StartSec).ToList();
+            var lastSelected = ordered.FindLastIndex(s => s.IsSelected);
+            if (lastSelected < 0) continue;
+            var toScan = ordered.Take(lastSelected + 1).Count(s => !s.IsBattle);
+            var baseName = ordered[0].Info.SourceName;
+            long? currentGsp = null;
+            int matchIndex = 0, scanned = 0;
+
+            for (int i = 0; i <= lastSelected; i++)
+            {
+                var sc = ordered[i];
+                // 試合判定されていないシーンだけ GSP 検出（最後の選択シーンより後は不要）
+                if (!sc.IsBattle)
+                {
+                    gspStatus?.Report($"世界戦闘力を検出しています...（{++scanned} / {toScan}）");
+                    var detected = await _gsp.DetectGspInRangeAsync(sc.Info.InputPath, sc.Info.StartSec, sc.Info.EndSec);
+                    if (detected is long gv)
+                    {
+                        currentGsp = gv; // 検出できたら更新。できなければ前の値を流用（何もしない）
+                    }
+                }
+
+                if (sc.IsSelected)
+                {
+                    jobs.Add(new CutJob(sc.Info.InputPath, baseName, ++matchIndex,
+                        sc.Info.StartSec, sc.Info.EndSec, currentGsp));
+                }
+            }
+        }
+        return jobs;
     }
 
     [RelayCommand]

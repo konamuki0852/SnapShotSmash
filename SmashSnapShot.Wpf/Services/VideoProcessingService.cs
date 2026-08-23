@@ -6,8 +6,11 @@ namespace SmashSnapShot.Wpf.Services;
 /// <summary>処理パイプラインの進捗通知</summary>
 public record ProcessingProgress(string Stage, int? Percent, int? Current, int? Total, string? Message);
 
-/// <summary>保存時にカットする1区間のジョブ（入力・出力名・区間）。</summary>
-public record CutJob(string InputPath, string BaseName, int MatchNumber, double StartSec, double EndSec);
+/// <summary>
+/// 保存時にカットする1区間のジョブ（入力・出力名・区間・世界戦闘力）。
+/// <c>Gsp</c> は出力名に付ける世界戦闘力（分割時に非試合シーンから検出・流用。未検出は null）。
+/// </summary>
+public record CutJob(string InputPath, string BaseName, int MatchNumber, double StartSec, double EndSec, long? Gsp = null);
 
 /// <summary>保存された1クリップ（出力パスとサムネイル）。</summary>
 public record SavedClip(string FilePath, string ThumbPath);
@@ -114,9 +117,12 @@ public class VideoProcessingService
         Directory.CreateDirectory(thumbDir);
         _workDirs.Add(thumbDir);
 
-        var timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
         var saved = new List<SavedClip>();
 
+        // 出力ファイル名: {元ファイル名}_{インデックス番号}_{世界戦闘力}.mp4
+        // 世界戦闘力が未検出のときは _{gsp} を付けない。
+        static string FileName(CutJob j) =>
+            $"{j.BaseName}_{j.MatchNumber:D3}{(j.Gsp is long g ? $"_{g}" : "")}.mp4";
         static string Name(CutJob j) => $"{j.BaseName} #{j.MatchNumber}（{Fmt(j.StartSec)}〜{Fmt(j.EndSec)}）";
 
         for (int i = 0; i < jobs.Count; i++)
@@ -124,8 +130,7 @@ public class VideoProcessingService
             ct.ThrowIfCancellationRequested();
             var job = jobs[i];
             var next = i + 1 < jobs.Count ? Name(jobs[i + 1]) : null;
-            var outFile = Path.Combine(destDir,
-                $"{timestamp}_{job.BaseName}_match_{job.MatchNumber:D3}.mp4");
+            var outFile = Path.Combine(destDir, FileName(job));
 
             progress?.Report(new CutProgress(i + 1, jobs.Count, Name(job), "カット中", next));
             await _cutter.CutClipAsync(job.InputPath, outFile, job.StartSec, job.EndSec);
