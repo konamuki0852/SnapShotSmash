@@ -75,43 +75,44 @@ public class GspExtractionService
         var duration = await _cutter.GetDurationAsync(videoPath, ct);
         var end = duration > 0 ? Math.Min(SampleMaxSeconds, duration) : SampleMaxSeconds;
         var frameDir = AppPaths.EnsureGspTempDir();
-        var framePath = Path.Combine(frameDir, $"{Guid.NewGuid():N}.jpg");
 
         var candidates = new List<long>();
-        try
+        foreach (var at in SampleTimes(end))
         {
-            foreach (var at in SampleTimes(end))
-            {
-                ct.ThrowIfCancellationRequested();
-                try
-                {
-                    // 元解像度（width<=0）で取り出す＝数字 1 文字あたりの画素を確保
-                    await _cutter.ExtractFrameAsync(videoPath, at, framePath, width: 0, ct);
-                    var (gsp, _) = await _ocr.ReadAsync(framePath, frameDir);
-                    if (gsp is long g)
-                    {
-                        if (candidates.Contains(g))
-                        {
-                            return g;
-                        }
+            ct.ThrowIfCancellationRequested();
 
-                        candidates.Add(g);
+            // OCR（BitmapDecoder）がフレーム画像を開いている間に次の ffmpeg 抽出が同じファイルを
+            // 上書きしようとすると、ファイルロックで「Error muxing a packet」になり抽出が失敗する。
+            // それを避けるため、サンプルごとに別ファイルに取り出して都度削除する。
+            var framePath = Path.Combine(frameDir, $"{Guid.NewGuid():N}.jpg");
+            try
+            {
+                // 元解像度（width<=0）で取り出す＝数字 1 文字あたりの画素を確保
+                await _cutter.ExtractFrameAsync(videoPath, at, framePath, width: 0, ct);
+                var (gsp, _) = await _ocr.ReadAsync(framePath, frameDir);
+                if (gsp is long g)
+                {
+                    if (candidates.Contains(g))
+                    {
+                        return g;
                     }
-                }
-                catch (OperationCanceledException)
-                {
-                    throw;
-                }
-                catch (Exception ex)
-                {
-                    // 個別フレームの失敗（末尾超え・デコード不可等）は次のサンプルへ
-                    AppLog.Warn("Gsp.Frame", $"{Path.GetFileName(videoPath)} at={at:F1}s: {ex.Message}");
+
+                    candidates.Add(g);
                 }
             }
-        }
-        finally
-        {
-            try { File.Delete(framePath); } catch { /* 一時ファイルの削除失敗は無視 */ }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                // 個別フレームの失敗（末尾超え・デコード不可等）は次のサンプルへ
+                AppLog.Warn("Gsp.Frame", $"{Path.GetFileName(videoPath)} at={at:F1}s: {ex.Message}");
+            }
+            finally
+            {
+                try { File.Delete(framePath); } catch { /* 一時ファイルの削除失敗は無視 */ }
+            }
         }
 
         return candidates.Distinct().Count() == 1 ? candidates[0] : null;

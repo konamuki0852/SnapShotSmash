@@ -23,7 +23,7 @@ public class GspOcrService
     // それぞれ独立した矩形（左右だけでなく上下も個別）。比率なので解像度に依存しない
     // （1080p でも 720p でも同じ位置を指す）。位置を変えるにはピッカーで取り直してここを差し替える。
     // 数値領域: 世界戦闘力の数字
-    private const double NumberLeft = 0.806, NumberTop = 0.671, NumberRight = 0.939, NumberBottom = 0.716;
+    private const double NumberLeft = 0.775, NumberTop = 0.664, NumberRight = 0.953, NumberBottom = 0.716;
     // ラベル領域: 「世界戦闘力」の文字（キャラ選択画面かどうかの照合に使う。出力には使わない）
     private const double LabelLeft = 0.557, LabelTop = 0.668, LabelRight = 0.654, LabelBottom = 0.712;
     // クロップの安全マージン（フレームサイズ比）。指定領域の縁で文字が欠けないよう各辺を少し広げる
@@ -62,10 +62,11 @@ public class GspOcrService
         var number = await OcrRegionAsync(numEngine, decoder, NumberLeft, NumberTop, NumberRight, NumberBottom, debugDir, "gsp_number");
         var raw = $"label={label} / number={number}";
 
-        // 「世界戦闘力」の照合。OCR は文字間に空白を入れる（「世 界 戦 闘 力」）ので、
-        // 空白を除いてから部分一致で照合する（欠け読みにも強い）。
+        // 「世界戦闘力」の照合。OCR は文字間に空白を入れる（「世 界 戦 闘 力」）ので空白を除いて照合する。
+        // さらに OCR は「闘→間」「力→カ」等を誤読するため、確実に読める先頭「世界」を目印にする
+        // （数値帯の 7〜8 桁フォーマット＋固定位置が強いゲートのため、ラベルは緩めでも誤検出は起きにくい）。
         var labelCompact = new string(label.Where(c => !char.IsWhiteSpace(c)).ToArray());
-        if (!labelCompact.Contains("戦闘力", StringComparison.Ordinal))
+        if (!(labelCompact.Contains("世界", StringComparison.Ordinal) || labelCompact.Contains("戦闘力", StringComparison.Ordinal)))
         {
             return (null, raw);
         }
