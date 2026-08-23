@@ -26,8 +26,9 @@ public class GspOcrService
     private const double NumberLeft = 0.806, NumberTop = 0.671, NumberRight = 0.939, NumberBottom = 0.716;
     // ラベル領域: 「世界戦闘力」の文字（キャラ選択画面かどうかの照合に使う。出力には使わない）
     private const double LabelLeft = 0.557, LabelTop = 0.668, LabelRight = 0.654, LabelBottom = 0.712;
-    // クロップの安全マージン（フレームサイズ比）。指定領域の縁で文字が欠けないよう各辺を少し広げる。
-    private const double RegionPad = 0.006;
+    // クロップの安全マージン（フレームサイズ比）。指定領域の縁で文字が欠けないよう各辺を少し広げる
+    // （特に数値の左端が欠けると「8→し」等に誤読されるため、指定がややタイトでも拾えるようにする）。
+    private const double RegionPad = 0.008;
     // 数字を読みやすくする拡大率（OCR の最大サイズに収まる範囲でクランプ）
     private const uint Scale = 3;
 
@@ -38,24 +39,33 @@ public class GspOcrService
     /// </summary>
     public async Task<(long? Gsp, string Raw)> ReadAsync(string imagePath, string? debugDir = null)
     {
-        OcrEngine? engine = null;
-        try { engine = OcrEngine.TryCreateFromLanguage(new Language("ja")); } catch { }
-        engine ??= OcrEngine.TryCreateFromUserProfileLanguages();
-        if (engine is null)
+        // ラベル「世界戦闘力」は日本語エンジンで読む。
+        OcrEngine? jaEngine = null;
+        try { jaEngine = OcrEngine.TryCreateFromLanguage(new Language("ja")); } catch { }
+        jaEngine ??= OcrEngine.TryCreateFromUserProfileLanguages();
+        if (jaEngine is null)
         {
             return (null, "");
         }
+
+        // 数値は英語エンジンの方が桁を正確に読む（日本語エンジンは「8→し」等、数字をかなに誤読しやすい）。
+        // 英語が未導入の環境では日本語/既定エンジンにフォールバックする。
+        OcrEngine? numEngine = null;
+        try { numEngine = OcrEngine.TryCreateFromLanguage(new Language("en")); } catch { }
+        numEngine ??= jaEngine;
 
         var file = await StorageFile.GetFileFromPathAsync(imagePath);
         using var stream = await file.OpenAsync(FileAccessMode.Read);
         var decoder = await BitmapDecoder.CreateAsync(stream);
 
-        var label = await OcrRegionAsync(engine, decoder, LabelLeft, LabelTop, LabelRight, LabelBottom, debugDir, "gsp_label");
-        var number = await OcrRegionAsync(engine, decoder, NumberLeft, NumberTop, NumberRight, NumberBottom, debugDir, "gsp_number");
+        var label = await OcrRegionAsync(jaEngine, decoder, LabelLeft, LabelTop, LabelRight, LabelBottom, debugDir, "gsp_label");
+        var number = await OcrRegionAsync(numEngine, decoder, NumberLeft, NumberTop, NumberRight, NumberBottom, debugDir, "gsp_number");
         var raw = $"label={label} / number={number}";
 
-        // 「世界戦闘力」の欠け読みに備えて部分一致で照合する
-        if (!label.Contains("戦闘力", StringComparison.Ordinal))
+        // 「世界戦闘力」の照合。OCR は文字間に空白を入れる（「世 界 戦 闘 力」）ので、
+        // 空白を除いてから部分一致で照合する（欠け読みにも強い）。
+        var labelCompact = new string(label.Where(c => !char.IsWhiteSpace(c)).ToArray());
+        if (!labelCompact.Contains("戦闘力", StringComparison.Ordinal))
         {
             return (null, raw);
         }

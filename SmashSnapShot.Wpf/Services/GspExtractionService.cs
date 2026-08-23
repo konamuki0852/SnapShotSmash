@@ -8,16 +8,33 @@ public record GspExtractionResult(string InputPath, bool Success, long? Gsp, str
 
 /// <summary>
 /// 選択されたカット動画から世界戦闘力（GSP）を抽出してファイル名に付与する（PRC-13）。
-/// 試合クリップの冒頭付近に写るキャラ選択画面を疎サンプリングで探し、
+/// 試合クリップの冒頭付近に写るキャラ選択画面を冒頭密サンプリングで探し、
 /// 固定領域 OCR（<see cref="GspOcrService"/>）で数値を読み、確定したら
 /// リネームして作成ファイル登録（ENT-06）を更新する。
 /// </summary>
 public class GspExtractionService
 {
-    // キャラ選択画面は数秒〜数十秒続くため疎サンプルで足りる
+    // 「READY to FIGHT」画面（世界戦闘力）は短い（数フレーム〜数秒）ことがあり、クリップ冒頭に出る。
+    // 取りこぼさないよう冒頭は密（0.5s間隔・12sまで）、以降は保険として粗（2s間隔・30sまで）に走査する。
     private const double SampleStartSeconds = 0.5;
-    private const double SampleIntervalSeconds = 2.0;
+    private const double DenseStepSeconds = 0.5;
+    private const double DenseUntilSeconds = 12.0;
+    private const double CoarseStepSeconds = 2.0;
     private const double SampleMaxSeconds = 30.0;
+
+    /// <summary>走査するサンプル時刻（秒）。冒頭は密、以降は粗。</summary>
+    private static IEnumerable<double> SampleTimes(double end)
+    {
+        for (var t = SampleStartSeconds; t <= Math.Min(DenseUntilSeconds, end); t += DenseStepSeconds)
+        {
+            yield return t;
+        }
+
+        for (var t = DenseUntilSeconds + CoarseStepSeconds; t <= end; t += CoarseStepSeconds)
+        {
+            yield return t;
+        }
+    }
 
     private readonly VideoCutterService _cutter = new();
     private readonly GspOcrService _ocr = new();
@@ -49,7 +66,7 @@ public class GspExtractionService
     }
 
     /// <summary>
-    /// 冒頭 0.5 秒から 2 秒間隔（最大 30 秒）でフレームを取り出して領域 OCR し、GSP を確定する。
+    /// クリップ冒頭を密（以降は粗）にサンプリングしてフレームを取り出し領域 OCR して GSP を確定する。
     /// 2 フレームで同値が得られたら即確定（1 桁誤読の対策）。単発候補のみなら
     /// （書式＋領域＋ラベルの三重検証済みのため）その値を採用。異なる値の混在は曖昧として不採用。
     /// </summary>
@@ -63,7 +80,7 @@ public class GspExtractionService
         var candidates = new List<long>();
         try
         {
-            for (var at = SampleStartSeconds; at <= end; at += SampleIntervalSeconds)
+            foreach (var at in SampleTimes(end))
             {
                 ct.ThrowIfCancellationRequested();
                 try
