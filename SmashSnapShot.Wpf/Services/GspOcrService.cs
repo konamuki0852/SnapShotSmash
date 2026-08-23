@@ -19,15 +19,15 @@ namespace SmashSnapShot.Wpf.Services;
 /// </summary>
 public class GspOcrService
 {
-    // 数値領域（フレームサイズ比）。右寄せ・8 桁＋カンマでも収まるよう左に余裕を持たせる
-    private const double NumberLeft = 0.72;
-    private const double NumberRight = 0.96;
-    // ラベル「世界戦闘力」領域（同じ行の左側）
-    private const double LabelLeft = 0.55;
-    private const double LabelRight = 0.70;
-    // 対象行の y 帯（下端は No.1 行より上）
-    private const double BandTop = 0.645;
-    private const double BandBottom = 0.745;
+    // 検出領域（フレームサイズ比・「GSP領域ピッカー」で指定した値）。数値帯とラベル帯は
+    // それぞれ独立した矩形（左右だけでなく上下も個別）。比率なので解像度に依存しない
+    // （1080p でも 720p でも同じ位置を指す）。位置を変えるにはピッカーで取り直してここを差し替える。
+    // 数値領域: 世界戦闘力の数字
+    private const double NumberLeft = 0.806, NumberTop = 0.671, NumberRight = 0.939, NumberBottom = 0.716;
+    // ラベル領域: 「世界戦闘力」の文字（キャラ選択画面かどうかの照合に使う。出力には使わない）
+    private const double LabelLeft = 0.557, LabelTop = 0.668, LabelRight = 0.654, LabelBottom = 0.712;
+    // クロップの安全マージン（フレームサイズ比）。指定領域の縁で文字が欠けないよう各辺を少し広げる。
+    private const double RegionPad = 0.006;
     // 数字を読みやすくする拡大率（OCR の最大サイズに収まる範囲でクランプ）
     private const uint Scale = 3;
 
@@ -50,8 +50,8 @@ public class GspOcrService
         using var stream = await file.OpenAsync(FileAccessMode.Read);
         var decoder = await BitmapDecoder.CreateAsync(stream);
 
-        var label = await OcrRegionAsync(engine, decoder, LabelLeft, LabelRight, debugDir, "gsp_label");
-        var number = await OcrRegionAsync(engine, decoder, NumberLeft, NumberRight, debugDir, "gsp_number");
+        var label = await OcrRegionAsync(engine, decoder, LabelLeft, LabelTop, LabelRight, LabelBottom, debugDir, "gsp_label");
+        var number = await OcrRegionAsync(engine, decoder, NumberLeft, NumberTop, NumberRight, NumberBottom, debugDir, "gsp_number");
         var raw = $"label={label} / number={number}";
 
         // 「世界戦闘力」の欠け読みに備えて部分一致で照合する
@@ -63,14 +63,17 @@ public class GspOcrService
         return (GspParsing.TryParse(number, out var gsp) ? gsp : null, raw);
     }
 
-    /// <summary>フレームサイズ比で指定した横帯を拡大して切り出し、OCR の全文を返す。</summary>
+    /// <summary>フレームサイズ比で指定した矩形（左/上/右/下）を安全マージン込みで拡大して切り出し、OCR の全文を返す。</summary>
     private static async Task<string> OcrRegionAsync(
-        OcrEngine engine, BitmapDecoder decoder, double left, double right, string? debugDir, string name)
+        OcrEngine engine, BitmapDecoder decoder,
+        double left, double top, double right, double bottom, string? debugDir, string name)
     {
         uint w = decoder.PixelWidth, h = decoder.PixelHeight;
-        uint x = (uint)(w * left), y = (uint)(h * BandTop);
-        uint width = Math.Max(1, (uint)(w * right) - x);
-        uint height = Math.Max(1, (uint)(h * BandBottom) - y);
+        double l = Math.Clamp(left - RegionPad, 0, 1), t = Math.Clamp(top - RegionPad, 0, 1);
+        double r = Math.Clamp(right + RegionPad, 0, 1), b = Math.Clamp(bottom + RegionPad, 0, 1);
+        uint x = (uint)(w * l), y = (uint)(h * t);
+        uint width = Math.Max(1, (uint)(w * r) - x);
+        uint height = Math.Max(1, (uint)(h * b) - y);
 
         uint maxDim = OcrEngine.MaxImageDimension;
         uint scale = Scale;
