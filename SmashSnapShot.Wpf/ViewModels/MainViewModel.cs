@@ -53,13 +53,17 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private AppPhase phase = AppPhase.SelectFile;
 
-    /// <summary>ショート動画化ビュー（SCR-02）を表示中か。フェーズとは独立した画面内遷移の状態。</summary>
+    /// <summary>現在選択中のタブ（0=動画分割 / 1=ショート化 / 2=ファイル管理）。View の TabControl と双方向束縛。</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HomeVisible))]
-    private bool isShortFormOpen;
+    private int selectedTabIndex;
 
-    /// <summary>Home 側（フェーズ切替のメインコンテンツ）を表示するか（ショート編集中は隠す）。</summary>
-    public bool HomeVisible => !IsShortFormOpen;
+    /// <summary>ショート化タブで編集エディタ（SCR-02）を表示中か。false のときは動画選択プロンプトを出す。</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShortSelectVisible))]
+    private bool isShortEditing;
+
+    /// <summary>ショート化タブで動画選択プロンプトを表示するか（編集中は隠す）。</summary>
+    public bool ShortSelectVisible => !IsShortEditing;
 
     [ObservableProperty]
     private bool ffmpegMissing;
@@ -566,24 +570,9 @@ public partial class MainViewModel : ObservableObject
             main.NavigateToShortForm(filePath);
     }
 
-    private static string? PickSavedVideo(string title)
-    {
-        var dialog = new Microsoft.Win32.OpenFileDialog
-        {
-            Title = title,
-            Filter = UiStrings.VideoFileFilter,
-            InitialDirectory = AppSettings.SavedVideoInitialDir()
-        };
-        return dialog.ShowDialog() == true ? dialog.FileName : null;
-    }
-
-    // Home画面から: 再起動後でも保存済み動画を直接ショート化できる
+    // 動画分割タブの「ショート動画化」: ショート化タブへ移動する（動画選択はタブ内で行う）
     [RelayCommand]
-    private void OpenShortFormFromFile()
-    {
-        if (PickSavedVideo("ショート動画化する動画を選択") is { } path)
-            NavigateToShortForm(path);
-    }
+    private void ShowShortFormTab() => SelectedTabIndex = 1;
 
     // レビュー画面から: 保存せずにホームへ戻る。検出結果（シーン・サムネ）を破棄するため確認を挟む
     [RelayCommand]

@@ -5,7 +5,7 @@
         xmlns:views="clr-namespace:SmashSnapShot.Wpf.Views"
         xmlns:m="clr-namespace:MaterialControls;assembly=MaterialControls"
         Title="SmashSnapShot - スマブラSP録画自動カット"
-        Width="980" Height="780" MinWidth="720" MinHeight="560"
+        Width="1120" Height="840" MinWidth="900" MinHeight="600"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource BgBrush}"
         Foreground="{StaticResource TextBrush}"
@@ -16,296 +16,398 @@
         <vm:MainViewModel/>
     </Window.DataContext>
 
+    <Window.Resources>
+        <!-- タブ見出し（M3 風のフラットなテキスト＋選択時の下線インジケータ） -->
+        <Style x:Key="AppTabItem" TargetType="TabItem">
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <Border x:Name="bd" Background="Transparent" Padding="20,10"
+                                BorderThickness="0,0,0,2" BorderBrush="Transparent" SnapsToDevicePixels="True">
+                            <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource MaterialSurfaceContainerHighestBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="AppTabControl" TargetType="TabControl">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabControl">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <Border Grid.Row="0" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
+                                <TabPanel IsItemsHost="True" HorizontalAlignment="Left" Margin="8,4,0,0"/>
+                            </Border>
+                            <Border Grid.Row="1" Background="Transparent">
+                                <ContentPresenter ContentSource="SelectedContent"/>
+                            </Border>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
   <Grid>
-    <ScrollViewer x:Name="MainScroll" VerticalScrollBarVisibility="Auto"
-                  Visibility="{Binding HomeVisible, Converter={StaticResource BoolVis}}">
-        <StackPanel MaxWidth="880" Margin="32,24">
+    <TabControl x:Name="Tabs" Style="{StaticResource AppTabControl}"
+                SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}"
+                SelectionChanged="Tabs_SelectionChanged">
 
-            <!-- ヘッダー -->
-            <TextBlock Text="SmashSnapShot" FontSize="30" FontWeight="Bold" HorizontalAlignment="Center"/>
-            <TextBlock Text="スマブラSPの連続対戦録画を、1試合ごとに自動カット"
-                       Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" Margin="0,4,0,20"/>
+      <!-- ============ タブ1: 動画分割 ============ -->
+      <TabItem Header="動画分割" Style="{StaticResource AppTabItem}">
+        <ScrollViewer x:Name="MainScroll" VerticalScrollBarVisibility="Auto">
+            <StackPanel MaxWidth="880" Margin="32,24">
 
-            <!-- FFmpeg警告（理由・入手・配置先の案内＋操作ボタン） -->
-            <Border Background="{StaticResource WarnBgBrush}" BorderBrush="{StaticResource WarnBrush}"
-                    BorderThickness="1" CornerRadius="8" Padding="14,12" Margin="0,0,0,16"
-                    Visibility="{Binding FfmpegMissing, Converter={StaticResource BoolVis}}">
-                <StackPanel>
-                    <TextBlock Text="⚠ FFmpeg が見つかりません" Foreground="{StaticResource WarnBrush}" FontWeight="Bold"/>
-                    <TextBlock TextWrapping="Wrap" Foreground="{StaticResource WarnBrush}" Margin="0,6,0,0"
-                               Text="このアプリは動画の解析・カット・書き出しに無料ツール FFmpeg を使います。次の手順で導入してください："/>
-                    <TextBlock TextWrapping="Wrap" Foreground="{StaticResource WarnBrush}" Margin="0,6,0,0"
-                               Text="① 下の「FFmpegを入手」からWindows版をダウンロード（zip）　② 中の ffmpeg.exe / ffprobe.exe を取り出す　③ 「アプリのフォルダを開く」で開いた場所に置いて、アプリを再起動"/>
-                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                        <Button Content="FFmpegを入手" Style="{StaticResource SecondaryButton}" Padding="12,5"
-                                Command="{Binding OpenFFmpegDownloadCommand}"/>
-                        <Button Content="アプリのフォルダを開く" Style="{StaticResource SecondaryButton}" Padding="12,5" Margin="8,0,0,0"
-                                Command="{Binding OpenAppFolderCommand}"/>
-                    </StackPanel>
-                </StackPanel>
-            </Border>
+                <!-- ヘッダー -->
+                <TextBlock Text="SmashSnapShot" FontSize="30" FontWeight="Bold" HorizontalAlignment="Center"/>
+                <TextBlock Text="スマブラSPの連続対戦録画を、1試合ごとに自動カット"
+                           Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" Margin="0,4,0,20"/>
 
-            <!-- ① ファイル選択 -->
-            <Border Style="{StaticResource Card}"
-                    Visibility="{Binding Phase, Converter={StaticResource PhaseVis}, ConverterParameter=SelectFile}">
-                <StackPanel>
-                    <!-- 使い方の流れ（初見ユーザー向けの簡単な手順） -->
-                    <Border Background="{StaticResource Surface2Brush}" CornerRadius="8" Padding="14,10" Margin="0,0,0,14">
-                        <WrapPanel HorizontalAlignment="Center">
-                            <TextBlock VerticalAlignment="Center"><Run Text="① " Foreground="{StaticResource SuccessBrush}" FontWeight="Bold"/><Run Text="録画をドロップ / 選択"/></TextBlock>
-                            <TextBlock Text="→" Foreground="{StaticResource MutedBrush}" Margin="12,0" VerticalAlignment="Center"/>
-                            <TextBlock VerticalAlignment="Center"><Run Text="② " Foreground="{StaticResource SuccessBrush}" FontWeight="Bold"/><Run Text="試合シーンを選ぶ"/></TextBlock>
-                            <TextBlock Text="→" Foreground="{StaticResource MutedBrush}" Margin="12,0" VerticalAlignment="Center"/>
-                            <TextBlock VerticalAlignment="Center"><Run Text="③ " Foreground="{StaticResource SuccessBrush}" FontWeight="Bold"/><Run Text="保存 / ショート動画化"/></TextBlock>
-                        </WrapPanel>
-                    </Border>
-
-                    <Border x:Name="DropZone" Background="{StaticResource Surface2Brush}" CornerRadius="10" Padding="32" Margin="0,0,0,16"
-                            BorderBrush="Transparent" BorderThickness="2">
-                        <StackPanel>
-                            <TextBlock Text="🎮" FontSize="40" HorizontalAlignment="Center" Margin="0,0,0,8"/>
-                            <TextBlock Text="ここに録画ファイルをドラッグ＆ドロップ（複数可）" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                            <TextBlock Text="対応形式: mp4 / mov / mkv / ts / m2ts / avi / webm"
-                                       Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" Margin="0,6,0,14"/>
-                            <m:MaterialButton Content="ファイルを選択...（複数可）" Variant="Outlined"
-                                    HorizontalAlignment="Center" Command="{Binding SelectFileCommand}"/>
+                <!-- FFmpeg警告（理由・入手・配置先の案内＋操作ボタン） -->
+                <Border Background="{StaticResource WarnBgBrush}" BorderBrush="{StaticResource WarnBrush}"
+                        BorderThickness="1" CornerRadius="8" Padding="14,12" Margin="0,0,0,16"
+                        Visibility="{Binding FfmpegMissing, Converter={StaticResource BoolVis}}">
+                    <StackPanel>
+                        <TextBlock Text="⚠ FFmpeg が見つかりません" Foreground="{StaticResource WarnBrush}" FontWeight="Bold"/>
+                        <TextBlock TextWrapping="Wrap" Foreground="{StaticResource WarnBrush}" Margin="0,6,0,0"
+                                   Text="このアプリは動画の解析・カット・書き出しに無料ツール FFmpeg を使います。次の手順で導入してください："/>
+                        <TextBlock TextWrapping="Wrap" Foreground="{StaticResource WarnBrush}" Margin="0,6,0,0"
+                                   Text="① 下の「FFmpegを入手」からWindows版をダウンロード（zip）　② 中の ffmpeg.exe / ffprobe.exe を取り出す　③ 「アプリのフォルダを開く」で開いた場所に置いて、アプリを再起動"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <Button Content="FFmpegを入手" Style="{StaticResource SecondaryButton}" Padding="12,5"
+                                    Command="{Binding OpenFFmpegDownloadCommand}"/>
+                            <Button Content="アプリのフォルダを開く" Style="{StaticResource SecondaryButton}" Padding="12,5" Margin="8,0,0,0"
+                                    Command="{Binding OpenAppFolderCommand}"/>
                         </StackPanel>
-                    </Border>
-
-                    <!-- 選択中のファイル一覧 -->
-                    <Border Background="{StaticResource Surface2Brush}" CornerRadius="8" Padding="10" Margin="0,0,0,10"
-                            Visibility="{Binding SelectedFileInfo, Converter={StaticResource NotNullVis}}">
-                        <StackPanel>
-                            <Grid Margin="0,0,0,6">
-                                <TextBlock Text="{Binding SelectedFileInfo}" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
-                                <Button Content="クリア" Style="{StaticResource SecondaryButton}" Padding="8,3"
-                                        HorizontalAlignment="Right" Command="{Binding ClearFilesCommand}"/>
-                            </Grid>
-                            <ItemsControl ItemsSource="{Binding SelectedFiles}" MaxHeight="160">
-                                <ItemsControl.Template>
-                                    <ControlTemplate TargetType="ItemsControl">
-                                        <ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer>
-                                    </ControlTemplate>
-                                </ItemsControl.Template>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <TextBlock Text="{Binding}" Foreground="{StaticResource MutedBrush}" FontSize="12"
-                                                   TextTrimming="CharacterEllipsis" Margin="0,1"/>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
-                    </Border>
-
-                    <m:MaterialButton Content="カット処理を開始" Variant="Filled" Height="44" FontSize="15"
-                            HorizontalAlignment="Center" Command="{Binding StartCommand}"/>
-
-                    <Border Height="1" Background="{StaticResource LineBrush}" Margin="0,20,0,14"/>
-                    <TextBlock Text="すでに分割済みの動画から作る" HorizontalAlignment="Center"
-                               Foreground="{StaticResource MutedBrush}" Margin="0,0,0,10"/>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                        <m:MaterialButton Content="ショート動画化" Variant="Outlined"
-                                Command="{Binding OpenShortFormFromFileCommand}"/>
                     </StackPanel>
-                </StackPanel>
-            </Border>
+                </Border>
 
-            <!-- ② 進捗 -->
-            <Border Style="{StaticResource Card}"
-                    Visibility="{Binding Phase, Converter={StaticResource PhaseVis}, ConverterParameter=Processing}">
-                <StackPanel>
-                    <!-- 小さい読み込みスピナー（処理中であることを示すグルグル） -->
-                    <Grid Width="22" Height="22" HorizontalAlignment="Center" Margin="0,0,0,12">
-                        <Ellipse Width="18" Height="18" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                 Stroke="{StaticResource Surface2Brush}" StrokeThickness="2.5"/>
-                        <Path x:Name="LoadingSpinner" Stroke="{StaticResource AccentBrush}" StrokeThickness="2.5"
-                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 11,2 A 9,9 0 0 1 20,11">
-                            <Path.RenderTransform>
-                                <RotateTransform CenterX="11" CenterY="11"/>
-                            </Path.RenderTransform>
-                            <Path.Triggers>
-                                <EventTrigger RoutedEvent="Loaded">
-                                    <BeginStoryboard>
-                                        <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetName="LoadingSpinner"
-                                                             Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
-                                                             From="0" To="360" Duration="0:0:0.9" RepeatBehavior="Forever"/>
-                                        </Storyboard>
-                                    </BeginStoryboard>
-                                </EventTrigger>
-                            </Path.Triggers>
-                        </Path>
-                    </Grid>
-                    <TextBlock Text="{Binding StatusMessage}" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,4"/>
-                    <TextBlock Text="{Binding DetailMessage}" Foreground="{StaticResource MutedBrush}"
-                               HorizontalAlignment="Center" TextWrapping="Wrap"/>
-                    <!-- 工程ごとに別々の進捗バー（切れ目検出 / プレビュー生成） -->
-                    <ItemsControl ItemsSource="{Binding Steps}" HorizontalAlignment="Center" Margin="0,18,0,0">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Grid Width="440" Margin="0,6">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="190"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="60"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="{Binding Heading}" FontSize="14" VerticalAlignment="Center">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock">
-                                                <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding State}" Value="Done">
-                                                        <Setter Property="Foreground" Value="{StaticResource SuccessBrush}"/>
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding State}" Value="Active">
-                                                        <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
-                                                        <Setter Property="FontWeight" Value="Bold"/>
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
-                                    <ProgressBar Grid.Column="1" Style="{StaticResource MainProgressBar}" Height="8"
-                                                 Value="{Binding Progress}" Maximum="100" VerticalAlignment="Center" Margin="8,0"/>
-                                    <TextBlock Grid.Column="2" Text="{Binding Detail}" FontSize="13" VerticalAlignment="Center"
-                                               HorizontalAlignment="Right" Foreground="{StaticResource MutedBrush}"/>
+                <!-- ① ファイル選択 -->
+                <Border Style="{StaticResource Card}"
+                        Visibility="{Binding Phase, Converter={StaticResource PhaseVis}, ConverterParameter=SelectFile}">
+                    <StackPanel>
+                        <!-- 使い方の流れ（初見ユーザー向けの簡単な手順） -->
+                        <Border Background="{StaticResource Surface2Brush}" CornerRadius="8" Padding="14,10" Margin="0,0,0,14">
+                            <WrapPanel HorizontalAlignment="Center">
+                                <TextBlock VerticalAlignment="Center"><Run Text="① " Foreground="{StaticResource SuccessBrush}" FontWeight="Bold"/><Run Text="録画をドロップ / 選択"/></TextBlock>
+                                <TextBlock Text="→" Foreground="{StaticResource MutedBrush}" Margin="12,0" VerticalAlignment="Center"/>
+                                <TextBlock VerticalAlignment="Center"><Run Text="② " Foreground="{StaticResource SuccessBrush}" FontWeight="Bold"/><Run Text="試合シーンを選ぶ"/></TextBlock>
+                                <TextBlock Text="→" Foreground="{StaticResource MutedBrush}" Margin="12,0" VerticalAlignment="Center"/>
+                                <TextBlock VerticalAlignment="Center"><Run Text="③ " Foreground="{StaticResource SuccessBrush}" FontWeight="Bold"/><Run Text="保存 / ショート動画化"/></TextBlock>
+                            </WrapPanel>
+                        </Border>
+
+                        <Border x:Name="DropZone" Background="{StaticResource Surface2Brush}" CornerRadius="10" Padding="32" Margin="0,0,0,16"
+                                BorderBrush="Transparent" BorderThickness="2">
+                            <StackPanel>
+                                <TextBlock Text="🎮" FontSize="40" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                                <TextBlock Text="ここに録画ファイルをドラッグ＆ドロップ（複数可）" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                <TextBlock Text="対応形式: mp4 / mov / mkv / ts / m2ts / avi / webm"
+                                           Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" Margin="0,6,0,14"/>
+                                <m:MaterialButton Content="ファイルを選択...（複数可）" Variant="Outlined"
+                                        HorizontalAlignment="Center" Command="{Binding SelectFileCommand}"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 選択中のファイル一覧 -->
+                        <Border Background="{StaticResource Surface2Brush}" CornerRadius="8" Padding="10" Margin="0,0,0,10"
+                                Visibility="{Binding SelectedFileInfo, Converter={StaticResource NotNullVis}}">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,6">
+                                    <TextBlock Text="{Binding SelectedFileInfo}" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
+                                    <Button Content="クリア" Style="{StaticResource SecondaryButton}" Padding="8,3"
+                                            HorizontalAlignment="Right" Command="{Binding ClearFilesCommand}"/>
                                 </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <Button Content="キャンセル" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Center"
-                            Margin="0,18,0,0" Command="{Binding CancelCommand}"/>
-                </StackPanel>
-            </Border>
+                                <ItemsControl ItemsSource="{Binding SelectedFiles}" MaxHeight="160">
+                                    <ItemsControl.Template>
+                                        <ControlTemplate TargetType="ItemsControl">
+                                            <ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer>
+                                        </ControlTemplate>
+                                    </ItemsControl.Template>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" Foreground="{StaticResource MutedBrush}" FontSize="12"
+                                                       TextTrimming="CharacterEllipsis" Margin="0,1"/>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
 
-            <!-- ③ レビュー（対戦シーンの選別） -->
-            <Border Style="{StaticResource Card}"
-                    Visibility="{Binding Phase, Converter={StaticResource PhaseVis}, ConverterParameter=Review}">
-                <StackPanel>
-                    <TextBlock Text="対戦シーンを選んでください" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center"/>
-                    <TextBlock Text="20秒を超えるシーンを「対戦」として自動選択済みです。キャラ選択や待機所が混ざっていたらチェックを外してください。"
-                               Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" TextWrapping="Wrap" Margin="0,6,0,12"/>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,14">
-                        <m:MaterialButton Content="すべて選択" Variant="Text"
-                                Command="{Binding SelectAllCommand}"/>
-                        <m:MaterialButton Content="すべて解除" Variant="Text" Margin="8,0,0,0"
-                                Command="{Binding DeselectAllCommand}"/>
-                    </StackPanel>
-                    <ItemsControl ItemsSource="{Binding Scenes}" HorizontalAlignment="Center"
-                                  PreviewMouseWheel="Scenes_PreviewMouseWheel">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <WrapPanel HorizontalAlignment="Center"/>
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <CheckBox Style="{StaticResource SceneCard}" IsChecked="{Binding IsSelected}"/>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
-                        <TextBlock Text="{Binding SelectedCountText}" Foreground="{StaticResource MutedBrush}"
-                                   VerticalAlignment="Center" Margin="0,0,16,0"/>
-                        <m:MaterialButton Content="選択した試合を保存..." Variant="Filled" Height="44" FontSize="15"
-                                Command="{Binding SaveSelectedCommand}"/>
-                        <m:MaterialButton Content="ホーム画面に戻る" Variant="Outlined" Margin="10,0,0,0"
-                                Command="{Binding BackToHomeFromReviewCommand}"
-                                ToolTip="動画を保存せずにホーム画面へ戻ります（検出した対戦シーンは破棄されます）"/>
-                    </StackPanel>
-                </StackPanel>
-            </Border>
+                        <m:MaterialButton Content="カット処理を開始" Variant="Filled" Height="44" FontSize="15"
+                                HorizontalAlignment="Center" Command="{Binding StartCommand}"/>
 
-            <!-- ④ 完了 -->
-            <Border Style="{StaticResource Card}"
-                    Visibility="{Binding Phase, Converter={StaticResource PhaseVis}, ConverterParameter=Done}">
-                <StackPanel>
-                    <TextBlock Text="✔" FontSize="44" Foreground="{StaticResource SuccessBrush}" HorizontalAlignment="Center"/>
-                    <TextBlock Text="{Binding DoneMessage}" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,6,0,16"/>
-                    <ItemsControl ItemsSource="{Binding SavedFiles}" HorizontalAlignment="Center">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Border Background="{StaticResource Surface2Brush}" CornerRadius="8" Padding="10,8" Margin="0,3" MinWidth="620">
-                                    <Grid>
+                        <Border Height="1" Background="{StaticResource LineBrush}" Margin="0,20,0,14"/>
+                        <TextBlock Text="すでに分割済みの動画から作る" HorizontalAlignment="Center"
+                                   Foreground="{StaticResource MutedBrush}" Margin="0,0,0,10"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <m:MaterialButton Content="ショート動画化" Variant="Outlined"
+                                    Command="{Binding ShowShortFormTabCommand}"
+                                    ToolTip="「ショート化」タブへ移動して動画を選びます"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- ② 進捗 -->
+                <Border Style="{StaticResource Card}"
+                        Visibility="{Binding Phase, Converter={StaticResource PhaseVis}, ConverterParameter=Processing}">
+                    <StackPanel>
+                        <!-- 小さい読み込みスピナー（処理中であることを示すグルグル） -->
+                        <Grid Width="22" Height="22" HorizontalAlignment="Center" Margin="0,0,0,12">
+                            <Ellipse Width="18" Height="18" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                     Stroke="{StaticResource Surface2Brush}" StrokeThickness="2.5"/>
+                            <Path x:Name="LoadingSpinner" Stroke="{StaticResource AccentBrush}" StrokeThickness="2.5"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 11,2 A 9,9 0 0 1 20,11">
+                                <Path.RenderTransform>
+                                    <RotateTransform CenterX="11" CenterY="11"/>
+                                </Path.RenderTransform>
+                                <Path.Triggers>
+                                    <EventTrigger RoutedEvent="Loaded">
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetName="LoadingSpinner"
+                                                                 Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
+                                                                 From="0" To="360" Duration="0:0:0.9" RepeatBehavior="Forever"/>
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </EventTrigger>
+                                </Path.Triggers>
+                            </Path>
+                        </Grid>
+                        <TextBlock Text="{Binding StatusMessage}" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,4"/>
+                        <TextBlock Text="{Binding DetailMessage}" Foreground="{StaticResource MutedBrush}"
+                                   HorizontalAlignment="Center" TextWrapping="Wrap"/>
+                        <!-- 工程ごとに別々の進捗バー（切れ目検出 / プレビュー生成） -->
+                        <ItemsControl ItemsSource="{Binding Steps}" HorizontalAlignment="Center" Margin="0,18,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Width="440" Margin="0,6">
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="190"/>
                                             <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="60"/>
                                         </Grid.ColumnDefinitions>
-                                        <Border Grid.Column="0" Width="96" Height="54" CornerRadius="6"
-                                                Background="Black" ClipToBounds="True" Margin="0,0,12,0">
-                                            <Image Source="{Binding ThumbPath, Converter={StaticResource PathToImage}}"
-                                                   Stretch="UniformToFill"/>
-                                        </Border>
-                                        <TextBlock Grid.Column="1" Text="{Binding FileName}" VerticalAlignment="Center"
-                                                   ToolTip="{Binding FilePath}"
-                                                   TextTrimming="CharacterEllipsis" Foreground="{StaticResource TextBrush}" Margin="0,0,12,0"/>
-                                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Button Content="ショート動画化" Style="{StaticResource SecondaryButton}"
-                                                    Padding="10,5"
-                                                    Command="{Binding DataContext.OpenShortFormCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                    CommandParameter="{Binding FilePath}"/>
-                                        </StackPanel>
+                                        <TextBlock Grid.Column="0" Text="{Binding Heading}" FontSize="14" VerticalAlignment="Center">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding State}" Value="Done">
+                                                            <Setter Property="Foreground" Value="{StaticResource SuccessBrush}"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding State}" Value="Active">
+                                                            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                                                            <Setter Property="FontWeight" Value="Bold"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <ProgressBar Grid.Column="1" Style="{StaticResource MainProgressBar}" Height="8"
+                                                     Value="{Binding Progress}" Maximum="100" VerticalAlignment="Center" Margin="8,0"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding Detail}" FontSize="13" VerticalAlignment="Center"
+                                                   HorizontalAlignment="Right" Foreground="{StaticResource MutedBrush}"/>
                                     </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
-                        <m:MaterialButton Content="保存先フォルダを開く" Variant="Outlined"
-                                Command="{Binding OpenOutputFolderCommand}" Margin="0,0,10,0"/>
-                        <m:MaterialButton Content="ホーム画面に戻る" Variant="Filled" Height="44" FontSize="15"
-                                Command="{Binding ResetCommand}"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Content="キャンセル" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Center"
+                                Margin="0,18,0,0" Command="{Binding CancelCommand}"/>
                     </StackPanel>
+                </Border>
+
+                <!-- ③ レビュー（対戦シーンの選別） -->
+                <Border Style="{StaticResource Card}"
+                        Visibility="{Binding Phase, Converter={StaticResource PhaseVis}, ConverterParameter=Review}">
+                    <StackPanel>
+                        <TextBlock Text="対戦シーンを選んでください" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center"/>
+                        <TextBlock Text="20秒を超えるシーンを「対戦」として自動選択済みです。キャラ選択や待機所が混ざっていたらチェックを外してください。"
+                                   Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" TextWrapping="Wrap" Margin="0,6,0,12"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,14">
+                            <m:MaterialButton Content="すべて選択" Variant="Text"
+                                    Command="{Binding SelectAllCommand}"/>
+                            <m:MaterialButton Content="すべて解除" Variant="Text" Margin="8,0,0,0"
+                                    Command="{Binding DeselectAllCommand}"/>
+                        </StackPanel>
+                        <ItemsControl ItemsSource="{Binding Scenes}" HorizontalAlignment="Center"
+                                      PreviewMouseWheel="Scenes_PreviewMouseWheel">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel HorizontalAlignment="Center"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <CheckBox Style="{StaticResource SceneCard}" IsChecked="{Binding IsSelected}"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
+                            <TextBlock Text="{Binding SelectedCountText}" Foreground="{StaticResource MutedBrush}"
+                                       VerticalAlignment="Center" Margin="0,0,16,0"/>
+                            <m:MaterialButton Content="選択した試合を保存..." Variant="Filled" Height="44" FontSize="15"
+                                    Command="{Binding SaveSelectedCommand}"/>
+                            <m:MaterialButton Content="ホーム画面に戻る" Variant="Outlined" Margin="10,0,0,0"
+                                    Command="{Binding BackToHomeFromReviewCommand}"
+                                    ToolTip="動画を保存せずにホーム画面へ戻ります（検出した対戦シーンは破棄されます）"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- ④ 完了 -->
+                <Border Style="{StaticResource Card}"
+                        Visibility="{Binding Phase, Converter={StaticResource PhaseVis}, ConverterParameter=Done}">
+                    <StackPanel>
+                        <TextBlock Text="✔" FontSize="44" Foreground="{StaticResource SuccessBrush}" HorizontalAlignment="Center"/>
+                        <TextBlock Text="{Binding DoneMessage}" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,6,0,16"/>
+                        <ItemsControl ItemsSource="{Binding SavedFiles}" HorizontalAlignment="Center">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{StaticResource Surface2Brush}" CornerRadius="8" Padding="10,8" Margin="0,3" MinWidth="620">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0" Width="96" Height="54" CornerRadius="6"
+                                                    Background="Black" ClipToBounds="True" Margin="0,0,12,0">
+                                                <Image Source="{Binding ThumbPath, Converter={StaticResource PathToImage}}"
+                                                       Stretch="UniformToFill"/>
+                                            </Border>
+                                            <TextBlock Grid.Column="1" Text="{Binding FileName}" VerticalAlignment="Center"
+                                                       ToolTip="{Binding FilePath}"
+                                                       TextTrimming="CharacterEllipsis" Foreground="{StaticResource TextBrush}" Margin="0,0,12,0"/>
+                                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Button Content="ショート動画化" Style="{StaticResource SecondaryButton}"
+                                                        Padding="10,5"
+                                                        Command="{Binding DataContext.OpenShortFormCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        CommandParameter="{Binding FilePath}"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
+                            <m:MaterialButton Content="保存先フォルダを開く" Variant="Outlined"
+                                    Command="{Binding OpenOutputFolderCommand}" Margin="0,0,10,0"/>
+                            <m:MaterialButton Content="ホーム画面に戻る" Variant="Filled" Height="44" FontSize="15"
+                                    Command="{Binding ResetCommand}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- ⑤ エラー -->
+                <Border Style="{StaticResource Card}"
+                        Visibility="{Binding Phase, Converter={StaticResource PhaseVis}, ConverterParameter=Error}">
+                    <StackPanel>
+                        <TextBlock Text="⚠" FontSize="44" Foreground="{StaticResource WarnBrush}" HorizontalAlignment="Center"/>
+                        <TextBlock Text="{Binding ErrorMessage}" FontSize="16" FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                        <TextBlock Text="{Binding ErrorHint}" Foreground="{StaticResource MutedBrush}"
+                                   HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,0"
+                                   MaxWidth="560"
+                                   Visibility="{Binding ErrorHint, Converter={StaticResource NotNullVis}}"/>
+                        <Expander Header="詳細（技術情報）" Margin="0,12,0,0" MaxWidth="620" HorizontalAlignment="Center"
+                                  Visibility="{Binding ErrorDetail, Converter={StaticResource NotNullVis}}">
+                            <TextBox Text="{Binding ErrorDetail, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
+                                     BorderThickness="0" Background="{StaticResource Surface2Brush}"
+                                     Foreground="{StaticResource MutedBrush}" FontSize="12" Padding="10"
+                                     MaxHeight="160" VerticalScrollBarVisibility="Auto" Margin="0,6,0,0"/>
+                        </Expander>
+                        <Button Content="やり直す" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Center"
+                                Margin="0,16,0,0" Command="{Binding ResetCommand}"/>
+                    </StackPanel>
+                </Border>
+
+            </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- ============ タブ2: ショート化 ============ -->
+      <TabItem Header="ショート化" Style="{StaticResource AppTabItem}">
+        <Grid>
+            <!-- 未選択状態: この画面内で動画を選ぶ（SCR-02 の入口） -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto"
+                          Visibility="{Binding ShortSelectVisible, Converter={StaticResource BoolVis}}">
+                <StackPanel MaxWidth="720" Margin="32,24">
+                    <TextBlock Text="ショート動画化" FontSize="24" FontWeight="Bold" HorizontalAlignment="Center"/>
+                    <TextBlock Text="分割済みの動画を選んで、SNS向けの縦型ショート動画を作成します"
+                               Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" Margin="0,4,0,20"/>
+                    <Border Style="{StaticResource Card}">
+                        <Border x:Name="ShortDropZone" Background="{StaticResource Surface2Brush}" CornerRadius="10" Padding="36"
+                                BorderBrush="Transparent" BorderThickness="2">
+                            <StackPanel>
+                                <TextBlock Text="🎬" FontSize="40" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                                <TextBlock Text="ここに動画をドラッグ＆ドロップ" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                <TextBlock Text="対応形式: mp4 / mov / mkv / ts / m2ts / avi / webm"
+                                           Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" Margin="0,6,0,16"/>
+                                <m:MaterialButton Content="動画を選択..." Variant="Filled"
+                                        HorizontalAlignment="Center" Click="SelectShortFile_Click"/>
+                            </StackPanel>
+                        </Border>
+                    </Border>
+                    <TextBlock Text="「ファイル管理」タブのカット動画一覧からも、行の「ショート化」ボタンで開けます。"
+                               Foreground="{StaticResource MutedBrush}" FontSize="12" HorizontalAlignment="Center"
+                               TextWrapping="Wrap" Margin="0,14,0,0"/>
                 </StackPanel>
-            </Border>
+            </ScrollViewer>
 
-            <!-- ⑤ エラー -->
-            <Border Style="{StaticResource Card}"
-                    Visibility="{Binding Phase, Converter={StaticResource PhaseVis}, ConverterParameter=Error}">
-                <StackPanel>
-                    <TextBlock Text="⚠" FontSize="44" Foreground="{StaticResource WarnBrush}" HorizontalAlignment="Center"/>
-                    <TextBlock Text="{Binding ErrorMessage}" FontSize="16" FontWeight="SemiBold"
-                               HorizontalAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,0"/>
-                    <TextBlock Text="{Binding ErrorHint}" Foreground="{StaticResource MutedBrush}"
-                               HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,0"
-                               MaxWidth="560"
-                               Visibility="{Binding ErrorHint, Converter={StaticResource NotNullVis}}"/>
-                    <Expander Header="詳細（技術情報）" Margin="0,12,0,0" MaxWidth="620" HorizontalAlignment="Center"
-                              Visibility="{Binding ErrorDetail, Converter={StaticResource NotNullVis}}">
-                        <TextBox Text="{Binding ErrorDetail, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
-                                 BorderThickness="0" Background="{StaticResource Surface2Brush}"
-                                 Foreground="{StaticResource MutedBrush}" FontSize="12" Padding="10"
-                                 MaxHeight="160" VerticalScrollBarVisibility="Auto" Margin="0,6,0,0"/>
-                    </Expander>
-                    <Button Content="やり直す" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Center"
-                            Margin="0,16,0,0" Command="{Binding ResetCommand}"/>
-                </StackPanel>
-            </Border>
+            <!-- 編集状態: 動画を読み込んだら編集エディタを表示。
+                 ShortFormEditorView は自身の DataContext を編集VM（未編集時は null）にするため、
+                 表示切替は Window(MainViewModel) の IsShortEditing を参照する。 -->
+            <views:ShortFormEditorView x:Name="ShortEditor"
+                                       Visibility="{Binding DataContext.IsShortEditing, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolVis}}"/>
+        </Grid>
+      </TabItem>
 
-        </StackPanel>
-    </ScrollViewer>
+      <!-- ============ タブ3: ファイル管理 ============ -->
+      <TabItem Header="ファイル管理" Style="{StaticResource AppTabItem}">
+        <Grid Margin="16">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <!-- 種別切替（0=カット動画 / 1=ショート化動画） -->
+            <m:MaterialSegmentedButton x:Name="FmKindSelector" Grid.Row="0" SelectedIndex="0"
+                    HorizontalAlignment="Left" Margin="0,0,0,12"
+                    SelectionChanged="FmKind_SelectionChanged">
+                <m:MaterialSegment Content="カット動画"/>
+                <m:MaterialSegment Content="ショート化動画"/>
+            </m:MaterialSegmentedButton>
+            <Grid Grid.Row="1">
+                <views:FileManagerView x:Name="CutManager"/>
+                <views:FileManagerView x:Name="ShortManager" Visibility="Collapsed"/>
+            </Grid>
+        </Grid>
+      </TabItem>
 
-    <!-- ショート動画化ビュー（SCR-02。ヘッダーのボタン帯と重ならないよう上に余白）。
-         DataContext は編集中のみ ShortFormEditorViewModel になるため、表示切替は Window(MainViewModel) 基準で束縛する -->
-    <views:ShortFormEditorView x:Name="ShortEditor" Margin="0,40,0,0"
-                               Visibility="{Binding DataContext.IsShortFormOpen, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolVis}}"/>
+    </TabControl>
 
-    <!-- 左上: 戻る（ショート編集時のみ）・ファイル管理・バージョン表記（ホバーで意味・更新日） -->
-    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12,8,0,0">
-        <Button Content="← 戻る" Style="{StaticResource SecondaryButton}" Padding="10,4"
-                Visibility="{Binding IsShortFormOpen, Converter={StaticResource BoolVis}}"
-                ToolTip="ショート動画化を終了して Home 画面へ戻る（設定は保存されます）"
-                Click="BackToHome_Click"/>
-        <Button Content="🗂 ファイル管理" Style="{StaticResource SecondaryButton}" Padding="10,4" Margin="8,0,0,0"
-                ToolTip="作成した動画（カット/ショート）を管理" Click="OpenFileManager_Click"/>
+    <!-- 右上: バージョン表記（ホバーで意味・更新日）＋使い方 -->
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,10,12,0" Panel.ZIndex="1">
         <TextBlock Text="{Binding AppVersion}" VerticalAlignment="Center"
-                   Margin="10,0,0,0" FontSize="12" Foreground="{StaticResource MutedBrush}"
+                   Margin="0,0,10,0" FontSize="12" Foreground="{StaticResource MutedBrush}"
                    ToolTip="{Binding VersionTooltip}"/>
-    </StackPanel>
-
-    <!-- 使い方（右上） -->
-    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,12,0">
         <Button Content="？ 使い方" Style="{StaticResource SecondaryButton}" Padding="10,4"
                 ToolTip="アプリの使い方を表示" Click="OpenHelp_Click"/>
     </StackPanel>

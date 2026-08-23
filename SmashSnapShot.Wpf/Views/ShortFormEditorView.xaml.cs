@@ -10,8 +10,8 @@ namespace SmashSnapShot.Wpf.Views;
 
 /// <summary>
 /// ショート動画化エディタのビュー（SCR-02。プレビュー・トリミング・装飾・書き出し）。
-/// 別ウィンドウではなくメイン画面（<see cref="MainWindow"/>）内の表示切替で使う。
-/// <see cref="Open"/> で動画を読み込み、<see cref="CloseEditor"/>（左上の「戻る」やアプリ終了時）で
+/// 別ウィンドウではなくメイン画面（<see cref="MainWindow"/>）の「ショート化」タブ内で使う。
+/// <see cref="Open"/> で動画を読み込み、<see cref="CloseEditor"/>（別動画への切替やアプリ終了時）で
 /// 設定保存と一時画像の清掃を行う。
 /// </summary>
 public partial class ShortFormEditorView : UserControl

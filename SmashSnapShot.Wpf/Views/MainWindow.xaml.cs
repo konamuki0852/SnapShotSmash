@@ -1,28 +1,36 @@
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using SmashSnapShot.Wpf.Models;
+using SmashSnapShot.Wpf.Resources;
+using SmashSnapShot.Wpf.Services;
 using SmashSnapShot.Wpf.ViewModels;
 
 namespace SmashSnapShot.Wpf.Views;
 
-/// <summary>メインウィンドウ。<see cref="ViewModels.MainViewModel"/> をDataContextに、フェーズ切替で1画面に集約。</summary>
+/// <summary>
+/// メインウィンドウ。<see cref="ViewModels.MainViewModel"/> をDataContextに、
+/// 「動画分割」「ショート化」「ファイル管理」の3タブで1画面に集約する。
+/// </summary>
 public partial class MainWindow : Window
 {
-    // ショート編集ビュー（SCR-02）が快適に収まる最小サイズ（旧・専用ウィンドウの規定値）
-    private const double ShortFormMinWidth = 980;
-    private const double ShortFormPreferredWidth = 1200;
-    private const double ShortFormPreferredHeight = 900;
-    private double _homeMinWidth;
-
     public MainWindow()
     {
         InitializeComponent();
-        _homeMinWidth = MinWidth;
+
+        // ファイル管理タブ内の2つの一覧の種別を確定（初回表示時に遅延読込）
+        CutManager.Kind = ManagedFileKinds.Cut;
+        ShortManager.Kind = ManagedFileKinds.Short;
+
         Services.WindowPlacementService.Apply(this, "Main");
         Closing += (_, _) =>
         {
             // ショート編集中の終了でも設定保存・一時画像の清掃を行う
             ShortEditor.CloseEditor();
+            // 実行中の GSP 抽出があれば中断
+            CutManager.CancelGsp();
+            ShortManager.CancelGsp();
             Services.WindowPlacementService.Save(this, "Main");
         };
     }
@@ -33,36 +41,68 @@ public partial class MainWindow : Window
     private Brush? _dropTint;
 
     /// <summary>
-    /// ショート動画化ビュー（SCR-02）へ画面内遷移する。Home（各フェーズ）や
-    /// カット動画一覧（SCR-09）の「ショート化」から呼ばれる。編集に十分な広さへウィンドウを広げる。
+    /// ショート動画化ビュー（SCR-02）へ遷移する。「ショート化」タブに切り替え、
+    /// 指定した動画を読み込んで編集エディタを表示する。
+    /// 完了画面やカット動画一覧（SCR-09）の「ショート化」から呼ばれる。
     /// </summary>
     public void NavigateToShortForm(string filePath)
     {
-        if (!System.IO.File.Exists(filePath)) return;
+        if (!System.IO.File.Exists(filePath))
+        {
+            return;
+        }
 
-        ViewModel.IsShortFormOpen = true;
+        ViewModel.SelectedTabIndex = 1;   // ショート化タブへ
+        ViewModel.IsShortEditing = true;  // 選択プロンプト → 編集エディタ
         ShortEditor.Open(filePath);
-
-        MinWidth = ShortFormMinWidth;
-        if (Width < ShortFormPreferredWidth) Width = ShortFormPreferredWidth;
-        if (Height < ShortFormPreferredHeight) Height = ShortFormPreferredHeight;
         Activate();
     }
 
-    // 左上の「← 戻る」: ショート編集を終了（設定保存・清掃）して Home 画面へ戻る
-    private void BackToHome_Click(object sender, RoutedEventArgs e)
+    // ショート化タブの「動画を選択...」: ファイルを選んで編集エディタを開く
+    private void SelectShortFile_Click(object sender, RoutedEventArgs e)
     {
-        ShortEditor.CloseEditor();
-        ViewModel.IsShortFormOpen = false;
-        ViewModel.Phase = AppPhase.SelectFile;
-        MinWidth = _homeMinWidth;
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "ショート動画化する動画を選択",
+            Filter = UiStrings.VideoFileFilter,
+            InitialDirectory = AppSettings.SavedVideoInitialDir(),
+        };
+        if (dialog.ShowDialog() == true)
+        {
+            NavigateToShortForm(dialog.FileName);
+        }
     }
 
     private void OpenHelp_Click(object sender, RoutedEventArgs e)
         => new HelpWindow { Owner = this }.ShowDialog();
 
-    private void OpenFileManager_Click(object sender, RoutedEventArgs e)
-        => new FileManagerHubWindow { Owner = this }.Show();
+    // タブ切替：ファイル管理タブに入ったら、現在の種別の一覧を遅延読込する。
+    // SelectionChanged は子（一覧やコンボ）からもバブルするため、TabControl 自身が発生源のときだけ処理する。
+    private async void Tabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (e.Source is not TabControl)
+        {
+            return;
+        }
+
+        if (Tabs.SelectedIndex == 2)
+        {
+            await LoadActiveFileManagerAsync();
+        }
+    }
+
+    // ファイル管理タブ内の種別セグメント切替：一覧を出し分けて遅延読込する。
+    private async void FmKind_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        var showShort = FmKindSelector.SelectedIndex == 1;
+        CutManager.Visibility = showShort ? Visibility.Collapsed : Visibility.Visible;
+        ShortManager.Visibility = showShort ? Visibility.Visible : Visibility.Collapsed;
+        await LoadActiveFileManagerAsync();
+    }
+
+    // 現在表示中の一覧（カット/ショート）を初回だけ読み込む。
+    private Task LoadActiveFileManagerAsync()
+        => FmKindSelector.SelectedIndex == 1 ? ShortManager.EnsureLoadedAsync() : CutManager.EnsureLoadedAsync();
 
     /// <summary>
     /// サムネ一覧（レビュー）のホイールスクロールを、Windowsのマウス設定
@@ -90,7 +130,8 @@ public partial class MainWindow : Window
     {
         var ok = e.Data.GetDataPresent(DataFormats.FileDrop);
         e.Effects = ok ? DragDropEffects.Copy : DragDropEffects.None;
-        SetDropHighlight(ok); // ドラッグ中はドロップ先を明示
+        // 動画分割タブでのみドロップ先（DropZone）を強調する
+        SetDropHighlight(ok && ViewModel.SelectedTabIndex == 0);
         e.Handled = true;
     }
 
@@ -99,16 +140,29 @@ public partial class MainWindow : Window
     private void Window_Drop(object sender, DragEventArgs e)
     {
         SetDropHighlight(false);
-        // ショート編集中の誤ドロップでファイル選択を書き換えない
-        if (ViewModel.IsShortFormOpen) return;
-        if (e.Data.GetData(DataFormats.FileDrop) is string[] files && files.Length > 0)
-            ViewModel.SetFiles(files);
+        if (e.Data.GetData(DataFormats.FileDrop) is not string[] files || files.Length == 0)
+        {
+            return;
+        }
+
+        switch (ViewModel.SelectedTabIndex)
+        {
+            case 0: // 動画分割: 入力ファイルとして受け取る
+                ViewModel.SetFiles(files);
+                break;
+            case 1 when !ViewModel.IsShortEditing: // ショート化（未編集）: 先頭の動画を読み込む
+                NavigateToShortForm(files[0]);
+                break;
+        }
     }
 
     /// <summary>ドロップ先（DropZone）の枠と背景を強調/解除する。</summary>
     private void SetDropHighlight(bool on)
     {
-        if (DropZone is null) return;
+        if (DropZone is null)
+        {
+            return;
+        }
 
         if (on && _dropTint is null && TryFindResource("SuccessBrush") is SolidColorBrush success)
         {
