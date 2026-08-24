@@ -63,4 +63,25 @@ public class GspParsingTests
     {
         Assert.Equal("8,980,527", GspParsing.Format(8_980_527));
     }
+
+    [Theory]
+    [InlineData(@"C:\out\2026-08-23 21-04-21_010_16237363.mp4", 16_237_363)] // 分割時命名 {元名}_{連番}_{GSP}
+    [InlineData(@"C:\out\game2026_003_1000000.mp4", 1_000_000)]              // 元名に数字を含む
+    [InlineData(@"C:\out\clip_GSP8980527.mp4", 8_980_527)]                   // GSP 抽出のリネーム
+    [InlineData(@"C:\out\clip_gsp8980527.mp4", 8_980_527)]                   // 大文字小文字は無視
+    public void TryParseFromFileName_extracts_gsp(string path, long expected)
+    {
+        Assert.True(GspParsing.TryParseFromFileName(path, out var gsp));
+        Assert.Equal(expected, gsp);
+    }
+
+    [Theory]
+    [InlineData(@"C:\out\2026-08-23 21-04-21_010.mp4")] // GSP 無し（連番のみ）
+    [InlineData(@"C:\out\myvideo.mp4")]                 // 任意名
+    [InlineData(@"C:\out\foo_1234567.mp4")]             // 連番区切りが無い → 誤検出しない
+    [InlineData("")]                                    // 空
+    public void TryParseFromFileName_returns_false_when_absent(string path)
+    {
+        Assert.False(GspParsing.TryParseFromFileName(path, out _));
+    }
 }

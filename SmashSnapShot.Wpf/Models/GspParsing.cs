@@ -25,6 +25,14 @@ public static partial class GspParsing
     [GeneratedRegex(@"\s*,\s*")]
     private static partial Regex CommaSpacing();
 
+    // ファイル名末尾の GSP。GSP 抽出のリネーム "..._GSP<数値>"（[[ApplyToFileName]] が付与）。
+    [GeneratedRegex(@"_GSP(\d{6,9})$", RegexOptions.IgnoreCase)]
+    private static partial Regex FileNameSuffixGsp();
+
+    // ファイル名末尾の GSP。分割時命名 "..._<連番>_<GSP>"（VideoProcessingService の FileName）。
+    [GeneratedRegex(@"_\d{3,}_(\d{6,9})$")]
+    private static partial Regex FileNameSplitGsp();
+
     /// <summary>
     /// OCR で読んだ文字列から GSP を取り出す。カンマ前後の空白は詰めて評価し、
     /// パターンに合う数値が「ちょうど 1 種類」のときだけ成功にする（異なる値の混在は曖昧として棄却）。
@@ -73,4 +81,28 @@ public static partial class GspParsing
 
     /// <summary>一覧表示用のカンマ区切り文字列（例 8,980,527）。</summary>
     public static string Format(long gsp) => gsp.ToString("N0", CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// ファイル名（拡張子除く語幹の末尾）から GSP を取り出す。
+    /// 分割時命名 <c>{元名}_{連番}_{GSP}</c> と、GSP 抽出のリネーム <c>{元名}_GSP{GSP}</c> の両方に対応する。
+    /// いずれにも一致しなければ false（誤検出を避けるため 6〜9 桁のみ受け付ける）。
+    /// </summary>
+    public static bool TryParseFromFileName(string? path, out long gsp)
+    {
+        gsp = 0;
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return false;
+        }
+
+        var stem = Path.GetFileNameWithoutExtension(path);
+        var m = FileNameSuffixGsp().Match(stem);
+        if (!m.Success)
+        {
+            m = FileNameSplitGsp().Match(stem);
+        }
+
+        return m.Success
+            && long.TryParse(m.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out gsp);
+    }
 }

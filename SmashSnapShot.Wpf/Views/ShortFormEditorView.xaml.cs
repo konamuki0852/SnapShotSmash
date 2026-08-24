@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
+using SmashSnapShot.Wpf.Models;
 using SmashSnapShot.Wpf.Resources;
 using SmashSnapShot.Wpf.Services;
 using SmashSnapShot.Wpf.ViewModels;
@@ -42,6 +43,7 @@ public partial class ShortFormEditorView : UserControl
 
         DataContext = new ShortFormEditorViewModel(filePath);
         FilePathBox.Text = filePath; // 上部のファイルパス欄に反映
+        ShowGsp(filePath);           // ファイル名から世界戦闘力を取り出して表示
         Player.Source = new Uri(filePath);
         Player.Play();
         Player.Pause();
@@ -67,6 +69,24 @@ public partial class ShortFormEditorView : UserControl
         // 対戦カード・サムネイルの一時画像を片付ける
         vm.CleanupTemp();
         DataContext = null;
+    }
+
+    /// <summary>
+    /// ファイル名から世界戦闘力(GSP)を取り出し、上部にカンマ区切りで表示する（テロップ等へのコピー用）。
+    /// 分割時命名 <c>{元名}_{連番}_{GSP}</c>／GSP 抽出のリネーム <c>{元名}_GSP{GSP}</c> に対応。未検出は非表示。
+    /// </summary>
+    private void ShowGsp(string filePath)
+    {
+        if (GspParsing.TryParseFromFileName(filePath, out var gsp))
+        {
+            GspBox.Text = GspParsing.Format(gsp);
+            GspPanel.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            GspBox.Text = "";
+            GspPanel.Visibility = Visibility.Collapsed;
+        }
     }
 
     private void Timer_Tick(object? sender, EventArgs e)

@@ -21,21 +21,44 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <!-- 上部: 対象動画のファイルパス＋参照。ここで編集する動画を選ぶ -->
+        <!-- 上部: 対象動画のファイルパス＋世界戦闘力(GSP)＋参照。ここで編集する動画を選ぶ -->
         <Border Grid.Row="0" Background="{StaticResource Surface2Brush}" CornerRadius="8"
                 Padding="10,8" Margin="0,0,0,12">
-            <DockPanel LastChildFill="True">
-                <TextBlock DockPanel.Dock="Left" Text="動画ファイル" VerticalAlignment="Center"
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Column="0" Text="動画ファイル" VerticalAlignment="Center"
                            Foreground="{StaticResource MutedBrush}" Margin="2,0,10,0"/>
-                <m:MaterialButton DockPanel.Dock="Right" Content="参照..." Variant="Filled"
+
+                <!-- パス欄は全幅に広げず 960px 程度で十分。その右隣に GSP を表示 -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                    <TextBox x:Name="FilePathBox" IsReadOnly="True" VerticalAlignment="Center"
+                             VerticalContentAlignment="Center" TextWrapping="NoWrap"
+                             MinWidth="360" MaxWidth="960"
+                             Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextBrush}"
+                             BorderBrush="{StaticResource LineBrush}" BorderThickness="1" Padding="8,6"
+                             ToolTip="編集中の動画のパス（「参照...」で変更）"/>
+                    <!-- 世界戦闘力(GSP): カンマ区切りで表示。コピーしてテロップ等に使える。未検出は非表示 -->
+                    <StackPanel x:Name="GspPanel" Orientation="Horizontal" VerticalAlignment="Center"
+                                Margin="16,0,0,0" Visibility="Collapsed">
+                        <TextBlock Text="世界戦闘力" VerticalAlignment="Center"
+                                   Foreground="{StaticResource MutedBrush}" Margin="0,0,8,0"/>
+                        <TextBox x:Name="GspBox" IsReadOnly="True" VerticalAlignment="Center"
+                                 VerticalContentAlignment="Center" MinWidth="96" FontWeight="SemiBold"
+                                 Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextBrush}"
+                                 BorderBrush="{StaticResource LineBrush}" BorderThickness="1" Padding="8,6"
+                                 ToolTip="この動画の世界戦闘力（カンマ区切り）。選択してコピーできます"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <m:MaterialButton Grid.Column="2" Content="参照..." Variant="Filled"
                         Margin="10,0,0,0" Click="BrowseFile_Click"
                         ToolTip="ショート動画化する動画を選ぶ"/>
-                <TextBox x:Name="FilePathBox" IsReadOnly="True" VerticalAlignment="Center"
-                         VerticalContentAlignment="Center" TextWrapping="NoWrap"
-                         Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextBrush}"
-                         BorderBrush="{StaticResource LineBrush}" BorderThickness="1" Padding="8,6"
-                         ToolTip="編集中の動画のパス（「参照...」で変更）"/>
-            </DockPanel>
+            </Grid>
         </Border>
 
         <!-- 本体: 左=プレビュー / 右=設定 -->
