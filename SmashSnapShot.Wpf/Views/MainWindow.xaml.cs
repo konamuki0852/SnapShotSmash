@@ -59,27 +59,35 @@ public partial class MainWindow : Window
         => new HelpWindow { Owner = this }.ShowDialog();
 
     // タブ切替：ファイル管理タブに入ったら、現在の種別の一覧を遅延読込する。
-    // SelectionChanged は子（一覧やコンボ）からもバブルするため、TabControl 自身が発生源のときだけ処理する。
-    private async void Tabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    // ・ロード完了前（初期化中の空振り発火）は無視する（IsLoaded ガード）。
+    // ・SelectionChanged は子（一覧やコンボ）からもバブルするため、TabControl 自身が発生源のときだけ処理する。
+    private void Tabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (e.Source is not TabControl)
+        if (!IsLoaded || e.Source is not TabControl || Tabs.SelectedIndex != 2)
         {
             return;
         }
 
-        if (Tabs.SelectedIndex == 2)
-        {
-            await LoadActiveFileManagerAsync();
-        }
+        Services.SafeAsync.Run(LoadActiveFileManagerAsync, "MainWindow.Tabs_SelectionChanged");
     }
 
     // ファイル管理タブ内の種別セグメント切替：一覧を出し分けて遅延読込する。
-    private async void FmKind_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    // ロード完了前は、後方定義の CutManager/ShortManager がまだ生成されておらず null 参照になるため無視する
+    // （初期表示は XAML の既定＝カット表示/ショート非表示 で正しい）。
+    private void FmKind_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        var showShort = FmKindSelector.SelectedIndex == 1;
-        CutManager.Visibility = showShort ? Visibility.Collapsed : Visibility.Visible;
-        ShortManager.Visibility = showShort ? Visibility.Visible : Visibility.Collapsed;
-        await LoadActiveFileManagerAsync();
+        if (!IsLoaded)
+        {
+            return;
+        }
+
+        Services.SafeAsync.Run(async () =>
+        {
+            var showShort = FmKindSelector.SelectedIndex == 1;
+            CutManager.Visibility = showShort ? Visibility.Collapsed : Visibility.Visible;
+            ShortManager.Visibility = showShort ? Visibility.Visible : Visibility.Collapsed;
+            await LoadActiveFileManagerAsync();
+        }, "MainWindow.FmKind_SelectionChanged");
     }
 
     // 現在表示中の一覧（カット/ショート）を初回だけ読み込む。

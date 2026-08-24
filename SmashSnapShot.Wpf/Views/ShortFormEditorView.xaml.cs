@@ -302,25 +302,31 @@ public partial class ShortFormEditorView : UserControl
             vm.ThumbnailTime = Player.Position.TotalSeconds;
     }
 
-    private async void EditFighterMap_Click(object sender, RoutedEventArgs e)
+    private void EditFighterMap_Click(object sender, RoutedEventArgs e)
     {
         if (ViewModel is not { } vm) return;
-        var dlg = new FighterMapEditorWindow { Owner = Window.GetWindow(this) };
-        if (dlg.ShowDialog() == true)
-            await vm.RedetectTagsCommand.ExecuteAsync(null); // 新しいマップで再推定
+        SafeAsync.Run(async () =>
+        {
+            var dlg = new FighterMapEditorWindow { Owner = Window.GetWindow(this) };
+            if (dlg.ShowDialog() == true)
+                await vm.RedetectTagsCommand.ExecuteAsync(null); // 新しいマップで再推定
+        }, "ShortFormEditorView.EditFighterMap_Click");
     }
 
-    private async void ShowOcrImages_Click(object sender, RoutedEventArgs e)
+    private void ShowOcrImages_Click(object sender, RoutedEventArgs e)
     {
         if (ViewModel is not { } vm) return;
-        var images = await vm.BuildOcrDebugAsync();
-        if (images.Count == 0)
+        SafeAsync.Run(async () =>
         {
-            MessageBox.Show("OCR画像を生成できませんでした（OCR言語が未導入か、対戦カードがありません）。",
-                "OCR画像の確認", MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
-        }
-        new OcrDebugWindow(images) { Owner = Window.GetWindow(this) }.Show();
+            var images = await vm.BuildOcrDebugAsync();
+            if (images.Count == 0)
+            {
+                MessageBox.Show("OCR画像を生成できませんでした（OCR言語が未導入か、対戦カードがありません）。",
+                    "OCR画像の確認", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            new OcrDebugWindow(images) { Owner = Window.GetWindow(this) }.Show();
+        }, "ShortFormEditorView.ShowOcrImages_Click");
     }
 
     private void CutStart_Click(object sender, RoutedEventArgs e)
