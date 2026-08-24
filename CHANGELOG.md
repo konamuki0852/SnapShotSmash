@@ -4,15 +4,19 @@
 公開リリースのバージョンは [セマンティック バージョニング](https://semver.org/lang/ja/)（SemVer）に従います。
 
 > **採番方針**
-> - 公開リリースは `MAJOR.MINOR.PATCH`（例: `0.1.0`）。初回公開は **0.1.0**。
-> - `1.0.0` 未満は公開初期段階。**MINOR で機能追加**、**PATCH で不具合修正**を行う。
->   互換性を壊す変更は MINOR（1.0.0 以降は MAJOR）で扱う。
-> - アプリ内部の `AppInfo.Version`（`Major.Minor.Fix.Debug`）は**開発ビルドの連番**であり、
->   公開タグ（`vX.Y.Z`）とは別管理。リリース時に対応付ける（RELEASE-TODO G3）。
+> - 公開リリースは `MAJOR.MINOR.PATCH`。**一通りの機能・画面を実装した feature-complete 版として 1.0.0 を初版とする**。
+> - `1.0.0` 以降は標準 SemVer：**MAJOR=互換性を壊す変更 / MINOR=後方互換の機能追加 / PATCH=不具合修正**。
+> - アプリ内部の `AppInfo.Version`（`Major.Minor.Fix.Debug`）は表示用の 4 部。末尾 Debug はコード変更ごとの連番で、
+>   メジャー更新で 0 に戻す（`FileVersion`）。公開タグ（`vX.Y.Z`）と対応付ける（RELEASE-TODO G3）。
 
 ## [Unreleased]
 
-初回公開（**v0.1.0** 予定）に向けて準備中。公開時に下記を `[0.1.0] - YYYY-MM-DD` として確定する。
+（次バージョンに向けた変更をここに追記する）
+
+## [1.0.0] - 2026-08-25
+
+一通りの機能・画面（動画分割／ショート化／ファイル管理の 3 タブ、GSP 抽出・表示、YouTube アップロード等）を実装した
+feature-complete マイルストーン。`FileVersion` を 1.0.0.0 に更新。
 
 ### Changed
 
