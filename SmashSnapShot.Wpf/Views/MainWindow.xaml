@@ -344,40 +344,9 @@
       </TabItem>
 
       <!-- ============ タブ2: ショート化 ============ -->
+      <!-- 常にエディタを表示し、対象動画は編集画面上部のファイルパス欄＋参照ボタンで選ぶ（SCR-02） -->
       <TabItem Header="ショート化" Style="{StaticResource AppTabItem}">
-        <Grid>
-            <!-- 未選択状態: この画面内で動画を選ぶ（SCR-02 の入口） -->
-            <ScrollViewer VerticalScrollBarVisibility="Auto"
-                          Visibility="{Binding ShortSelectVisible, Converter={StaticResource BoolVis}}">
-                <StackPanel MaxWidth="720" Margin="32,24">
-                    <TextBlock Text="ショート動画化" FontSize="24" FontWeight="Bold" HorizontalAlignment="Center"/>
-                    <TextBlock Text="分割済みの動画を選んで、SNS向けの縦型ショート動画を作成します"
-                               Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" Margin="0,4,0,20"/>
-                    <Border Style="{StaticResource Card}">
-                        <Border x:Name="ShortDropZone" Background="{StaticResource Surface2Brush}" CornerRadius="10" Padding="36"
-                                BorderBrush="Transparent" BorderThickness="2">
-                            <StackPanel>
-                                <TextBlock Text="🎬" FontSize="40" HorizontalAlignment="Center" Margin="0,0,0,8"/>
-                                <TextBlock Text="ここに動画をドラッグ＆ドロップ" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                                <TextBlock Text="対応形式: mp4 / mov / mkv / ts / m2ts / avi / webm"
-                                           Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" Margin="0,6,0,16"/>
-                                <m:MaterialButton Content="動画を選択..." Variant="Filled"
-                                        HorizontalAlignment="Center" Click="SelectShortFile_Click"/>
-                            </StackPanel>
-                        </Border>
-                    </Border>
-                    <TextBlock Text="「ファイル管理」タブのカット動画一覧からも、行の「ショート化」ボタンで開けます。"
-                               Foreground="{StaticResource MutedBrush}" FontSize="12" HorizontalAlignment="Center"
-                               TextWrapping="Wrap" Margin="0,14,0,0"/>
-                </StackPanel>
-            </ScrollViewer>
-
-            <!-- 編集状態: 動画を読み込んだら編集エディタを表示。
-                 ShortFormEditorView は自身の DataContext を編集VM（未編集時は null）にするため、
-                 表示切替は Window(MainViewModel) の IsShortEditing を参照する。 -->
-            <views:ShortFormEditorView x:Name="ShortEditor"
-                                       Visibility="{Binding DataContext.IsShortEditing, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolVis}}"/>
-        </Grid>
+        <views:ShortFormEditorView x:Name="ShortEditor"/>
       </TabItem>
 
       <!-- ============ タブ3: ファイル管理 ============ -->

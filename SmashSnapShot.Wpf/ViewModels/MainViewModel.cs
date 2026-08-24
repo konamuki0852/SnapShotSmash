@@ -57,14 +57,6 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private int selectedTabIndex;
 
-    /// <summary>ショート化タブで編集エディタ（SCR-02）を表示中か。false のときは動画選択プロンプトを出す。</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShortSelectVisible))]
-    private bool isShortEditing;
-
-    /// <summary>ショート化タブで動画選択プロンプトを表示するか（編集中は隠す）。</summary>
-    public bool ShortSelectVisible => !IsShortEditing;
-
     [ObservableProperty]
     private bool ffmpegMissing;
 

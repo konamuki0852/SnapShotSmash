@@ -41,6 +41,7 @@ public partial class ShortFormEditorView : UserControl
         CloseEditor();
 
         DataContext = new ShortFormEditorViewModel(filePath);
+        FilePathBox.Text = filePath; // 上部のファイルパス欄に反映
         Player.Source = new Uri(filePath);
         Player.Play();
         Player.Pause();
@@ -256,12 +257,15 @@ public partial class ShortFormEditorView : UserControl
 
     private void EditAnother_Click(object sender, RoutedEventArgs e) => OpenAnotherVideo();
 
-    /// <summary>別の動画を選び、現在の設定を保存してから同じビューで編集を開き直す。</summary>
+    // 上部の「参照...」: 編集する動画を選ぶ（未選択からの初回選択・差し替えの両方）
+    private void BrowseFile_Click(object sender, RoutedEventArgs e) => OpenAnotherVideo();
+
+    /// <summary>動画を選び、現在の設定を保存してから同じビューで編集を開き直す（未編集時は新規に開く）。</summary>
     private void OpenAnotherVideo()
     {
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "ショート動画化する別の動画を選択",
+            Title = "ショート動画化する動画を選択",
             Filter = UiStrings.VideoFileFilter,
             // ホームの「ショート動画化」での動画選択と同じ初期フォルダにそろえる
             InitialDirectory = AppSettings.SavedVideoInitialDir()

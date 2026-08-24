@@ -3,8 +3,6 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using SmashSnapShot.Wpf.Models;
-using SmashSnapShot.Wpf.Resources;
-using SmashSnapShot.Wpf.Services;
 using SmashSnapShot.Wpf.ViewModels;
 
 namespace SmashSnapShot.Wpf.Views;
@@ -42,7 +40,7 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// ショート動画化ビュー（SCR-02）へ遷移する。「ショート化」タブに切り替え、
-    /// 指定した動画を読み込んで編集エディタを表示する。
+    /// 指定した動画を読み込んで編集エディタに反映する。
     /// 完了画面やカット動画一覧（SCR-09）の「ショート化」から呼ばれる。
     /// </summary>
     public void NavigateToShortForm(string filePath)
@@ -53,24 +51,8 @@ public partial class MainWindow : Window
         }
 
         ViewModel.SelectedTabIndex = 1;   // ショート化タブへ
-        ViewModel.IsShortEditing = true;  // 選択プロンプト → 編集エディタ
-        ShortEditor.Open(filePath);
+        ShortEditor.Open(filePath);       // 上部のファイルパス欄＋プレビューに反映
         Activate();
-    }
-
-    // ショート化タブの「動画を選択...」: ファイルを選んで編集エディタを開く
-    private void SelectShortFile_Click(object sender, RoutedEventArgs e)
-    {
-        var dialog = new Microsoft.Win32.OpenFileDialog
-        {
-            Title = "ショート動画化する動画を選択",
-            Filter = UiStrings.VideoFileFilter,
-            InitialDirectory = AppSettings.SavedVideoInitialDir(),
-        };
-        if (dialog.ShowDialog() == true)
-        {
-            NavigateToShortForm(dialog.FileName);
-        }
     }
 
     private void OpenHelp_Click(object sender, RoutedEventArgs e)
@@ -150,7 +132,7 @@ public partial class MainWindow : Window
             case 0: // 動画分割: 入力ファイルとして受け取る
                 ViewModel.SetFiles(files);
                 break;
-            case 1 when !ViewModel.IsShortEditing: // ショート化（未編集）: 先頭の動画を読み込む
+            case 1: // ショート化: 先頭の動画を編集対象として読み込む
                 NavigateToShortForm(files[0]);
                 break;
         }
