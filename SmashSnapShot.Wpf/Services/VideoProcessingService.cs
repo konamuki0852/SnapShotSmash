@@ -41,6 +41,7 @@ public class VideoProcessingService
     public async Task<List<SceneInfo>> AnalyzeAsync(
         string inputPath,
         string baseFileName,
+        int silenceNoiseDb,
         IProgress<ProcessingProgress> progress,
         CancellationToken ct = default)
     {
@@ -53,7 +54,7 @@ public class VideoProcessingService
         progress.Report(new("scan", 0, null, null, "動画を走査しています..."));
         var scanProgress = new Progress<int>(p => progress.Report(new("scan", p, null, null, null)));
         var refineProgress = new Progress<int>(p => progress.Report(new("refine", p, null, null, null)));
-        var cutPoints = await _detector.DetectCutPointsAsync(inputPath, scanProgress, refineProgress, ct);
+        var cutPoints = await _detector.DetectCutPointsAsync(inputPath, silenceNoiseDb, scanProgress, refineProgress, ct);
 
         // カット点から区間 [start,end] を構築（先頭0〜末尾はtotalDuration）
         var bounds = new List<double> { 0 };

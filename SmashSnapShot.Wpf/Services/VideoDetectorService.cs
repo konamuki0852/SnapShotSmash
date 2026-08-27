@@ -10,7 +10,7 @@ namespace SmashSnapShot.Wpf.Services;
 /// FFmpeg の音声無音検出（<c>silencedetect</c>）で試合の切れ目（カット点）を求める。
 ///
 /// スマブラは試合の境目（暗転）で音声がゼロ近傍まで落ち、試合中の BGM は落ちない。この差を利用し、
-/// 音量がしきい値（<see cref="SilenceNoiseDb"/> dB）を下回る区間＝切れ目とみなす。<b>音声だけを流すため
+/// 音量がしきい値（<see cref="DefaultSilenceNoiseDb"/> dB を既定に、呼び出し側＝UI で可変）を下回る区間＝切れ目とみなす。<b>音声だけを流すため
 /// 映像の全フレーム復号が不要で、映像 blackdetect 方式に比べ桁違いに速い</b>（25 分の録画で数秒）。
 /// 検出した無音区間は <see cref="SilenceDetection"/>（純粋ロジック）で結合し中点をカット点にする。
 ///
@@ -19,8 +19,9 @@ namespace SmashSnapShot.Wpf.Services;
 /// </summary>
 public partial class VideoDetectorService
 {
-    // 無音とみなす音量しきい値（dB）。試合中の BGM は -72dB を下回らず、暗転時のみ下回る（実測で校正）。
-    private const int SilenceNoiseDb = -72;
+    // 無音とみなす音量しきい値（dB）の既定値。試合中の BGM は -72dB を下回らず、暗転時のみ下回る（実測で校正）。
+    // 実際に使う値は呼び出し側（UI で可変）から渡す。
+    public const int DefaultSilenceNoiseDb = -72;
 
     // 無音とみなす最小継続（秒）。極小・短時間の暗転も拾えるよう短く取る（誤検出は厳しいしきい値側で抑える）。
     private const double SilenceMinDurationSec = 0.02;
@@ -35,15 +36,15 @@ public partial class VideoDetectorService
     /// カット点（無音区間の中点）を求める。<paramref name="scanProgress"/> に処理進捗（0-100＝処理時刻/総尺）を通知する。
     /// <paramref name="refineProgress"/> は UI 互換のため残し、完了時に 100 を通知する（精密検出の段階は無い）。
     /// </summary>
-    public async Task<List<TimeSpan>> DetectCutPointsAsync(string inputPath, IProgress<int>? scanProgress = null, IProgress<int>? refineProgress = null, CancellationToken ct = default)
+    public async Task<List<TimeSpan>> DetectCutPointsAsync(string inputPath, int noiseDb = DefaultSilenceNoiseDb, IProgress<int>? scanProgress = null, IProgress<int>? refineProgress = null, CancellationToken ct = default)
     {
-        var stderr = await RunSilenceDetectAsync(inputPath, scanProgress, ct);
+        var stderr = await RunSilenceDetectAsync(inputPath, noiseDb, scanProgress, ct);
         refineProgress?.Report(100);
         return SilenceDetection.ToCutPoints(SilenceDetection.Parse(stderr), MergeGapSeconds);
     }
 
     /// <summary>ffmpeg silencedetect を第1音声トラックに対して実行し、stderr（silence_start/end を含む）を返す。</summary>
-    private static async Task<string> RunSilenceDetectAsync(string inputPath, IProgress<int>? progress, CancellationToken ct)
+    private static async Task<string> RunSilenceDetectAsync(string inputPath, int noiseDb, IProgress<int>? progress, CancellationToken ct)
     {
         var psi = new ProcessStartInfo(FFmpegLocator.FFmpegPath)
         {
@@ -62,7 +63,7 @@ public partial class VideoDetectorService
         psi.ArgumentList.Add("-map");
         psi.ArgumentList.Add("0:a:0");
         psi.ArgumentList.Add("-af");
-        psi.ArgumentList.Add($"silencedetect=noise={SilenceNoiseDb}dB:d={SilenceMinDurationSec.ToString(CultureInfo.InvariantCulture)}");
+        psi.ArgumentList.Add($"silencedetect=noise={noiseDb}dB:d={SilenceMinDurationSec.ToString(CultureInfo.InvariantCulture)}");
         // 映像は復号しない（高速化の要）
         psi.ArgumentList.Add("-vn");
         psi.ArgumentList.Add("-f");

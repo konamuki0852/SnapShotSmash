@@ -152,8 +152,28 @@
                             </StackPanel>
                         </Border>
 
-                        <m:MaterialButton Content="カット処理を開始" Variant="Filled" Height="44" FontSize="15"
-                                HorizontalAlignment="Center" Command="{Binding StartCommand}"/>
+                        <!-- カット処理を開始 ＋ その右隣に「無音しきい値（dB）」の数値入力とスライダー -->
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <m:MaterialButton Content="カット処理を開始" Variant="Filled" Height="44" FontSize="15"
+                                    VerticalAlignment="Center" Command="{Binding StartCommand}"/>
+                            <StackPanel Orientation="Vertical" VerticalAlignment="Center" Margin="20,0,0,0" Width="260"
+                                    ToolTip="試合の切れ目を検出する音量しきい値（既定 -72dB）。切れ目を取りこぼす場合は 0 側（例 -60）へ、余計に切れる場合は下（例 -80）へ調整します。">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="無音しきい値" VerticalAlignment="Center"
+                                               Foreground="{StaticResource MutedBrush}" FontSize="12"/>
+                                    <TextBox Text="{Binding SilenceThresholdDb, UpdateSourceTrigger=LostFocus}" Width="54"
+                                             Margin="8,0,4,0" VerticalContentAlignment="Center" TextAlignment="Right"
+                                             Background="{StaticResource Surface2Brush}" Foreground="{StaticResource TextBrush}"
+                                             BorderBrush="{StaticResource LineBrush}" BorderThickness="1" Padding="6,3"/>
+                                    <TextBlock Text="dB" VerticalAlignment="Center"
+                                               Foreground="{StaticResource MutedBrush}" FontSize="12"/>
+                                </StackPanel>
+                                <m:MaterialSlider Minimum="{Binding MinSilenceThresholdDb}" Maximum="{Binding MaxSilenceThresholdDb}"
+                                        Value="{Binding SilenceThresholdDb, Mode=TwoWay}"
+                                        IsSnapToTickEnabled="True" TickFrequency="1" SmallChange="1" LargeChange="5"
+                                        Margin="0,4,0,0"/>
+                            </StackPanel>
+                        </StackPanel>
 
                         <Border Height="1" Background="{StaticResource LineBrush}" Margin="0,20,0,14"/>
                         <TextBlock Text="すでに分割済みの動画から作る" HorizontalAlignment="Center"

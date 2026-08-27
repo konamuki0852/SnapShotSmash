@@ -60,6 +60,26 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private bool ffmpegMissing;
 
+    // --- 検出パラメータ（無音しきい値・UI で可変） ---
+
+    /// <summary>無音しきい値の下限（dB）。負に大きいほど厳しい（真の無音だけ拾う）。</summary>
+    public int MinSilenceThresholdDb => -90;
+
+    /// <summary>無音しきい値の上限（dB）。0 に近いほど緩い（小さな音も無音扱い）。</summary>
+    public int MaxSilenceThresholdDb => -20;
+
+    private int silenceThresholdDb = VideoDetectorService.DefaultSilenceNoiseDb;
+
+    /// <summary>
+    /// 無音とみなす音量しきい値（dB）。試合の切れ目検出（silencedetect）に渡す。
+    /// 既定 -72。負に大きいほど厳しく真の無音だけを拾い、0 に近いほど小さな音も無音扱いにする。範囲内にクランプする。
+    /// </summary>
+    public int SilenceThresholdDb
+    {
+        get => silenceThresholdDb;
+        set => SetProperty(ref silenceThresholdDb, Math.Clamp(value, MinSilenceThresholdDb, MaxSilenceThresholdDb));
+    }
+
     // --- ファイル選択（複数可） ---
 
     /// <summary>選択された入力ファイル（フルパス）。順次処理する。</summary>
@@ -297,7 +317,8 @@ public partial class MainViewModel : ObservableObject
 
                 // 重い処理(検出・サムネ生成)はUIスレッドを塞がないようバックグラウンドで実行する。
                 // 進捗(progress)はUIスレッドへ自動マーシャルされ、結果のScenes追加は await 後にUIスレッドで行う。
-                var scenes = await Task.Run(() => _processing.AnalyzeAsync(input, baseFileName, progress, ct), ct);
+                var noiseDb = SilenceThresholdDb;
+                var scenes = await Task.Run(() => _processing.AnalyzeAsync(input, baseFileName, noiseDb, progress, ct), ct);
                 foreach (var sc in scenes)
                 {
                     var vm = new SceneViewModel(globalIndex++, sc, preselected: sc.DurationSec > BattleMinSeconds);
