@@ -2,71 +2,48 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using SmashSnapShot.Wpf.Models;
 
 namespace SmashSnapShot.Wpf.Services;
 
-/// <summary>検出された暗転区間（開始・終了）。試合の切れ目の候補になる。</summary>
-public record BlackSegment(TimeSpan Start, TimeSpan End);
-
 /// <summary>
-/// FFmpeg で暗転区間を検出する。スマブラの試合間にある暗転を手がかりに、連続録画から試合のカット点を求める
-/// （進捗％つき・タイムアウト＋プロセスツリー Kill 付き）。
+/// FFmpeg の音声無音検出（<c>silencedetect</c>）で試合の切れ目（カット点）を求める。
 ///
-/// <b>全フレームを復号して blackdetect にかける確実な方式</b>。GPU デコード（可能なら縮小）→ GPU デコード（自動）
-/// → CPU の順にフォールバックする。速度より確実性を優先している。
+/// スマブラは試合の境目（暗転）で音声がゼロ近傍まで落ち、試合中の BGM は落ちない。この差を利用し、
+/// 音量がしきい値（<see cref="SilenceNoiseDb"/> dB）を下回る区間＝切れ目とみなす。<b>音声だけを流すため
+/// 映像の全フレーム復号が不要で、映像 blackdetect 方式に比べ桁違いに速い</b>（25 分の録画で数秒）。
+/// 検出した無音区間は <see cref="SilenceDetection"/>（純粋ロジック）で結合し中点をカット点にする。
 ///
-/// ※以前あった「ffprobe のパケットサイズ走査による高速な粗検出＋候補周辺だけの局所精密検出（中央クロップ）」は、
-///   CBR エンコード等で暗転を取りこぼし、試合と非試合が 1 本に結合する不具合があったため廃止し、フル検出に一本化した。
+/// ※以前は映像の暗転（全フレーム blackdetect）で検出していたが、復号が律速で遅く、0.5 秒未満の短い暗転
+///   （待機→対戦など）を取りこぼしていたため、音声の無音検出へ置き換えた。
 /// </summary>
 public partial class VideoDetectorService
 {
-    // スマブラの試合間は通常1秒以上の暗転
-    private const double BlackDuration = 0.5;
-    private const double PixelThreshold = 0.10;
+    // 無音とみなす音量しきい値（dB）。試合中の BGM は -72dB を下回らず、暗転時のみ下回る（実測で校正）。
+    private const int SilenceNoiseDb = -72;
 
-    // GPU 縮小時の検出用サイズ（暗転判定は平均輝度だけ見れば足りるので小さくしてよい）。
-    private const int DetectWidth = 128;
-    private const int DetectHeight = 72;
+    // 無音とみなす最小継続（秒）。極小・短時間の暗転も拾えるよう短く取る（誤検出は厳しいしきい値側で抑える）。
+    private const double SilenceMinDurationSec = 0.02;
 
-    // 長時間録画でも検出が終わらない場合の保険
-    private static readonly TimeSpan DetectTimeout = TimeSpan.FromHours(4);
+    // 同一の暗転が音声の細かな揺れで複数区間に割れて検出されるため、この間隔以内は 1 つの切れ目に結合する（秒）。
+    private const double MergeGapSeconds = 0.4;
 
-    // フル検出時のデコード経路。
-    private enum DecodeMode
-    {
-        CudaDownscale, // NVIDIA: GPUでデコード＆縮小し、小さいフレームだけCPUへ転送
-        HwAuto,        // GPUデコード（自動選択）
-        Cpu            // CPUデコード
-    }
-
-    /// <summary>1回の blackdetect 実行設定。</summary>
-    private record DetectPass(DecodeMode Mode, double BlackDuration);
+    // 長時間録画でも検出が終わらない場合の保険（音声のみなので短めで十分）
+    private static readonly TimeSpan DetectTimeout = TimeSpan.FromHours(1);
 
     /// <summary>
-    /// カット点（暗転の中点）を求める。<paramref name="scanProgress"/> に処理進捗（0-100＝映像の処理時刻/総尺）を通知する。
-    /// <paramref name="refineProgress"/> は UI 互換のため残し、完了時に 100 を通知する（局所精密検出は廃止）。
+    /// カット点（無音区間の中点）を求める。<paramref name="scanProgress"/> に処理進捗（0-100＝処理時刻/総尺）を通知する。
+    /// <paramref name="refineProgress"/> は UI 互換のため残し、完了時に 100 を通知する（精密検出の段階は無い）。
     /// </summary>
     public async Task<List<TimeSpan>> DetectCutPointsAsync(string inputPath, IProgress<int>? scanProgress = null, IProgress<int>? refineProgress = null, CancellationToken ct = default)
     {
-        var cuts = await DetectFullAsync(inputPath, scanProgress, ct);
+        var stderr = await RunSilenceDetectAsync(inputPath, scanProgress, ct);
         refineProgress?.Report(100);
-        return cuts;
+        return SilenceDetection.ToCutPoints(SilenceDetection.Parse(stderr), MergeGapSeconds);
     }
 
-    /// <summary>全フレーム復号のフル検出。GPU 縮小 → GPU 自動 → CPU の順にフォールバックする。</summary>
-    private async Task<List<TimeSpan>> DetectFullAsync(string inputPath, IProgress<int>? progress, CancellationToken ct)
-    {
-        var (exit, err) = await RunBlackDetectAsync(inputPath, new DetectPass(DecodeMode.CudaDownscale, BlackDuration), progress, ct);
-        if (exit != 0)
-            (exit, err) = await RunBlackDetectAsync(inputPath, new DetectPass(DecodeMode.HwAuto, BlackDuration), progress, ct);
-        if (exit != 0)
-            (_, err) = await RunBlackDetectAsync(inputPath, new DetectPass(DecodeMode.Cpu, BlackDuration), progress, ct);
-
-        return ParseBlackSegments(err).Select(s => s.Start + (s.End - s.Start) / 2).ToList();
-    }
-
-    private static async Task<(int ExitCode, string Stderr)> RunBlackDetectAsync(
-        string inputPath, DetectPass pass, IProgress<int>? progress, CancellationToken ct)
+    /// <summary>ffmpeg silencedetect を第1音声トラックに対して実行し、stderr（silence_start/end を含む）を返す。</summary>
+    private static async Task<string> RunSilenceDetectAsync(string inputPath, IProgress<int>? progress, CancellationToken ct)
     {
         var psi = new ProcessStartInfo(FFmpegLocator.FFmpegPath)
         {
@@ -76,31 +53,18 @@ public partial class VideoDetectorService
         };
         psi.ArgumentList.Add("-hide_banner");
         psi.ArgumentList.Add("-nostdin");
-        if (pass.Mode == DecodeMode.CudaDownscale)
-        {
-            // デコードしたフレームをGPUメモリに保持したまま scale_cuda で縮小するため、出力フォーマットも cuda にする
-            psi.ArgumentList.Add("-hwaccel");
-            psi.ArgumentList.Add("cuda");
-            psi.ArgumentList.Add("-hwaccel_output_format");
-            psi.ArgumentList.Add("cuda");
-        }
-        else if (pass.Mode == DecodeMode.HwAuto)
-        {
-            psi.ArgumentList.Add("-hwaccel");
-            psi.ArgumentList.Add("auto");
-        }
         // ローカルファイル以外（http/hls等）をファイル内部から参照させない（SSRF対策）
         psi.ArgumentList.Add("-protocol_whitelist");
         psi.ArgumentList.Add("file,pipe");
         psi.ArgumentList.Add("-i");
         psi.ArgumentList.Add(inputPath);
-        psi.ArgumentList.Add("-vf");
-        var blackDetect = $"blackdetect=d={pass.BlackDuration.ToString(CultureInfo.InvariantCulture)}:pix_th={PixelThreshold.ToString(CultureInfo.InvariantCulture)}";
-        // CUDA経路はGPU上で縮小→小さいフレームだけCPUへ転送(hwdownload)してから検出。それ以外は全画面で検出。
-        psi.ArgumentList.Add(pass.Mode == DecodeMode.CudaDownscale
-            ? $"scale_cuda={DetectWidth}:{DetectHeight},hwdownload,format=nv12,{blackDetect}"
-            : blackDetect);
-        psi.ArgumentList.Add("-an");
+        // 第1音声トラック（ゲーム音声）だけを対象にする
+        psi.ArgumentList.Add("-map");
+        psi.ArgumentList.Add("0:a:0");
+        psi.ArgumentList.Add("-af");
+        psi.ArgumentList.Add($"silencedetect=noise={SilenceNoiseDb}dB:d={SilenceMinDurationSec.ToString(CultureInfo.InvariantCulture)}");
+        // 映像は復号しない（高速化の要）
+        psi.ArgumentList.Add("-vn");
         psi.ArgumentList.Add("-f");
         psi.ArgumentList.Add("null");
         psi.ArgumentList.Add("-");
@@ -110,7 +74,7 @@ public partial class VideoDetectorService
         using var timeoutCts = new CancellationTokenSource(DetectTimeout);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(timeoutCts.Token, ct);
 
-        // stderr を読み切る（black_start / black_end を後で抽出）。あわせて ffmpeg の Duration と time= から
+        // stderr を読み切る（silence_start / silence_end を後で抽出）。あわせて ffmpeg の Duration と time= から
         // 進捗（処理時刻/総尺）を算出し、開始/1秒ごと/完了の3回だけ通知する。
         var sb = new StringBuilder();
         double durationSec = 0, lastTimeSec = 0;
@@ -134,7 +98,7 @@ public partial class VideoDetectorService
         }
 
         await process.WaitForExitAsync();
-        return (process.ExitCode, sb.ToString());
+        return sb.ToString();
     }
 
     private static double ParseHms(Match m) =>
@@ -159,22 +123,7 @@ public partial class VideoDetectorService
         {
             try { process.Kill(entireProcessTree: true); } catch { }
             if (userCt.IsCancellationRequested) throw new OperationCanceledException(userCt);
-            throw new InvalidOperationException("暗転検出がタイムアウトしました。");
+            throw new InvalidOperationException("切れ目の検出がタイムアウトしました。");
         }
-    }
-
-    private static List<BlackSegment> ParseBlackSegments(string output)
-    {
-        var regex = new Regex(@"black_start:(?<start>[\d.]+).*?black_end:(?<end>[\d.]+)", RegexOptions.Singleline);
-        var segments = new List<BlackSegment>();
-
-        foreach (Match match in regex.Matches(output))
-        {
-            var start = TimeSpan.FromSeconds(double.Parse(match.Groups["start"].Value, CultureInfo.InvariantCulture));
-            var end = TimeSpan.FromSeconds(double.Parse(match.Groups["end"].Value, CultureInfo.InvariantCulture));
-            segments.Add(new BlackSegment(start, end));
-        }
-
-        return segments;
     }
 }

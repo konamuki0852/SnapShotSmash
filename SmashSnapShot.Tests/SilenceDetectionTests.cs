@@ -1,0 +1,97 @@
+using SmashSnapShot.Wpf.Models;
+
+namespace SmashSnapShot.Tests;
+
+/// <summary>音声無音検出（silencedetect 出力）の解析と、カット点（結合＋中点）算出の検証。</summary>
+public class SilenceDetectionTests
+{
+    private const string Sample = """
+        [silencedetect @ 0x1] silence_start: 10.0
+        [silencedetect @ 0x1] silence_end: 11.0 | silence_duration: 1.0
+        [silencedetect @ 0x1] silence_start: 20.5
+        [silencedetect @ 0x1] silence_end: 20.9 | silence_duration: 0.4
+        """;
+
+    [Fact]
+    public void Parse_pairs_start_and_end_in_order()
+    {
+        var s = SilenceDetection.Parse(Sample);
+
+        Assert.Equal(2, s.Count);
+        Assert.Equal(10.0, s[0].StartSec, 3);
+        Assert.Equal(11.0, s[0].EndSec, 3);
+        Assert.Equal(20.5, s[1].StartSec, 3);
+        Assert.Equal(20.9, s[1].EndSec, 3);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(null)]
+    [InlineData("no silence lines here")]
+    public void Parse_returns_empty_when_absent(string? text)
+    {
+        Assert.Empty(SilenceDetection.Parse(text));
+    }
+
+    [Fact]
+    public void Parse_drops_unpaired_trailing_start()
+    {
+        var text = "silence_start: 5.0\nsilence_end: 6.0\nsilence_start: 9.0"; // end 欠け
+        var s = SilenceDetection.Parse(text);
+
+        Assert.Single(s);
+        Assert.Equal(5.0, s[0].StartSec, 3);
+    }
+
+    [Fact]
+    public void ToCutPoints_uses_midpoint_of_each_silence()
+    {
+        var cuts = SilenceDetection.ToCutPoints(
+            [new SilenceInterval(10, 11), new SilenceInterval(20, 21)], mergeGapSeconds: 0.4);
+
+        Assert.Equal(2, cuts.Count);
+        Assert.Equal(10.5, cuts[0].TotalSeconds, 3);
+        Assert.Equal(20.5, cuts[1].TotalSeconds, 3);
+    }
+
+    [Fact]
+    public void ToCutPoints_merges_nearby_intervals_into_one_cut()
+    {
+        // 間隔 0.2s (<0.4s) の 3 区間 → 1 つの切れ目に結合し、全体 [10.0,12.0] の中点 11.0
+        var cuts = SilenceDetection.ToCutPoints(
+        [
+            new SilenceInterval(10.0, 10.5),
+            new SilenceInterval(10.7, 11.2),
+            new SilenceInterval(11.4, 12.0),
+        ], mergeGapSeconds: 0.4);
+
+        Assert.Single(cuts);
+        Assert.Equal(11.0, cuts[0].TotalSeconds, 3);
+    }
+
+    [Fact]
+    public void ToCutPoints_keeps_far_intervals_separate()
+    {
+        // 間隔 0.5s (>0.4s) は結合しない
+        var cuts = SilenceDetection.ToCutPoints(
+            [new SilenceInterval(10.0, 10.5), new SilenceInterval(11.0, 11.5)], mergeGapSeconds: 0.4);
+
+        Assert.Equal(2, cuts.Count);
+    }
+
+    [Fact]
+    public void ToCutPoints_sorts_unordered_input()
+    {
+        var cuts = SilenceDetection.ToCutPoints(
+            [new SilenceInterval(20, 21), new SilenceInterval(10, 11)], mergeGapSeconds: 0.4);
+
+        Assert.Equal(10.5, cuts[0].TotalSeconds, 3);
+        Assert.Equal(20.5, cuts[1].TotalSeconds, 3);
+    }
+
+    [Fact]
+    public void ToCutPoints_empty_input_gives_no_cuts()
+    {
+        Assert.Empty(SilenceDetection.ToCutPoints([], mergeGapSeconds: 0.4));
+    }
+}
