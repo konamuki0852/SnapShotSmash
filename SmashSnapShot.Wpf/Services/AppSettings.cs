@@ -18,6 +18,9 @@ public class AppSettings
     public string? LastShortOutputFolder { get; set; }
     public string? LastShortPresetFolder { get; set; }
 
+    /// <summary>切れ目検出（silencedetect）の無音しきい値（dB）。UI で調整した値を記憶する。</summary>
+    public int SilenceThresholdDb { get; set; } = VideoDetectorService.DefaultSilenceNoiseDb;
+
     /// <summary>ショート編集の保持パラメータ（時間トリミングを除く）</summary>
     public ShortFormSettings ShortForm { get; set; } = new();
 

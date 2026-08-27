@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
+using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SmashSnapShot.Wpf.Models;
@@ -27,6 +28,8 @@ public partial class MainViewModel : ObservableObject
 
     public MainViewModel()
     {
+        // 遅延保存: 変更が止まって 400ms 後に settings.json へ1回だけ書き込む
+        _thresholdSaveTimer.Tick += (_, _) => { _thresholdSaveTimer.Stop(); AppSettings.Instance.Save(); };
         _ = CheckFFmpegAsync();
     }
 
@@ -60,24 +63,39 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private bool ffmpegMissing;
 
-    // --- 検出パラメータ（無音しきい値・UI で可変） ---
+    // --- 検出パラメータ（無音しきい値・UI で可変・設定に永続化） ---
+
+    private const int MinSilenceDb = -90;
+    private const int MaxSilenceDb = -20;
 
     /// <summary>無音しきい値の下限（dB）。負に大きいほど厳しい（真の無音だけ拾う）。</summary>
-    public int MinSilenceThresholdDb => -90;
+    public int MinSilenceThresholdDb => MinSilenceDb;
 
     /// <summary>無音しきい値の上限（dB）。0 に近いほど緩い（小さな音も無音扱い）。</summary>
-    public int MaxSilenceThresholdDb => -20;
+    public int MaxSilenceThresholdDb => MaxSilenceDb;
 
-    private int silenceThresholdDb = VideoDetectorService.DefaultSilenceNoiseDb;
+    // スライダードラッグで settings.json への書き込みが多発しないよう、少し遅延して1回だけ保存する
+    private readonly DispatcherTimer _thresholdSaveTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
+
+    private int silenceThresholdDb = Math.Clamp(AppSettings.Instance.SilenceThresholdDb, MinSilenceDb, MaxSilenceDb);
 
     /// <summary>
     /// 無音とみなす音量しきい値（dB）。試合の切れ目検出（silencedetect）に渡す。
-    /// 既定 -72。負に大きいほど厳しく真の無音だけを拾い、0 に近いほど小さな音も無音扱いにする。範囲内にクランプする。
+    /// 既定 -72。負に大きいほど厳しく真の無音だけを拾い、0 に近いほど小さな音も無音扱いにする。範囲内にクランプし、
+    /// 変更は設定（settings.json）に永続化する（次回起動時に復元）。
     /// </summary>
     public int SilenceThresholdDb
     {
         get => silenceThresholdDb;
-        set => SetProperty(ref silenceThresholdDb, Math.Clamp(value, MinSilenceThresholdDb, MaxSilenceThresholdDb));
+        set
+        {
+            if (SetProperty(ref silenceThresholdDb, Math.Clamp(value, MinSilenceDb, MaxSilenceDb)))
+            {
+                AppSettings.Instance.SilenceThresholdDb = silenceThresholdDb; // 即座にメモリへ（保存はまとめて）
+                _thresholdSaveTimer.Stop();
+                _thresholdSaveTimer.Start();
+            }
+        }
     }
 
     // --- ファイル選択（複数可） ---
