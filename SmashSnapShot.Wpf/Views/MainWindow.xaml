@@ -266,6 +266,9 @@
                                     Command="{Binding SelectAllCommand}"/>
                             <m:MaterialButton Content="すべて解除" Variant="Text" Margin="8,0,0,0"
                                     Command="{Binding DeselectAllCommand}"/>
+                            <m:MaterialButton Content="タイムライン表示" Variant="Outlined" Margin="16,0,0,0"
+                                    Click="OpenSceneTimeline_Click"
+                                    ToolTip="各シーンが動画全体のどの位置にあるかを時系列で表示します"/>
                         </StackPanel>
                         <ItemsControl ItemsSource="{Binding Scenes}" HorizontalAlignment="Center"
                                       PreviewMouseWheel="Scenes_PreviewMouseWheel">

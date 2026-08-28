@@ -58,6 +58,11 @@ public partial class MainWindow : Window
     private void OpenHelp_Click(object sender, RoutedEventArgs e)
         => new HelpWindow { Owner = this }.ShowDialog();
 
+    // レビュー画面の「タイムライン表示」: 検出シーンを時系列タイムラインで見る新画面（SCR-12）を開く。
+    // 選択状態は SceneViewModel を共有するため、タイムライン側の選択もレビュー画面へ反映される。
+    private void OpenSceneTimeline_Click(object sender, RoutedEventArgs e)
+        => new SceneTimelineWindow(ViewModel.Scenes) { Owner = this }.ShowDialog();
+
     // タブ切替：ファイル管理タブに入ったら、現在の種別の一覧を遅延読込する。
     // ・ロード完了前（初期化中の空振り発火）は無視する（IsLoaded ガード）。
     // ・SelectionChanged は子（一覧やコンボ）からもバブルするため、TabControl 自身が発生源のときだけ処理する。
