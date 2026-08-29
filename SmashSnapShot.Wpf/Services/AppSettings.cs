@@ -36,6 +36,9 @@ public class AppSettings
     /// <summary>試合シーン冒頭を暗転（映像）で全数走査する秒数。無音で拾えない短い暗転の補助検出用。0 で無効。UI で調整した値を記憶する。</summary>
     public int BlackScanSeconds { get; set; } = VideoDetectorService.DefaultBlackScanSeconds;
 
+    /// <summary>暗転とみなす最小継続（ミリ秒）。blackdetect の d= に秒換算して渡す。UI で調整した値を記憶する。</summary>
+    public int BlackHoldMs { get; set; } = VideoDetectorService.DefaultBlackHoldMs;
+
     /// <summary>ショート編集の保持パラメータ（時間トリミングを除く）</summary>
     public ShortFormSettings ShortForm { get; set; } = new();
 

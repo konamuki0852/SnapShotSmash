@@ -195,6 +195,37 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
+    // --- 暗転パラメータ（暗転とみなす最小継続 ms・UI で可変・設定に永続化） ---
+
+    private const int MinBlackHold = 10;
+    private const int MaxBlackHold = 1000;
+
+    /// <summary>暗転継続の下限（ミリ秒）の最小。</summary>
+    public int MinBlackHoldMs => MinBlackHold;
+
+    /// <summary>暗転継続の下限（ミリ秒）の最大。</summary>
+    public int MaxBlackHoldMs => MaxBlackHold;
+
+    private int blackHoldMs = Math.Clamp(AppSettings.Instance.BlackHoldMs, MinBlackHold, MaxBlackHold);
+
+    /// <summary>
+    /// 暗転とみなす最小継続（ミリ秒）。blackdetect の d= に秒換算して渡す。既定 50。小さいほど短い暗転も拾い、
+    /// 大きいほど確実な暗転のみに絞る。範囲内にクランプし、変更は設定（settings.json）に永続化する（次回起動時に復元）。
+    /// </summary>
+    public int BlackHoldMs
+    {
+        get => blackHoldMs;
+        set
+        {
+            if (SetProperty(ref blackHoldMs, Math.Clamp(value, MinBlackHold, MaxBlackHold)))
+            {
+                AppSettings.Instance.BlackHoldMs = blackHoldMs; // 即座にメモリへ（保存はまとめて）
+                _settingsSaveTimer.Stop();
+                _settingsSaveTimer.Start();
+            }
+        }
+    }
+
     // --- 検出方式の有効/無効（無音検出・暗転検出。少なくとも一方が有効でないとカット開始不可） ---
 
     private bool silenceEnabled = AppSettings.Instance.SilenceEnabled;
@@ -476,7 +507,8 @@ public partial class MainViewModel : ObservableObject
                 var holdMs = SilenceHoldMs;
                 var battleSec = BattleMinSeconds;
                 var blackScanSec = BlackScanSeconds;
-                var scenes = await Task.Run(() => _processing.AnalyzeAsync(input, baseFileName, useSilence, useBlack, noiseDb, holdMs, battleSec, blackScanSec, progress, ct), ct);
+                var blackHold = BlackHoldMs;
+                var scenes = await Task.Run(() => _processing.AnalyzeAsync(input, baseFileName, useSilence, useBlack, noiseDb, holdMs, battleSec, blackScanSec, blackHold, progress, ct), ct);
                 foreach (var sc in scenes)
                 {
                     var vm = new SceneViewModel(globalIndex++, sc, preselected: sc.DurationSec > BattleMinSeconds);

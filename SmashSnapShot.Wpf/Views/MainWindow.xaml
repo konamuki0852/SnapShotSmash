@@ -152,7 +152,7 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- カット処理を開始 ＋ その右隣に検出/選別パラメータ（無音しきい値dB／無音継続ms／対戦の最短秒／暗転走査秒）を数値入力＋スライダーで。数が増えたので折り返し表示 -->
+                        <!-- カット処理を開始 ＋ その右隣に無音/暗転検知チェックと検出/選別パラメータ（無音しきい値dB・無音継続ms／対戦の最短秒／暗転走査秒・暗転継続ms）。折り返し表示 -->
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                             <m:MaterialButton Content="カット処理を開始" Variant="Filled" Height="44" FontSize="15"
                                     VerticalAlignment="Center" Command="{Binding StartCommand}"/>
@@ -230,6 +230,23 @@
                                     <m:MaterialSlider Minimum="{Binding MinBlackScanSeconds}" Maximum="{Binding MaxBlackScanSeconds}"
                                             Value="{Binding BlackScanSeconds, Mode=TwoWay}"
                                             IsSnapToTickEnabled="True" TickFrequency="5" SmallChange="1" LargeChange="10"
+                                            Margin="0,4,0,0"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Vertical" Width="230" Margin="0,4,14,4" IsEnabled="{Binding BlackEnabled}"
+                                        ToolTip="暗転とみなす最小の継続時間（既定 50ms）。これより短い黒は暗転として扱いません。小さくすると数フレームの短い暗転も拾い、大きくすると確実な暗転だけに絞ります。">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="暗転継続" VerticalAlignment="Center"
+                                                   Foreground="{StaticResource MutedBrush}" FontSize="12"/>
+                                        <TextBox Text="{Binding BlackHoldMs, UpdateSourceTrigger=LostFocus}" Width="54"
+                                                 Margin="8,0,4,0" VerticalContentAlignment="Center" TextAlignment="Right"
+                                                 Background="{StaticResource Surface2Brush}" Foreground="{StaticResource TextBrush}"
+                                                 BorderBrush="{StaticResource LineBrush}" BorderThickness="1" Padding="6,3"/>
+                                        <TextBlock Text="ms" VerticalAlignment="Center"
+                                                   Foreground="{StaticResource MutedBrush}" FontSize="12"/>
+                                    </StackPanel>
+                                    <m:MaterialSlider Minimum="{Binding MinBlackHoldMs}" Maximum="{Binding MaxBlackHoldMs}"
+                                            Value="{Binding BlackHoldMs, Mode=TwoWay}"
+                                            IsSnapToTickEnabled="True" TickFrequency="10" SmallChange="10" LargeChange="50"
                                             Margin="0,4,0,0"/>
                                 </StackPanel>
                                 </WrapPanel>

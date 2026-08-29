@@ -37,8 +37,11 @@ public partial class VideoDetectorService
     // 補って検出するための合わせ技。実値は UI で可変・設定に永続化。0 で無効。
     public const int DefaultBlackScanSeconds = 40;
 
-    // 暗転画像検出（blackdetect）のパラメータ。短い暗転（数フレーム）も拾えるよう最小継続は短く取る。
-    private const double BlackMinDurationSec = 0.05;   // これ以上続く黒を暗転とみなす（d=）
+    // 暗転とみなす最小継続（ミリ秒）の既定値。短い暗転（数フレーム）も拾えるよう短く取る。
+    // 実値は UI で可変・設定に永続化。blackdetect の d= に秒換算して渡す（blackdetect 側でフレーム量子化される）。
+    public const int DefaultBlackHoldMs = 50;
+
+    // 暗転画像検出（blackdetect）のパラメータ。
     private const double BlackPixThreshold = 0.10;     // 画素がこの値未満なら黒とみなす（pix_th=）
     private const double BlackMergeGapSeconds = 0.2;   // この間隔以内の黒区間は1つの切れ目に結合
 
@@ -59,10 +62,10 @@ public partial class VideoDetectorService
     /// 全数走査し、見つかった暗転の中点（絶対秒）をカット点として返す。無音がほぼ無い短い暗転を拾うための補助。
     /// <paramref name="windowSeconds"/> が 0 以下なら空を返す。
     /// </summary>
-    public async Task<List<TimeSpan>> DetectBlackCutsInWindowAsync(string inputPath, double windowStartSec, double windowSeconds, IProgress<int>? scanProgress = null, CancellationToken ct = default)
+    public async Task<List<TimeSpan>> DetectBlackCutsInWindowAsync(string inputPath, double windowStartSec, double windowSeconds, double blackMinDurationSec, IProgress<int>? scanProgress = null, CancellationToken ct = default)
     {
         if (windowSeconds <= 0) return new List<TimeSpan>();
-        var stderr = await RunBlackDetectAsync(inputPath, windowStartSec, windowSeconds, scanProgress, ct);
+        var stderr = await RunBlackDetectAsync(inputPath, windowStartSec, windowSeconds, blackMinDurationSec, scanProgress, ct);
         // black_start/end はウィンドウ先頭からの相対秒。windowStartSec を足して絶対秒にする。
         return BlackDetection.ToCutPoints(BlackDetection.Parse(stderr), windowStartSec, BlackMergeGapSeconds);
     }
@@ -130,7 +133,7 @@ public partial class VideoDetectorService
     /// 指定区間だけを映像の暗転検出（blackdetect）で走査し、stderr（black_start/black_end を含む）を返す。
     /// <c>-ss</c> を入力前に置く入力シークで対象秒数だけ復号するため、全尺の復号より速い。
     /// </summary>
-    private static async Task<string> RunBlackDetectAsync(string inputPath, double startSec, double windowSec, IProgress<int>? progress, CancellationToken ct)
+    private static async Task<string> RunBlackDetectAsync(string inputPath, double startSec, double windowSec, double blackMinSec, IProgress<int>? progress, CancellationToken ct)
     {
         var inv = CultureInfo.InvariantCulture;
         var psi = new ProcessStartInfo(FFmpegLocator.FFmpegPath)
@@ -154,7 +157,7 @@ public partial class VideoDetectorService
         // 音声は不要
         psi.ArgumentList.Add("-an");
         psi.ArgumentList.Add("-vf");
-        psi.ArgumentList.Add($"blackdetect=d={BlackMinDurationSec.ToString(inv)}:pix_th={BlackPixThreshold.ToString(inv)}");
+        psi.ArgumentList.Add($"blackdetect=d={blackMinSec.ToString(inv)}:pix_th={BlackPixThreshold.ToString(inv)}");
         psi.ArgumentList.Add("-f");
         psi.ArgumentList.Add("null");
         psi.ArgumentList.Add("-");

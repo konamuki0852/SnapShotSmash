@@ -47,6 +47,7 @@ public class VideoProcessingService
         int silenceHoldMs,
         int battleMinSeconds,
         int blackScanSeconds,
+        int blackHoldMs,
         IProgress<ProcessingProgress> progress,
         CancellationToken ct = default)
     {
@@ -54,6 +55,9 @@ public class VideoProcessingService
         var totalDuration = await _cutter.GetDurationAsync(inputPath, ct);
         if (totalDuration <= 0)
             throw new InvalidOperationException("動画として読み込めないファイルです。");
+
+        // 暗転とみなす最小継続（ミリ秒→秒）。blackdetect の d= に渡す（blackdetect 側でフレーム量子化される）。
+        var blackMinSec = blackHoldMs / 1000.0;
 
         progress.Report(new("scan", 0, null, null, "動画を走査しています..."));
         var scanProgress = new Progress<int>(p => progress.Report(new("scan", p, null, null, null)));
@@ -79,7 +83,7 @@ public class VideoProcessingService
                     ct.ThrowIfCancellationRequested();
                     var b = battles[i];
                     var window = Math.Min(blackScanSeconds, b.End - b.Start);
-                    var blackCuts = await _detector.DetectBlackCutsInWindowAsync(inputPath, b.Start, window, ct: ct);
+                    var blackCuts = await _detector.DetectBlackCutsInWindowAsync(inputPath, b.Start, window, blackMinSec, ct: ct);
                     allCuts.AddRange(blackCuts.Select(t => t.TotalSeconds));
                     progress.Report(new("refine", (i + 1) * 100 / battles.Count, null, null, null));
                 }
@@ -88,7 +92,7 @@ public class VideoProcessingService
         else
         {
             // 暗転のみ有効: 試合シーンを無音で特定できないため、全尺を暗転で全数走査する（scan ステージ）。
-            var blackCuts = await _detector.DetectBlackCutsInWindowAsync(inputPath, 0, totalDuration, scanProgress, ct);
+            var blackCuts = await _detector.DetectBlackCutsInWindowAsync(inputPath, 0, totalDuration, blackMinSec, scanProgress, ct);
             allCuts.AddRange(blackCuts.Select(t => t.TotalSeconds));
         }
         progress.Report(new("refine", 100, null, null, null));
