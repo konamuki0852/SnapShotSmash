@@ -10,6 +10,6 @@ public class AppInfoTests
         // csproj の FileVersion をビルドが埋め込み、AppInfo が実行時に読む。
         // ビルド番号(末尾)に依存しないよう、形式と公開SemVer部のみ検証する。
         Assert.Equal(4, AppInfo.Version.Split('.').Length); // Major.Minor.Fix.Debug
-        Assert.StartsWith("1.0.0", AppInfo.Version);          // 公開版 1.0.0
+        Assert.StartsWith("1.1.0", AppInfo.Version);          // 公開版 1.1.0
     }
 }

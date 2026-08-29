@@ -16,10 +16,11 @@
          Version=公開SemVer（Major.Minor.Fix）／FileVersion=表示用の4部
          （Major.Minor.Fix.Debug、末尾 Debug はコード変更ごとに +1／メジャー更新で 0 に戻す）。
          実行時の表示は AppInfo.Version が FileVersion を読む。
-         一通りの機能・画面を実装した feature-complete マイルストーンとして 1.0.0 に更新（2026-08-25）。 -->
-    <Version>1.0.0</Version>
-    <FileVersion>1.0.0.11</FileVersion>
-    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+         一通りの機能・画面を実装した feature-complete マイルストーンとして 1.0.0 に更新（2026-08-25）。
+         切れ目検出に無音検知（＋暗転検知の合わせ技・各種パラメータ）を追加した機能追加として 1.1.0 に更新（2026-08-29）。 -->
+    <Version>1.1.0</Version>
+    <FileVersion>1.1.0.0</FileVersion>
+    <AssemblyVersion>1.1.0.0</AssemblyVersion>
 
     <!-- コード品質: .NETアナライザと.editorconfigのスタイル規約をビルドで適用 -->
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
