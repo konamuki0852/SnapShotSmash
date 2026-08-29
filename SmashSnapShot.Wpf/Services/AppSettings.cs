@@ -21,6 +21,9 @@ public class AppSettings
     /// <summary>切れ目検出（silencedetect）の無音しきい値（dB）。UI で調整した値を記憶する。</summary>
     public int SilenceThresholdDb { get; set; } = VideoDetectorService.DefaultSilenceNoiseDb;
 
+    /// <summary>切れ目とみなす無音の継続下限（ミリ秒）。処理時は動画のフレーム数へ切り上げて適用。UI で調整した値を記憶する。</summary>
+    public int SilenceHoldMs { get; set; } = VideoDetectorService.DefaultSilenceHoldMs;
+
     /// <summary>ショート編集の保持パラメータ（時間トリミングを除く）</summary>
     public ShortFormSettings ShortForm { get; set; } = new();
 

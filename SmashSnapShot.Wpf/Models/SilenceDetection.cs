@@ -52,6 +52,20 @@ public static partial class SilenceDetection
     }
 
     /// <summary>
+    /// 無音継続の下限（ミリ秒指定）を、フレーム境界に合わせた秒数へ変換する。
+    /// 指定ミリ秒を <b>最も近いフレーム数へ切り上げ</b>てから秒に戻す（暗転はフレーム単位のため）。
+    /// <paramref name="fps"/> が 0 以下（取得不能）なら、ミリ秒をそのまま秒に換算する（フレーム整合なし）。
+    /// <paramref name="holdMs"/> が 0 以下なら 0（足切りなし）を返す。
+    /// </summary>
+    public static double MsToFrameAlignedSeconds(int holdMs, double fps)
+    {
+        if (holdMs <= 0) return 0;
+        if (fps <= 0) return holdMs / 1000.0;
+        var frames = Math.Ceiling(holdMs / 1000.0 * fps);
+        return frames / fps;
+    }
+
+    /// <summary>
     /// 無音区間からカット点（各区間の中点）を求める。近接する区間（間隔が <paramref name="mergeGapSeconds"/> 以内）は
     /// 1 つの切れ目として結合する（同一の暗転が音声の細かな揺れで複数区間に割れて検出されるため）。
     /// 結合後の無音スパン（先頭 start〜末尾 end）が <paramref name="minMergedSilenceSeconds"/> 秒**未満**の切れ目は採用しない

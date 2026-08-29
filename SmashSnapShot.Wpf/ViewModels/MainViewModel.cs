@@ -29,7 +29,7 @@ public partial class MainViewModel : ObservableObject
     public MainViewModel()
     {
         // 遅延保存: 変更が止まって 400ms 後に settings.json へ1回だけ書き込む
-        _thresholdSaveTimer.Tick += (_, _) => { _thresholdSaveTimer.Stop(); AppSettings.Instance.Save(); };
+        _settingsSaveTimer.Tick += (_, _) => { _settingsSaveTimer.Stop(); AppSettings.Instance.Save(); };
         _ = CheckFFmpegAsync();
     }
 
@@ -74,8 +74,8 @@ public partial class MainViewModel : ObservableObject
     /// <summary>無音しきい値の上限（dB）。0 に近いほど緩い（小さな音も無音扱い）。</summary>
     public int MaxSilenceThresholdDb => MaxSilenceDb;
 
-    // スライダードラッグで settings.json への書き込みが多発しないよう、少し遅延して1回だけ保存する
-    private readonly DispatcherTimer _thresholdSaveTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
+    // スライダードラッグで settings.json への書き込みが多発しないよう、少し遅延して1回だけ保存する（しきい値・継続時間で共用）
+    private readonly DispatcherTimer _settingsSaveTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
 
     private int silenceThresholdDb = Math.Clamp(AppSettings.Instance.SilenceThresholdDb, MinSilenceDb, MaxSilenceDb);
 
@@ -92,8 +92,40 @@ public partial class MainViewModel : ObservableObject
             if (SetProperty(ref silenceThresholdDb, Math.Clamp(value, MinSilenceDb, MaxSilenceDb)))
             {
                 AppSettings.Instance.SilenceThresholdDb = silenceThresholdDb; // 即座にメモリへ（保存はまとめて）
-                _thresholdSaveTimer.Stop();
-                _thresholdSaveTimer.Start();
+                _settingsSaveTimer.Stop();
+                _settingsSaveTimer.Start();
+            }
+        }
+    }
+
+    // --- 検出パラメータ（無音継続の下限・ミリ秒指定・UI で可変・設定に永続化） ---
+
+    private const int MinHoldMs = 0;
+    private const int MaxHoldMs = 2000;
+
+    /// <summary>無音継続の下限（ミリ秒）の最小。0 は足切りなし（すべての無音を切れ目候補にする）。</summary>
+    public int MinSilenceHoldMs => MinHoldMs;
+
+    /// <summary>無音継続の下限（ミリ秒）の最大。</summary>
+    public int MaxSilenceHoldMs => MaxHoldMs;
+
+    private int silenceHoldMs = Math.Clamp(AppSettings.Instance.SilenceHoldMs, MinHoldMs, MaxHoldMs);
+
+    /// <summary>
+    /// 切れ目とみなす無音の継続下限（ミリ秒）。試合の切れ目検出に渡す。既定 500。
+    /// 処理時はこの動画のフレーム数へ最も近い値に切り上げて秒に換算する。大きいほど短い暗転で切らず（過剰な細切れを抑制）、
+    /// 0 は足切りなし。範囲内にクランプし、変更は設定（settings.json）に永続化する（次回起動時に復元）。
+    /// </summary>
+    public int SilenceHoldMs
+    {
+        get => silenceHoldMs;
+        set
+        {
+            if (SetProperty(ref silenceHoldMs, Math.Clamp(value, MinHoldMs, MaxHoldMs)))
+            {
+                AppSettings.Instance.SilenceHoldMs = silenceHoldMs; // 即座にメモリへ（保存はまとめて）
+                _settingsSaveTimer.Stop();
+                _settingsSaveTimer.Start();
             }
         }
     }
@@ -336,7 +368,8 @@ public partial class MainViewModel : ObservableObject
                 // 重い処理(検出・サムネ生成)はUIスレッドを塞がないようバックグラウンドで実行する。
                 // 進捗(progress)はUIスレッドへ自動マーシャルされ、結果のScenes追加は await 後にUIスレッドで行う。
                 var noiseDb = SilenceThresholdDb;
-                var scenes = await Task.Run(() => _processing.AnalyzeAsync(input, baseFileName, noiseDb, progress, ct), ct);
+                var holdMs = SilenceHoldMs;
+                var scenes = await Task.Run(() => _processing.AnalyzeAsync(input, baseFileName, noiseDb, holdMs, progress, ct), ct);
                 foreach (var sc in scenes)
                 {
                     var vm = new SceneViewModel(globalIndex++, sc, preselected: sc.DurationSec > BattleMinSeconds);

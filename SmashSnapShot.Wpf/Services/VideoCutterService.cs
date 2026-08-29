@@ -270,6 +270,60 @@ public class VideoCutterService
     }
 
     /// <summary>
+    /// 映像の平均フレームレート（fps）を取得する。ffprobe の <c>avg_frame_rate</c>（"60/1" や "30000/1001" の分数）を
+    /// パースして返す。取得・解釈できないときは 0 を返す（呼び出し側でフォールバックする）。
+    /// </summary>
+    public async Task<double> GetFpsAsync(string videoPath, CancellationToken ct = default)
+    {
+        var psi = new ProcessStartInfo(FFmpegLocator.FFprobePath)
+        {
+            RedirectStandardOutput = true,
+            UseShellExecute = false,
+            CreateNoWindow = true
+        };
+        foreach (var a in new[]
+        {
+            "-v", "error",
+            "-protocol_whitelist", "file,pipe",
+            "-select_streams", "v:0",
+            "-show_entries", "stream=avg_frame_rate",
+            "-of", "default=noprint_wrappers=1:nokey=1",
+            videoPath
+        })
+            psi.ArgumentList.Add(a);
+
+        using var process = Process.Start(psi) ?? throw new InvalidOperationException("ffprobeの起動に失敗しました。");
+        FFmpegLocator.LowerPriority(process);
+        var outputTask = process.StandardOutput.ReadToEndAsync();
+
+        using var timeoutCts = new CancellationTokenSource(ProbeTimeout);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(timeoutCts.Token, ct);
+        try
+        {
+            await process.WaitForExitAsync(linked.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            try { process.Kill(entireProcessTree: true); } catch { }
+            if (ct.IsCancellationRequested) throw new OperationCanceledException(ct);
+            return 0; // タイムアウトは0扱い（呼び出し側でフォールバック）
+        }
+
+        // "num/den" 形式。den=0 や解釈不能は 0 を返す。
+        var text = (await outputTask).Trim();
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        var parts = text.Split('/');
+        if (parts.Length == 2
+            && double.TryParse(parts[0], System.Globalization.NumberStyles.Float, inv, out var num)
+            && double.TryParse(parts[1], System.Globalization.NumberStyles.Float, inv, out var den)
+            && den > 0 && num > 0)
+        {
+            return num / den;
+        }
+        return double.TryParse(text, System.Globalization.NumberStyles.Float, inv, out var single) && single > 0 ? single : 0;
+    }
+
+    /// <summary>
     /// FFmpegを実行する。stderrは並行して読み続ける
     /// （読み取らないとパイプバッファが詰まりFFmpegがデッドロックする）。
     /// 引数はArgumentListで渡し、シェル解釈やオプション誤認を防ぐ。

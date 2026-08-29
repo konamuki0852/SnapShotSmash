@@ -29,9 +29,9 @@ public partial class VideoDetectorService
     // 同一の暗転が音声の細かな揺れで複数区間に割れて検出されるため、この間隔以内は 1 つの切れ目に結合する（秒）。
     private const double MergeGapSeconds = 0.4;
 
-    // 結合後の無音スパンがこの秒数以上のときだけ切れ目として採用する（秒）。
-    // 極短な誤検出や、待機→対戦のような 0.5 秒未満の暗転での細切れを除外する（検出は d=0.02 と細かく取り、ここで足切りする）。
-    private const double MinSilenceHoldSec = 0.5;
+    // 無音の継続下限（ミリ秒）の既定値。結合後の無音スパンがこの長さ（処理時にフレーム境界へ切り上げ）以上のときだけ
+    // 切れ目として採用する。極短な誤検出や、待機→対戦のような短い暗転での細切れを除外する。実値は UI で可変・設定に永続化。
+    public const int DefaultSilenceHoldMs = 500;
 
     // 長時間録画でも検出が終わらない場合の保険（音声のみなので短めで十分）
     private static readonly TimeSpan DetectTimeout = TimeSpan.FromHours(1);
@@ -40,11 +40,11 @@ public partial class VideoDetectorService
     /// カット点（無音区間の中点）を求める。<paramref name="scanProgress"/> に処理進捗（0-100＝処理時刻/総尺）を通知する。
     /// <paramref name="refineProgress"/> は UI 互換のため残し、完了時に 100 を通知する（精密検出の段階は無い）。
     /// </summary>
-    public async Task<List<TimeSpan>> DetectCutPointsAsync(string inputPath, int noiseDb = DefaultSilenceNoiseDb, IProgress<int>? scanProgress = null, IProgress<int>? refineProgress = null, CancellationToken ct = default)
+    public async Task<List<TimeSpan>> DetectCutPointsAsync(string inputPath, int noiseDb, double minSilenceHoldSec, IProgress<int>? scanProgress = null, IProgress<int>? refineProgress = null, CancellationToken ct = default)
     {
         var stderr = await RunSilenceDetectAsync(inputPath, noiseDb, scanProgress, ct);
         refineProgress?.Report(100);
-        return SilenceDetection.ToCutPoints(SilenceDetection.Parse(stderr), MergeGapSeconds, MinSilenceHoldSec);
+        return SilenceDetection.ToCutPoints(SilenceDetection.Parse(stderr), MergeGapSeconds, minSilenceHoldSec);
     }
 
     /// <summary>ffmpeg silencedetect を第1音声トラックに対して実行し、stderr（silence_start/end を含む）を返す。</summary>

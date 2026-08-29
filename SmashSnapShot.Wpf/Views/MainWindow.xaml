@@ -152,7 +152,7 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- カット処理を開始 ＋ その右隣に「無音しきい値（dB）」の数値入力とスライダー -->
+                        <!-- カット処理を開始 ＋ その右隣に検出パラメータ「無音しきい値（dB）」「無音継続（ms）」の数値入力とスライダー -->
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                             <m:MaterialButton Content="カット処理を開始" Variant="Filled" Height="44" FontSize="15"
                                     VerticalAlignment="Center" Command="{Binding StartCommand}"/>
@@ -171,6 +171,23 @@
                                 <m:MaterialSlider Minimum="{Binding MinSilenceThresholdDb}" Maximum="{Binding MaxSilenceThresholdDb}"
                                         Value="{Binding SilenceThresholdDb, Mode=TwoWay}"
                                         IsSnapToTickEnabled="True" TickFrequency="1" SmallChange="1" LargeChange="5"
+                                        Margin="0,4,0,0"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Vertical" VerticalAlignment="Center" Margin="20,0,0,0" Width="260"
+                                    ToolTip="切れ目とみなす無音の継続の下限（既定 500ms）。処理時はこの動画のフレーム数へ切り上げて適用します。大きくすると短い暗転では切らず（余計な細切れを抑制）、小さくすると短い暗転でも切ります。0 は足切りなし。">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="無音継続" VerticalAlignment="Center"
+                                               Foreground="{StaticResource MutedBrush}" FontSize="12"/>
+                                    <TextBox Text="{Binding SilenceHoldMs, UpdateSourceTrigger=LostFocus}" Width="54"
+                                             Margin="8,0,4,0" VerticalContentAlignment="Center" TextAlignment="Right"
+                                             Background="{StaticResource Surface2Brush}" Foreground="{StaticResource TextBrush}"
+                                             BorderBrush="{StaticResource LineBrush}" BorderThickness="1" Padding="6,3"/>
+                                    <TextBlock Text="ms" VerticalAlignment="Center"
+                                               Foreground="{StaticResource MutedBrush}" FontSize="12"/>
+                                </StackPanel>
+                                <m:MaterialSlider Minimum="{Binding MinSilenceHoldMs}" Maximum="{Binding MaxSilenceHoldMs}"
+                                        Value="{Binding SilenceHoldMs, Mode=TwoWay}"
+                                        IsSnapToTickEnabled="True" TickFrequency="50" SmallChange="50" LargeChange="250"
                                         Margin="0,4,0,0"/>
                             </StackPanel>
                         </StackPanel>

@@ -42,6 +42,7 @@ public class VideoProcessingService
         string inputPath,
         string baseFileName,
         int silenceNoiseDb,
+        int silenceHoldMs,
         IProgress<ProcessingProgress> progress,
         CancellationToken ct = default)
     {
@@ -50,11 +51,16 @@ public class VideoProcessingService
         if (totalDuration <= 0)
             throw new InvalidOperationException("動画として読み込めないファイルです。");
 
+        // 無音継続の下限（ミリ秒指定）を、この動画のフレームレートに合わせて秒へ変換する
+        // （指定ミリ秒を最も近いフレーム数へ切り上げてから秒に戻す。暗転はフレーム単位のため）。
+        var fps = await _cutter.GetFpsAsync(inputPath, ct);
+        var minSilenceHoldSec = SilenceDetection.MsToFrameAlignedSeconds(silenceHoldMs, fps);
+
         // 走査(byte%)と精密検出(件数%)は所要が大きく違うので別ステージ＝別バーで通知する
         progress.Report(new("scan", 0, null, null, "動画を走査しています..."));
         var scanProgress = new Progress<int>(p => progress.Report(new("scan", p, null, null, null)));
         var refineProgress = new Progress<int>(p => progress.Report(new("refine", p, null, null, null)));
-        var cutPoints = await _detector.DetectCutPointsAsync(inputPath, silenceNoiseDb, scanProgress, refineProgress, ct);
+        var cutPoints = await _detector.DetectCutPointsAsync(inputPath, silenceNoiseDb, minSilenceHoldSec, scanProgress, refineProgress, ct);
 
         // カット点から区間 [start,end] を構築（先頭0〜末尾はtotalDuration）
         var bounds = new List<double> { 0 };

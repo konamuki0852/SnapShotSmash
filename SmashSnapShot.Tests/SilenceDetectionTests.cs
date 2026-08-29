@@ -152,4 +152,23 @@ public class SilenceDetectionTests
 
         Assert.Single(cuts);
     }
+
+    [Theory]
+    [InlineData(500, 60.0, 0.5)]      // 30 フレーム丁度
+    [InlineData(510, 60.0, 31.0 / 60)] // 30.6 フレーム → 切り上げ 31
+    [InlineData(90, 60.0, 0.1)]        // 5.4 フレーム → 切り上げ 6 = 0.1s
+    [InlineData(1000, 30.0, 1.0)]      // 30 フレーム丁度（30fps）
+    [InlineData(500, 0.0, 0.5)]        // fps 不明 → ミリ秒をそのまま秒に（フレーム整合なし）
+    public void MsToFrameAlignedSeconds_ceils_to_nearest_frame(int holdMs, double fps, double expected)
+    {
+        Assert.Equal(expected, SilenceDetection.MsToFrameAlignedSeconds(holdMs, fps), 6);
+    }
+
+    [Theory]
+    [InlineData(0, 60.0)]
+    [InlineData(-10, 60.0)]
+    public void MsToFrameAlignedSeconds_zero_or_negative_gives_no_hold(int holdMs, double fps)
+    {
+        Assert.Equal(0, SilenceDetection.MsToFrameAlignedSeconds(holdMs, fps));
+    }
 }
