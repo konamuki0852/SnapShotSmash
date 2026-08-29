@@ -54,8 +54,10 @@ public static partial class SilenceDetection
     /// <summary>
     /// 無音区間からカット点（各区間の中点）を求める。近接する区間（間隔が <paramref name="mergeGapSeconds"/> 以内）は
     /// 1 つの切れ目として結合する（同一の暗転が音声の細かな揺れで複数区間に割れて検出されるため）。
+    /// 結合後の無音スパン（先頭 start〜末尾 end）が <paramref name="minMergedSilenceSeconds"/> 秒**未満**の切れ目は採用しない
+    /// （極短な誤検出や、待機→対戦のような 0.5 秒未満の暗転での細切れを除外する。既定 0＝足切りなし）。
     /// </summary>
-    public static List<TimeSpan> ToCutPoints(IEnumerable<SilenceInterval> silences, double mergeGapSeconds)
+    public static List<TimeSpan> ToCutPoints(IEnumerable<SilenceInterval> silences, double mergeGapSeconds, double minMergedSilenceSeconds = 0)
     {
         ArgumentNullException.ThrowIfNull(silences);
 
@@ -63,6 +65,15 @@ public static partial class SilenceDetection
         var cuts = new List<TimeSpan>();
         double start = 0, end = 0;
         var open = false;
+
+        // 結合が確定した1グループを、スパンが下限以上のときだけカット点（中点）として確定する。
+        void Flush()
+        {
+            if (open && end - start >= minMergedSilenceSeconds)
+            {
+                cuts.Add(TimeSpan.FromSeconds((start + end) / 2));
+            }
+        }
 
         foreach (var s in sorted)
         {
@@ -78,17 +89,13 @@ public static partial class SilenceDetection
             }
             else
             {
-                cuts.Add(TimeSpan.FromSeconds((start + end) / 2));
+                Flush();
                 start = s.StartSec;
                 end = s.EndSec;
             }
         }
 
-        if (open)
-        {
-            cuts.Add(TimeSpan.FromSeconds((start + end) / 2));
-        }
-
+        Flush();
         return cuts;
     }
 }

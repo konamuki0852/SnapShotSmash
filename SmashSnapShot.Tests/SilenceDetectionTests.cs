@@ -94,4 +94,62 @@ public class SilenceDetectionTests
     {
         Assert.Empty(SilenceDetection.ToCutPoints([], mergeGapSeconds: 0.4));
     }
+
+    [Fact]
+    public void ToCutPoints_drops_silence_shorter_than_hold()
+    {
+        // スパン 0.2s (<0.5s) の短い無音は、足切り 0.5s では採用しない（待機→対戦の細切れ除外）
+        var cuts = SilenceDetection.ToCutPoints(
+            [new SilenceInterval(10.0, 10.2)], mergeGapSeconds: 0.4, minMergedSilenceSeconds: 0.5);
+
+        Assert.Empty(cuts);
+    }
+
+    [Fact]
+    public void ToCutPoints_keeps_silence_at_or_above_hold()
+    {
+        // 0.2s は落とし、0.6s は残す（足切り 0.5s）
+        var cuts = SilenceDetection.ToCutPoints(
+            [new SilenceInterval(10.0, 10.2), new SilenceInterval(20.0, 20.6)],
+            mergeGapSeconds: 0.4, minMergedSilenceSeconds: 0.5);
+
+        Assert.Single(cuts);
+        Assert.Equal(20.3, cuts[0].TotalSeconds, 3);
+    }
+
+    [Fact]
+    public void ToCutPoints_hold_boundary_is_inclusive()
+    {
+        // スパンちょうど 0.5s は採用する（>= 判定）
+        var cuts = SilenceDetection.ToCutPoints(
+            [new SilenceInterval(10.0, 10.5)], mergeGapSeconds: 0.4, minMergedSilenceSeconds: 0.5);
+
+        Assert.Single(cuts);
+        Assert.Equal(10.25, cuts[0].TotalSeconds, 3);
+    }
+
+    [Fact]
+    public void ToCutPoints_hold_uses_merged_span_not_individual_pieces()
+    {
+        // 各区間は 0.2s と短いが、間隔 0.3s (<0.4s) で結合するとスパン [10.0,10.7]=0.7s ≥ 0.5s → 採用。
+        // 暗転の無音が細かく割れても取りこぼさないことの担保。
+        var cuts = SilenceDetection.ToCutPoints(
+        [
+            new SilenceInterval(10.0, 10.2),
+            new SilenceInterval(10.5, 10.7),
+        ], mergeGapSeconds: 0.4, minMergedSilenceSeconds: 0.5);
+
+        Assert.Single(cuts);
+        Assert.Equal(10.35, cuts[0].TotalSeconds, 3);
+    }
+
+    [Fact]
+    public void ToCutPoints_default_hold_zero_keeps_short_silences()
+    {
+        // 既定（足切りなし＝0）では従来どおり短い無音も採用する（後方互換）
+        var cuts = SilenceDetection.ToCutPoints(
+            [new SilenceInterval(10.0, 10.1)], mergeGapSeconds: 0.4);
+
+        Assert.Single(cuts);
+    }
 }
