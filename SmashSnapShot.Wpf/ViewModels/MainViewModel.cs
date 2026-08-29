@@ -20,9 +20,6 @@ public enum AppPhase { SelectFile, Processing, Review, Done, Error }
 /// </summary>
 public partial class MainViewModel : ObservableObject
 {
-    // この秒数を超えるシーンを「対戦」として自動選択する
-    private const double BattleMinSeconds = 20;
-
     private readonly VideoProcessingService _processing = new();
     private readonly GspExtractionService _gsp = new();
 
@@ -129,6 +126,43 @@ public partial class MainViewModel : ObservableObject
             }
         }
     }
+
+    // --- 選別パラメータ（対戦とみなす最短秒数・UI で可変・設定に永続化） ---
+
+    private const int MinBattleSec = 5;
+    private const int MaxBattleSec = 120;
+
+    /// <summary>対戦とみなす最短秒数の最小。</summary>
+    public int MinBattleMinSeconds => MinBattleSec;
+
+    /// <summary>対戦とみなす最短秒数の最大。</summary>
+    public int MaxBattleMinSeconds => MaxBattleSec;
+
+    private int battleMinSeconds = Math.Clamp(AppSettings.Instance.BattleMinSeconds, MinBattleSec, MaxBattleSec);
+
+    /// <summary>
+    /// この秒数を超えるシーンをレビュー画面で「対戦」として自動選択する下限（秒）。既定 20。
+    /// キャラ選択・待機所などの短いシーンを外すための目安。範囲内にクランプし、変更は設定（settings.json）に永続化する
+    /// （次回起動時に復元。カット処理の開始時に読み取って事前選択に使う）。
+    /// </summary>
+    public int BattleMinSeconds
+    {
+        get => battleMinSeconds;
+        set
+        {
+            if (SetProperty(ref battleMinSeconds, Math.Clamp(value, MinBattleSec, MaxBattleSec)))
+            {
+                OnPropertyChanged(nameof(BattleSelectionHint));
+                AppSettings.Instance.BattleMinSeconds = battleMinSeconds; // 即座にメモリへ（保存はまとめて）
+                _settingsSaveTimer.Stop();
+                _settingsSaveTimer.Start();
+            }
+        }
+    }
+
+    /// <summary>レビュー画面の案内文（自動選択の下限秒数を反映）。</summary>
+    public string BattleSelectionHint =>
+        $"{BattleMinSeconds}秒を超えるシーンを「対戦」として自動選択済みです。キャラ選択や待機所が混ざっていたらチェックを外してください。";
 
     // --- ファイル選択（複数可） ---
 

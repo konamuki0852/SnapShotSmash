@@ -24,6 +24,9 @@ public class AppSettings
     /// <summary>切れ目とみなす無音の継続下限（ミリ秒）。処理時は動画のフレーム数へ切り上げて適用。UI で調整した値を記憶する。</summary>
     public int SilenceHoldMs { get; set; } = VideoDetectorService.DefaultSilenceHoldMs;
 
+    /// <summary>この秒数を超えるシーンを「対戦」として自動選択する下限（秒）。UI で調整した値を記憶する。</summary>
+    public int BattleMinSeconds { get; set; } = 20;
+
     /// <summary>ショート編集の保持パラメータ（時間トリミングを除く）</summary>
     public ShortFormSettings ShortForm { get; set; } = new();
 

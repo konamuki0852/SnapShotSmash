@@ -152,44 +152,63 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- カット処理を開始 ＋ その右隣に検出パラメータ「無音しきい値（dB）」「無音継続（ms）」の数値入力とスライダー -->
+                        <!-- カット処理を開始 ＋ その右隣に検出/選別パラメータ（無音しきい値dB／無音継続ms／対戦の最短秒）を数値入力＋スライダーで。数が増えたので折り返し表示 -->
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                             <m:MaterialButton Content="カット処理を開始" Variant="Filled" Height="44" FontSize="15"
                                     VerticalAlignment="Center" Command="{Binding StartCommand}"/>
-                            <StackPanel Orientation="Vertical" VerticalAlignment="Center" Margin="20,0,0,0" Width="260"
-                                    ToolTip="試合の切れ目を検出する音量しきい値（既定 -72dB）。切れ目を取りこぼす場合は 0 側（例 -60）へ、余計に切れる場合は下（例 -80）へ調整します。">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="無音しきい値" VerticalAlignment="Center"
-                                               Foreground="{StaticResource MutedBrush}" FontSize="12"/>
-                                    <TextBox Text="{Binding SilenceThresholdDb, UpdateSourceTrigger=LostFocus}" Width="54"
-                                             Margin="8,0,4,0" VerticalContentAlignment="Center" TextAlignment="Right"
-                                             Background="{StaticResource Surface2Brush}" Foreground="{StaticResource TextBrush}"
-                                             BorderBrush="{StaticResource LineBrush}" BorderThickness="1" Padding="6,3"/>
-                                    <TextBlock Text="dB" VerticalAlignment="Center"
-                                               Foreground="{StaticResource MutedBrush}" FontSize="12"/>
+                            <WrapPanel Orientation="Horizontal" VerticalAlignment="Center" MaxWidth="500" Margin="20,0,0,0">
+                                <StackPanel Orientation="Vertical" Width="230" Margin="0,4,14,4"
+                                        ToolTip="試合の切れ目を検出する音量しきい値（既定 -72dB）。切れ目を取りこぼす場合は 0 側（例 -60）へ、余計に切れる場合は下（例 -80）へ調整します。">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="無音しきい値" VerticalAlignment="Center"
+                                                   Foreground="{StaticResource MutedBrush}" FontSize="12"/>
+                                        <TextBox Text="{Binding SilenceThresholdDb, UpdateSourceTrigger=LostFocus}" Width="54"
+                                                 Margin="8,0,4,0" VerticalContentAlignment="Center" TextAlignment="Right"
+                                                 Background="{StaticResource Surface2Brush}" Foreground="{StaticResource TextBrush}"
+                                                 BorderBrush="{StaticResource LineBrush}" BorderThickness="1" Padding="6,3"/>
+                                        <TextBlock Text="dB" VerticalAlignment="Center"
+                                                   Foreground="{StaticResource MutedBrush}" FontSize="12"/>
+                                    </StackPanel>
+                                    <m:MaterialSlider Minimum="{Binding MinSilenceThresholdDb}" Maximum="{Binding MaxSilenceThresholdDb}"
+                                            Value="{Binding SilenceThresholdDb, Mode=TwoWay}"
+                                            IsSnapToTickEnabled="True" TickFrequency="1" SmallChange="1" LargeChange="5"
+                                            Margin="0,4,0,0"/>
                                 </StackPanel>
-                                <m:MaterialSlider Minimum="{Binding MinSilenceThresholdDb}" Maximum="{Binding MaxSilenceThresholdDb}"
-                                        Value="{Binding SilenceThresholdDb, Mode=TwoWay}"
-                                        IsSnapToTickEnabled="True" TickFrequency="1" SmallChange="1" LargeChange="5"
-                                        Margin="0,4,0,0"/>
-                            </StackPanel>
-                            <StackPanel Orientation="Vertical" VerticalAlignment="Center" Margin="20,0,0,0" Width="260"
-                                    ToolTip="切れ目とみなす無音の継続の下限（既定 500ms）。処理時はこの動画のフレーム数へ切り上げて適用します。大きくすると短い暗転では切らず（余計な細切れを抑制）、小さくすると短い暗転でも切ります。0 は足切りなし。">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="無音継続" VerticalAlignment="Center"
-                                               Foreground="{StaticResource MutedBrush}" FontSize="12"/>
-                                    <TextBox Text="{Binding SilenceHoldMs, UpdateSourceTrigger=LostFocus}" Width="54"
-                                             Margin="8,0,4,0" VerticalContentAlignment="Center" TextAlignment="Right"
-                                             Background="{StaticResource Surface2Brush}" Foreground="{StaticResource TextBrush}"
-                                             BorderBrush="{StaticResource LineBrush}" BorderThickness="1" Padding="6,3"/>
-                                    <TextBlock Text="ms" VerticalAlignment="Center"
-                                               Foreground="{StaticResource MutedBrush}" FontSize="12"/>
+                                <StackPanel Orientation="Vertical" Width="230" Margin="0,4,14,4"
+                                        ToolTip="切れ目とみなす無音の継続の下限（既定 500ms）。処理時はこの動画のフレーム数へ切り上げて適用します。大きくすると短い暗転では切らず（余計な細切れを抑制）、小さくすると短い暗転でも切ります。0 は足切りなし。">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="無音継続" VerticalAlignment="Center"
+                                                   Foreground="{StaticResource MutedBrush}" FontSize="12"/>
+                                        <TextBox Text="{Binding SilenceHoldMs, UpdateSourceTrigger=LostFocus}" Width="54"
+                                                 Margin="8,0,4,0" VerticalContentAlignment="Center" TextAlignment="Right"
+                                                 Background="{StaticResource Surface2Brush}" Foreground="{StaticResource TextBrush}"
+                                                 BorderBrush="{StaticResource LineBrush}" BorderThickness="1" Padding="6,3"/>
+                                        <TextBlock Text="ms" VerticalAlignment="Center"
+                                                   Foreground="{StaticResource MutedBrush}" FontSize="12"/>
+                                    </StackPanel>
+                                    <m:MaterialSlider Minimum="{Binding MinSilenceHoldMs}" Maximum="{Binding MaxSilenceHoldMs}"
+                                            Value="{Binding SilenceHoldMs, Mode=TwoWay}"
+                                            IsSnapToTickEnabled="True" TickFrequency="50" SmallChange="50" LargeChange="250"
+                                            Margin="0,4,0,0"/>
                                 </StackPanel>
-                                <m:MaterialSlider Minimum="{Binding MinSilenceHoldMs}" Maximum="{Binding MaxSilenceHoldMs}"
-                                        Value="{Binding SilenceHoldMs, Mode=TwoWay}"
-                                        IsSnapToTickEnabled="True" TickFrequency="50" SmallChange="50" LargeChange="250"
-                                        Margin="0,4,0,0"/>
-                            </StackPanel>
+                                <StackPanel Orientation="Vertical" Width="230" Margin="0,4,14,4"
+                                        ToolTip="この秒数を超えるシーンをレビューで「対戦」として自動チェックします（既定 20秒）。キャラ選択・待機所などの短いシーンを外すための目安。長い試合だけ拾うなら大きく、短い試合も拾うなら小さく。">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="対戦の最短" VerticalAlignment="Center"
+                                                   Foreground="{StaticResource MutedBrush}" FontSize="12"/>
+                                        <TextBox Text="{Binding BattleMinSeconds, UpdateSourceTrigger=LostFocus}" Width="54"
+                                                 Margin="8,0,4,0" VerticalContentAlignment="Center" TextAlignment="Right"
+                                                 Background="{StaticResource Surface2Brush}" Foreground="{StaticResource TextBrush}"
+                                                 BorderBrush="{StaticResource LineBrush}" BorderThickness="1" Padding="6,3"/>
+                                        <TextBlock Text="秒" VerticalAlignment="Center"
+                                                   Foreground="{StaticResource MutedBrush}" FontSize="12"/>
+                                    </StackPanel>
+                                    <m:MaterialSlider Minimum="{Binding MinBattleMinSeconds}" Maximum="{Binding MaxBattleMinSeconds}"
+                                            Value="{Binding BattleMinSeconds, Mode=TwoWay}"
+                                            IsSnapToTickEnabled="True" TickFrequency="5" SmallChange="1" LargeChange="10"
+                                            Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </WrapPanel>
                         </StackPanel>
 
                         <Border Height="1" Background="{StaticResource LineBrush}" Margin="0,20,0,14"/>
@@ -276,7 +295,7 @@
                         Visibility="{Binding Phase, Converter={StaticResource PhaseVis}, ConverterParameter=Review}">
                     <StackPanel>
                         <TextBlock Text="対戦シーンを選んでください" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center"/>
-                        <TextBlock Text="20秒を超えるシーンを「対戦」として自動選択済みです。キャラ選択や待機所が混ざっていたらチェックを外してください。"
+                        <TextBlock Text="{Binding BattleSelectionHint}"
                                    Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" TextWrapping="Wrap" Margin="0,6,0,12"/>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,14">
                             <m:MaterialButton Content="すべて選択" Variant="Text"
