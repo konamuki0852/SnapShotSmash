@@ -59,10 +59,10 @@ public partial class VideoDetectorService
     /// 全数走査し、見つかった暗転の中点（絶対秒）をカット点として返す。無音がほぼ無い短い暗転を拾うための補助。
     /// <paramref name="windowSeconds"/> が 0 以下なら空を返す。
     /// </summary>
-    public async Task<List<TimeSpan>> DetectBlackCutsInWindowAsync(string inputPath, double windowStartSec, double windowSeconds, CancellationToken ct = default)
+    public async Task<List<TimeSpan>> DetectBlackCutsInWindowAsync(string inputPath, double windowStartSec, double windowSeconds, IProgress<int>? scanProgress = null, CancellationToken ct = default)
     {
         if (windowSeconds <= 0) return new List<TimeSpan>();
-        var stderr = await RunBlackDetectAsync(inputPath, windowStartSec, windowSeconds, ct);
+        var stderr = await RunBlackDetectAsync(inputPath, windowStartSec, windowSeconds, scanProgress, ct);
         // black_start/end はウィンドウ先頭からの相対秒。windowStartSec を足して絶対秒にする。
         return BlackDetection.ToCutPoints(BlackDetection.Parse(stderr), windowStartSec, BlackMergeGapSeconds);
     }
@@ -130,7 +130,7 @@ public partial class VideoDetectorService
     /// 指定区間だけを映像の暗転検出（blackdetect）で走査し、stderr（black_start/black_end を含む）を返す。
     /// <c>-ss</c> を入力前に置く入力シークで対象秒数だけ復号するため、全尺の復号より速い。
     /// </summary>
-    private static async Task<string> RunBlackDetectAsync(string inputPath, double startSec, double windowSec, CancellationToken ct)
+    private static async Task<string> RunBlackDetectAsync(string inputPath, double startSec, double windowSec, IProgress<int>? progress, CancellationToken ct)
     {
         var inv = CultureInfo.InvariantCulture;
         var psi = new ProcessStartInfo(FFmpegLocator.FFmpegPath)
@@ -164,12 +164,23 @@ public partial class VideoDetectorService
         using var timeoutCts = new CancellationTokenSource(DetectTimeout);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(timeoutCts.Token, ct);
 
+        // 進捗は ffmpeg の time= から「処理時刻/走査秒数」を算出して通知（開始/1秒ごと/完了）。progress が null なら無効。
         var sb = new StringBuilder();
+        double lastTimeSec = 0;
+        using var ticker = new ProgressTicker(
+            onStart: () => progress?.Report(0),
+            onTick: () => { if (windowSec > 0) progress?.Report((int)Math.Clamp(lastTimeSec / windowSec * 100, 0, 100)); },
+            onComplete: () => progress?.Report(100));
+
         var buffer = new char[4096];
         int read;
         while ((read = await ReadWithTimeoutAsync(process, buffer, linked.Token, ct)) > 0)
         {
             sb.Append(buffer, 0, read);
+            // time= は進捗表示（CR更新）で頻繁に出る。新しいチャンクだけ見て最後の値を採る。
+            var chunk = new string(buffer, 0, read);
+            var times = TimeRegex().Matches(chunk);
+            if (times.Count > 0) lastTimeSec = ParseHms(times[^1]);
         }
         await process.WaitForExitAsync();
         return sb.ToString();

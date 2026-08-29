@@ -166,7 +166,7 @@ public partial class MainViewModel : ObservableObject
 
     // --- 合わせ技パラメータ（試合冒頭の暗転走査秒数・UI で可変・設定に永続化） ---
 
-    private const int MinBlackScanSec = 0;
+    private const int MinBlackScanSec = 5;
     private const int MaxBlackScanSec = 120;
 
     /// <summary>暗転走査秒数の最小（0＝無効）。</summary>
@@ -191,6 +191,44 @@ public partial class MainViewModel : ObservableObject
                 AppSettings.Instance.BlackScanSeconds = blackScanSeconds; // 即座にメモリへ（保存はまとめて）
                 _settingsSaveTimer.Stop();
                 _settingsSaveTimer.Start();
+            }
+        }
+    }
+
+    // --- 検出方式の有効/無効（無音検出・暗転検出。少なくとも一方が有効でないとカット開始不可） ---
+
+    private bool silenceEnabled = AppSettings.Instance.SilenceEnabled;
+
+    /// <summary>無音検出を有効にするか。変更は永続化し、カット開始ボタンの活性を切り替える。</summary>
+    public bool SilenceEnabled
+    {
+        get => silenceEnabled;
+        set
+        {
+            if (SetProperty(ref silenceEnabled, value))
+            {
+                AppSettings.Instance.SilenceEnabled = value;
+                _settingsSaveTimer.Stop();
+                _settingsSaveTimer.Start();
+                StartCommand.NotifyCanExecuteChanged();
+            }
+        }
+    }
+
+    private bool blackEnabled = AppSettings.Instance.BlackEnabled;
+
+    /// <summary>暗転（映像）検出を有効にするか。変更は永続化し、カット開始ボタンの活性を切り替える。</summary>
+    public bool BlackEnabled
+    {
+        get => blackEnabled;
+        set
+        {
+            if (SetProperty(ref blackEnabled, value))
+            {
+                AppSettings.Instance.BlackEnabled = value;
+                _settingsSaveTimer.Stop();
+                _settingsSaveTimer.Start();
+                StartCommand.NotifyCanExecuteChanged();
             }
         }
     }
@@ -347,7 +385,7 @@ public partial class MainViewModel : ObservableObject
             SetFiles(dialog.FileNames);
     }
 
-    private bool CanStart() => SelectedFiles.Count > 0;
+    private bool CanStart() => SelectedFiles.Count > 0 && (SilenceEnabled || BlackEnabled);
 
     // 実行中の処理をキャンセルするためのトークン
     private CancellationTokenSource? _cts;
@@ -432,11 +470,13 @@ public partial class MainViewModel : ObservableObject
 
                 // 重い処理(検出・サムネ生成)はUIスレッドを塞がないようバックグラウンドで実行する。
                 // 進捗(progress)はUIスレッドへ自動マーシャルされ、結果のScenes追加は await 後にUIスレッドで行う。
+                var useSilence = SilenceEnabled;
+                var useBlack = BlackEnabled;
                 var noiseDb = SilenceThresholdDb;
                 var holdMs = SilenceHoldMs;
                 var battleSec = BattleMinSeconds;
                 var blackScanSec = BlackScanSeconds;
-                var scenes = await Task.Run(() => _processing.AnalyzeAsync(input, baseFileName, noiseDb, holdMs, battleSec, blackScanSec, progress, ct), ct);
+                var scenes = await Task.Run(() => _processing.AnalyzeAsync(input, baseFileName, useSilence, useBlack, noiseDb, holdMs, battleSec, blackScanSec, progress, ct), ct);
                 foreach (var sc in scenes)
                 {
                     var vm = new SceneViewModel(globalIndex++, sc, preselected: sc.DurationSec > BattleMinSeconds);

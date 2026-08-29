@@ -41,6 +41,8 @@ public class VideoProcessingService
     public async Task<List<SceneInfo>> AnalyzeAsync(
         string inputPath,
         string baseFileName,
+        bool useSilence,
+        bool useBlack,
         int silenceNoiseDb,
         int silenceHoldMs,
         int battleMinSeconds,
@@ -53,40 +55,45 @@ public class VideoProcessingService
         if (totalDuration <= 0)
             throw new InvalidOperationException("動画として読み込めないファイルです。");
 
-        // 無音継続の下限（ミリ秒指定）を、この動画のフレームレートに合わせて秒へ変換する
-        // （指定ミリ秒を最も近いフレーム数へ切り上げてから秒に戻す。暗転はフレーム単位のため）。
-        var fps = await _cutter.GetFpsAsync(inputPath, ct);
-        var minSilenceHoldSec = SilenceDetection.MsToFrameAlignedSeconds(silenceHoldMs, fps);
-
-        // ① 無音検出で切れ目を求める（scan ステージ）
         progress.Report(new("scan", 0, null, null, "動画を走査しています..."));
         var scanProgress = new Progress<int>(p => progress.Report(new("scan", p, null, null, null)));
-        var silenceCuts = (await _detector.DetectCutPointsAsync(inputPath, silenceNoiseDb, minSilenceHoldSec, scanProgress, ct))
-            .Select(t => t.TotalSeconds).ToList();
+        var allCuts = new List<double>();
 
-        // ② 無音の切れ目から一次区間を作り、試合シーン（一定長超）を特定する
-        var silenceSegments = BuildSegments(silenceCuts, totalDuration);
-
-        // ③ 【合わせ技】試合シーン冒頭を暗転（映像）で全数走査し、無音がほぼ無い短い暗転（待機→対戦の直前など）を
-        //    切れ目に足す（refine ステージ）。無音では拾えない切れ目を補うのが狙い。blackScanSeconds=0 で無効。
-        progress.Report(new("refine", 0, null, null, "試合冒頭の暗転を確認しています..."));
-        var allCuts = new List<double>(silenceCuts);
-        if (blackScanSeconds > 0)
+        if (useSilence)
         {
-            var battles = silenceSegments.Where(s => s.End - s.Start > battleMinSeconds).ToList();
-            for (int i = 0; i < battles.Count; i++)
+            // ① 無音検出（scan ステージ）。無音継続下限は fps でフレーム境界へ切り上げて秒換算する。
+            var fps = await _cutter.GetFpsAsync(inputPath, ct);
+            var minSilenceHoldSec = SilenceDetection.MsToFrameAlignedSeconds(silenceHoldMs, fps);
+            var silenceCuts = (await _detector.DetectCutPointsAsync(inputPath, silenceNoiseDb, minSilenceHoldSec, scanProgress, ct))
+                .Select(t => t.TotalSeconds).ToList();
+            allCuts.AddRange(silenceCuts);
+
+            // ② 【合わせ技】暗転も有効なら、無音で特定した試合シーン（一定長超）の冒頭 N 秒を暗転で全数走査して補う（refine ステージ）。
+            //    無音がほぼ無い短い暗転（待機→対戦の直前など）を拾うのが狙い。
+            if (useBlack)
             {
-                ct.ThrowIfCancellationRequested();
-                var b = battles[i];
-                var window = Math.Min(blackScanSeconds, b.End - b.Start);
-                var blackCuts = await _detector.DetectBlackCutsInWindowAsync(inputPath, b.Start, window, ct);
-                allCuts.AddRange(blackCuts.Select(t => t.TotalSeconds));
-                progress.Report(new("refine", (i + 1) * 100 / battles.Count, null, null, null));
+                progress.Report(new("refine", 0, null, null, "試合冒頭の暗転を確認しています..."));
+                var battles = BuildSegments(silenceCuts, totalDuration).Where(s => s.End - s.Start > battleMinSeconds).ToList();
+                for (int i = 0; i < battles.Count; i++)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    var b = battles[i];
+                    var window = Math.Min(blackScanSeconds, b.End - b.Start);
+                    var blackCuts = await _detector.DetectBlackCutsInWindowAsync(inputPath, b.Start, window, ct: ct);
+                    allCuts.AddRange(blackCuts.Select(t => t.TotalSeconds));
+                    progress.Report(new("refine", (i + 1) * 100 / battles.Count, null, null, null));
+                }
             }
+        }
+        else
+        {
+            // 暗転のみ有効: 試合シーンを無音で特定できないため、全尺を暗転で全数走査する（scan ステージ）。
+            var blackCuts = await _detector.DetectBlackCutsInWindowAsync(inputPath, 0, totalDuration, scanProgress, ct);
+            allCuts.AddRange(blackCuts.Select(t => t.TotalSeconds));
         }
         progress.Report(new("refine", 100, null, null, null));
 
-        // ④ 無音＋暗転の切れ目で区間を再構築する
+        // ③ 検出した切れ目で区間を再構築する
         var segments = BuildSegments(allCuts, totalDuration);
 
         var workDir = AppPaths.NewWorkDir();

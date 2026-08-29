@@ -18,6 +18,12 @@ public class AppSettings
     public string? LastShortOutputFolder { get; set; }
     public string? LastShortPresetFolder { get; set; }
 
+    /// <summary>無音検出を有効にするか。無音・暗転の少なくとも一方が有効でないとカット処理は開始できない。</summary>
+    public bool SilenceEnabled { get; set; } = true;
+
+    /// <summary>暗転（映像）検出を有効にするか。無音と併用時は試合シーン冒頭のみ、暗転のみ有効時は全尺を走査する。</summary>
+    public bool BlackEnabled { get; set; } = true;
+
     /// <summary>切れ目検出（silencedetect）の無音しきい値（dB）。UI で調整した値を記憶する。</summary>
     public int SilenceThresholdDb { get; set; } = VideoDetectorService.DefaultSilenceNoiseDb;
 

@@ -156,8 +156,15 @@
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                             <m:MaterialButton Content="カット処理を開始" Variant="Filled" Height="44" FontSize="15"
                                     VerticalAlignment="Center" Command="{Binding StartCommand}"/>
-                            <WrapPanel Orientation="Horizontal" VerticalAlignment="Center" MaxWidth="500" Margin="20,0,0,0">
-                                <StackPanel Orientation="Vertical" Width="230" Margin="0,4,14,4"
+                            <StackPanel Orientation="Vertical" VerticalAlignment="Center" Margin="20,0,0,0">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                    <m:MaterialCheckBox Content="無音検知" IsChecked="{Binding SilenceEnabled}"
+                                            ToolTip="音声の無音から切れ目を検出します。"/>
+                                    <m:MaterialCheckBox Content="暗転検知" IsChecked="{Binding BlackEnabled}" Margin="20,0,0,0"
+                                            ToolTip="映像の暗転から切れ目を検出します。無音と併用時は試合シーン冒頭のみ、暗転のみのときは全尺を走査します。"/>
+                                </StackPanel>
+                                <WrapPanel Orientation="Horizontal" MaxWidth="500">
+                                <StackPanel Orientation="Vertical" Width="230" Margin="0,4,14,4" IsEnabled="{Binding SilenceEnabled}"
                                         ToolTip="試合の切れ目を検出する音量しきい値（既定 -72dB）。切れ目を取りこぼす場合は 0 側（例 -60）へ、余計に切れる場合は下（例 -80）へ調整します。">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="無音しきい値" VerticalAlignment="Center"
@@ -174,7 +181,7 @@
                                             IsSnapToTickEnabled="True" TickFrequency="1" SmallChange="1" LargeChange="5"
                                             Margin="0,4,0,0"/>
                                 </StackPanel>
-                                <StackPanel Orientation="Vertical" Width="230" Margin="0,4,14,4"
+                                <StackPanel Orientation="Vertical" Width="230" Margin="0,4,14,4" IsEnabled="{Binding SilenceEnabled}"
                                         ToolTip="切れ目とみなす無音の継続の下限（既定 500ms）。処理時はこの動画のフレーム数へ切り上げて適用します。大きくすると短い暗転では切らず（余計な細切れを抑制）、小さくすると短い暗転でも切ります。0 は足切りなし。">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="無音継続" VerticalAlignment="Center"
@@ -208,8 +215,8 @@
                                             IsSnapToTickEnabled="True" TickFrequency="5" SmallChange="1" LargeChange="10"
                                             Margin="0,4,0,0"/>
                                 </StackPanel>
-                                <StackPanel Orientation="Vertical" Width="230" Margin="0,4,14,4"
-                                        ToolTip="試合シーンの冒頭をこの秒数だけ映像の暗転で全数走査し、無音では拾えない短い暗転も切れ目にします（無音検出との合わせ技）。既定 40秒・0 で無効。">
+                                <StackPanel Orientation="Vertical" Width="230" Margin="0,4,14,4" IsEnabled="{Binding BlackEnabled}"
+                                        ToolTip="無音と併用時に、試合シーンの冒頭をこの秒数だけ映像の暗転で全数走査し、無音では拾えない短い暗転も切れ目にします。暗転のみのときは全尺を走査するためこの値は使いません。既定 40秒。">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="暗転走査" VerticalAlignment="Center"
                                                    Foreground="{StaticResource MutedBrush}" FontSize="12"/>
@@ -225,7 +232,8 @@
                                             IsSnapToTickEnabled="True" TickFrequency="5" SmallChange="1" LargeChange="10"
                                             Margin="0,4,0,0"/>
                                 </StackPanel>
-                            </WrapPanel>
+                                </WrapPanel>
+                            </StackPanel>
                         </StackPanel>
 
                         <Border Height="1" Background="{StaticResource LineBrush}" Margin="0,20,0,14"/>
