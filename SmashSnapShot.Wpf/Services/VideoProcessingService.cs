@@ -43,6 +43,8 @@ public class VideoProcessingService
         string baseFileName,
         int silenceNoiseDb,
         int silenceHoldMs,
+        int battleMinSeconds,
+        int blackScanSeconds,
         IProgress<ProcessingProgress> progress,
         CancellationToken ct = default)
     {
@@ -56,21 +58,36 @@ public class VideoProcessingService
         var fps = await _cutter.GetFpsAsync(inputPath, ct);
         var minSilenceHoldSec = SilenceDetection.MsToFrameAlignedSeconds(silenceHoldMs, fps);
 
-        // 走査(byte%)と精密検出(件数%)は所要が大きく違うので別ステージ＝別バーで通知する
+        // ① 無音検出で切れ目を求める（scan ステージ）
         progress.Report(new("scan", 0, null, null, "動画を走査しています..."));
         var scanProgress = new Progress<int>(p => progress.Report(new("scan", p, null, null, null)));
-        var refineProgress = new Progress<int>(p => progress.Report(new("refine", p, null, null, null)));
-        var cutPoints = await _detector.DetectCutPointsAsync(inputPath, silenceNoiseDb, minSilenceHoldSec, scanProgress, refineProgress, ct);
+        var silenceCuts = (await _detector.DetectCutPointsAsync(inputPath, silenceNoiseDb, minSilenceHoldSec, scanProgress, ct))
+            .Select(t => t.TotalSeconds).ToList();
 
-        // カット点から区間 [start,end] を構築（先頭0〜末尾はtotalDuration）
-        var bounds = new List<double> { 0 };
-        bounds.AddRange(cutPoints.Select(t => t.TotalSeconds));
-        bounds.Add(totalDuration);
-        bounds = bounds.Distinct().OrderBy(t => t).ToList();
-        var segments = new List<(double Start, double End)>();
-        for (int i = 0; i < bounds.Count - 1; i++)
-            if (bounds[i + 1] - bounds[i] > 0.05)
-                segments.Add((bounds[i], bounds[i + 1]));
+        // ② 無音の切れ目から一次区間を作り、試合シーン（一定長超）を特定する
+        var silenceSegments = BuildSegments(silenceCuts, totalDuration);
+
+        // ③ 【合わせ技】試合シーン冒頭を暗転（映像）で全数走査し、無音がほぼ無い短い暗転（待機→対戦の直前など）を
+        //    切れ目に足す（refine ステージ）。無音では拾えない切れ目を補うのが狙い。blackScanSeconds=0 で無効。
+        progress.Report(new("refine", 0, null, null, "試合冒頭の暗転を確認しています..."));
+        var allCuts = new List<double>(silenceCuts);
+        if (blackScanSeconds > 0)
+        {
+            var battles = silenceSegments.Where(s => s.End - s.Start > battleMinSeconds).ToList();
+            for (int i = 0; i < battles.Count; i++)
+            {
+                ct.ThrowIfCancellationRequested();
+                var b = battles[i];
+                var window = Math.Min(blackScanSeconds, b.End - b.Start);
+                var blackCuts = await _detector.DetectBlackCutsInWindowAsync(inputPath, b.Start, window, ct);
+                allCuts.AddRange(blackCuts.Select(t => t.TotalSeconds));
+                progress.Report(new("refine", (i + 1) * 100 / battles.Count, null, null, null));
+            }
+        }
+        progress.Report(new("refine", 100, null, null, null));
+
+        // ④ 無音＋暗転の切れ目で区間を再構築する
+        var segments = BuildSegments(allCuts, totalDuration);
 
         var workDir = AppPaths.NewWorkDir();
         Directory.CreateDirectory(workDir);
@@ -108,6 +125,21 @@ public class VideoProcessingService
 
         var scenes = await Task.WhenAll(tasks);
         return scenes.OrderBy(s => s.i).Select(s => s.Item2).ToList();
+    }
+
+    /// <summary>カット点（秒）から区間 [start,end] 列を作る（先頭 0〜末尾 totalDuration。極短な区間は捨てる）。</summary>
+    private static List<(double Start, double End)> BuildSegments(IEnumerable<double> cutSeconds, double totalDuration)
+    {
+        var bounds = new List<double> { 0 };
+        bounds.AddRange(cutSeconds);
+        bounds.Add(totalDuration);
+        bounds = bounds.Distinct().OrderBy(t => t).ToList();
+
+        var segments = new List<(double Start, double End)>();
+        for (int i = 0; i < bounds.Count - 1; i++)
+            if (bounds[i + 1] - bounds[i] > 0.05)
+                segments.Add((bounds[i], bounds[i + 1]));
+        return segments;
     }
 
     /// <summary>

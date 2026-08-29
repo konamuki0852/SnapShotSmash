@@ -164,6 +164,37 @@ public partial class MainViewModel : ObservableObject
     public string BattleSelectionHint =>
         $"{BattleMinSeconds}秒を超えるシーンを「対戦」として自動選択済みです。キャラ選択や待機所が混ざっていたらチェックを外してください。";
 
+    // --- 合わせ技パラメータ（試合冒頭の暗転走査秒数・UI で可変・設定に永続化） ---
+
+    private const int MinBlackScanSec = 0;
+    private const int MaxBlackScanSec = 120;
+
+    /// <summary>暗転走査秒数の最小（0＝無効）。</summary>
+    public int MinBlackScanSeconds => MinBlackScanSec;
+
+    /// <summary>暗転走査秒数の最大。</summary>
+    public int MaxBlackScanSeconds => MaxBlackScanSec;
+
+    private int blackScanSeconds = Math.Clamp(AppSettings.Instance.BlackScanSeconds, MinBlackScanSec, MaxBlackScanSec);
+
+    /// <summary>
+    /// 試合シーン冒頭を暗転（映像）で全数走査する秒数。無音がほぼ無い短い暗転を補助的に拾う（無音検出との合わせ技）。
+    /// 既定 40、0 で無効。範囲内にクランプし、変更は設定（settings.json）に永続化する（次回起動時に復元）。
+    /// </summary>
+    public int BlackScanSeconds
+    {
+        get => blackScanSeconds;
+        set
+        {
+            if (SetProperty(ref blackScanSeconds, Math.Clamp(value, MinBlackScanSec, MaxBlackScanSec)))
+            {
+                AppSettings.Instance.BlackScanSeconds = blackScanSeconds; // 即座にメモリへ（保存はまとめて）
+                _settingsSaveTimer.Stop();
+                _settingsSaveTimer.Start();
+            }
+        }
+    }
+
     // --- ファイル選択（複数可） ---
 
     /// <summary>選択された入力ファイル（フルパス）。順次処理する。</summary>
@@ -403,7 +434,9 @@ public partial class MainViewModel : ObservableObject
                 // 進捗(progress)はUIスレッドへ自動マーシャルされ、結果のScenes追加は await 後にUIスレッドで行う。
                 var noiseDb = SilenceThresholdDb;
                 var holdMs = SilenceHoldMs;
-                var scenes = await Task.Run(() => _processing.AnalyzeAsync(input, baseFileName, noiseDb, holdMs, progress, ct), ct);
+                var battleSec = BattleMinSeconds;
+                var blackScanSec = BlackScanSeconds;
+                var scenes = await Task.Run(() => _processing.AnalyzeAsync(input, baseFileName, noiseDb, holdMs, battleSec, blackScanSec, progress, ct), ct);
                 foreach (var sc in scenes)
                 {
                     var vm = new SceneViewModel(globalIndex++, sc, preselected: sc.DurationSec > BattleMinSeconds);

@@ -33,18 +33,38 @@ public partial class VideoDetectorService
     // 切れ目として採用する。極短な誤検出や、待機→対戦のような短い暗転での細切れを除外する。実値は UI で可変・設定に永続化。
     public const int DefaultSilenceHoldMs = 500;
 
+    // 試合シーン冒頭を暗転（映像）で全数走査する秒数の既定値。無音がほぼ無い短い暗転（待機→対戦の直前など）を
+    // 補って検出するための合わせ技。実値は UI で可変・設定に永続化。0 で無効。
+    public const int DefaultBlackScanSeconds = 40;
+
+    // 暗転画像検出（blackdetect）のパラメータ。短い暗転（数フレーム）も拾えるよう最小継続は短く取る。
+    private const double BlackMinDurationSec = 0.05;   // これ以上続く黒を暗転とみなす（d=）
+    private const double BlackPixThreshold = 0.10;     // 画素がこの値未満なら黒とみなす（pix_th=）
+    private const double BlackMergeGapSeconds = 0.2;   // この間隔以内の黒区間は1つの切れ目に結合
+
     // 長時間録画でも検出が終わらない場合の保険（音声のみなので短めで十分）
     private static readonly TimeSpan DetectTimeout = TimeSpan.FromHours(1);
 
     /// <summary>
-    /// カット点（無音区間の中点）を求める。<paramref name="scanProgress"/> に処理進捗（0-100＝処理時刻/総尺）を通知する。
-    /// <paramref name="refineProgress"/> は UI 互換のため残し、完了時に 100 を通知する（精密検出の段階は無い）。
+    /// 無音検出によるカット点（無音区間の中点）を求める。<paramref name="scanProgress"/> に処理進捗（0-100＝処理時刻/総尺）を通知する。
     /// </summary>
-    public async Task<List<TimeSpan>> DetectCutPointsAsync(string inputPath, int noiseDb, double minSilenceHoldSec, IProgress<int>? scanProgress = null, IProgress<int>? refineProgress = null, CancellationToken ct = default)
+    public async Task<List<TimeSpan>> DetectCutPointsAsync(string inputPath, int noiseDb, double minSilenceHoldSec, IProgress<int>? scanProgress = null, CancellationToken ct = default)
     {
         var stderr = await RunSilenceDetectAsync(inputPath, noiseDb, scanProgress, ct);
-        refineProgress?.Report(100);
         return SilenceDetection.ToCutPoints(SilenceDetection.Parse(stderr), MergeGapSeconds, minSilenceHoldSec);
+    }
+
+    /// <summary>
+    /// 指定区間 <paramref name="windowStartSec"/>〜(+<paramref name="windowSeconds"/>) を映像の暗転検出（blackdetect）で
+    /// 全数走査し、見つかった暗転の中点（絶対秒）をカット点として返す。無音がほぼ無い短い暗転を拾うための補助。
+    /// <paramref name="windowSeconds"/> が 0 以下なら空を返す。
+    /// </summary>
+    public async Task<List<TimeSpan>> DetectBlackCutsInWindowAsync(string inputPath, double windowStartSec, double windowSeconds, CancellationToken ct = default)
+    {
+        if (windowSeconds <= 0) return new List<TimeSpan>();
+        var stderr = await RunBlackDetectAsync(inputPath, windowStartSec, windowSeconds, ct);
+        // black_start/end はウィンドウ先頭からの相対秒。windowStartSec を足して絶対秒にする。
+        return BlackDetection.ToCutPoints(BlackDetection.Parse(stderr), windowStartSec, BlackMergeGapSeconds);
     }
 
     /// <summary>ffmpeg silencedetect を第1音声トラックに対して実行し、stderr（silence_start/end を含む）を返す。</summary>
@@ -102,6 +122,55 @@ public partial class VideoDetectorService
             if (times.Count > 0) lastTimeSec = ParseHms(times[^1]);
         }
 
+        await process.WaitForExitAsync();
+        return sb.ToString();
+    }
+
+    /// <summary>
+    /// 指定区間だけを映像の暗転検出（blackdetect）で走査し、stderr（black_start/black_end を含む）を返す。
+    /// <c>-ss</c> を入力前に置く入力シークで対象秒数だけ復号するため、全尺の復号より速い。
+    /// </summary>
+    private static async Task<string> RunBlackDetectAsync(string inputPath, double startSec, double windowSec, CancellationToken ct)
+    {
+        var inv = CultureInfo.InvariantCulture;
+        var psi = new ProcessStartInfo(FFmpegLocator.FFmpegPath)
+        {
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true
+        };
+        psi.ArgumentList.Add("-hide_banner");
+        psi.ArgumentList.Add("-nostdin");
+        // 入力シーク（-i の前）で対象区間の先頭へ。black_start/end はここを 0 とした相対秒になる。
+        psi.ArgumentList.Add("-ss");
+        psi.ArgumentList.Add(startSec.ToString(inv));
+        psi.ArgumentList.Add("-protocol_whitelist");
+        psi.ArgumentList.Add("file,pipe");
+        psi.ArgumentList.Add("-i");
+        psi.ArgumentList.Add(inputPath);
+        // 走査する長さ（この秒数だけ復号する）
+        psi.ArgumentList.Add("-t");
+        psi.ArgumentList.Add(windowSec.ToString(inv));
+        // 音声は不要
+        psi.ArgumentList.Add("-an");
+        psi.ArgumentList.Add("-vf");
+        psi.ArgumentList.Add($"blackdetect=d={BlackMinDurationSec.ToString(inv)}:pix_th={BlackPixThreshold.ToString(inv)}");
+        psi.ArgumentList.Add("-f");
+        psi.ArgumentList.Add("null");
+        psi.ArgumentList.Add("-");
+
+        using var process = Process.Start(psi) ?? throw new InvalidOperationException("FFmpegの起動に失敗しました。FFmpegがインストールされているか確認してください。");
+        FFmpegLocator.LowerPriority(process);
+        using var timeoutCts = new CancellationTokenSource(DetectTimeout);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(timeoutCts.Token, ct);
+
+        var sb = new StringBuilder();
+        var buffer = new char[4096];
+        int read;
+        while ((read = await ReadWithTimeoutAsync(process, buffer, linked.Token, ct)) > 0)
+        {
+            sb.Append(buffer, 0, read);
+        }
         await process.WaitForExitAsync();
         return sb.ToString();
     }
