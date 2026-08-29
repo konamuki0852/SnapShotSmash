@@ -66,28 +66,26 @@ public static partial class SilenceDetection
     }
 
     /// <summary>
-    /// 無音区間からカット点（各区間の中点）を求める。近接する区間（間隔が <paramref name="mergeGapSeconds"/> 以内）は
-    /// 1 つの切れ目として結合する（同一の暗転が音声の細かな揺れで複数区間に割れて検出されるため）。
-    /// 結合後の無音スパン（先頭 start〜末尾 end）が <paramref name="minMergedSilenceSeconds"/> 秒**未満**の切れ目は採用しない
-    /// （極短な誤検出や、待機→対戦のような 0.5 秒未満の暗転での細切れを除外する。既定 0＝足切りなし）。
+    /// 無音区間からカット点（各区間の中点）を求める。まず<b>連続した1つの無音区間の長さが
+    /// <paramref name="minContinuousSilenceSeconds"/> 秒未満のものを除外</b>し（極短な誤検出や短い暗転での細切れ対策。
+    /// 既定 0＝足切りなし）、残った区間のうち近接するもの（間隔が <paramref name="mergeGapSeconds"/> 以内）を
+    /// 同一暗転が細かく割れたものとして 1 つに結合し、各切れ目の中点をカット点にする。
+    /// ※下限は「結合後スパン」でなく「個々の連続無音長」で見る。非無音のすき間を挟んで短い無音が連なると、
+    ///   実際には途切れているのにスパンが下限を超え、下限未満の無音でも切ってしまうため。
     /// </summary>
-    public static List<TimeSpan> ToCutPoints(IEnumerable<SilenceInterval> silences, double mergeGapSeconds, double minMergedSilenceSeconds = 0)
+    public static List<TimeSpan> ToCutPoints(IEnumerable<SilenceInterval> silences, double mergeGapSeconds, double minContinuousSilenceSeconds = 0)
     {
         ArgumentNullException.ThrowIfNull(silences);
 
-        var sorted = silences.Where(s => s.EndSec > s.StartSec).OrderBy(s => s.StartSec).ToList();
+        // 連続した1つの無音区間の長さが下限に満たないものはここで捨てる（残りだけを結合対象にする）。
+        var sorted = silences
+            .Where(s => s.EndSec > s.StartSec && s.EndSec - s.StartSec >= minContinuousSilenceSeconds)
+            .OrderBy(s => s.StartSec)
+            .ToList();
+
         var cuts = new List<TimeSpan>();
         double start = 0, end = 0;
         var open = false;
-
-        // 結合が確定した1グループを、スパンが下限以上のときだけカット点（中点）として確定する。
-        void Flush()
-        {
-            if (open && end - start >= minMergedSilenceSeconds)
-            {
-                cuts.Add(TimeSpan.FromSeconds((start + end) / 2));
-            }
-        }
 
         foreach (var s in sorted)
         {
@@ -103,13 +101,17 @@ public static partial class SilenceDetection
             }
             else
             {
-                Flush();
+                cuts.Add(TimeSpan.FromSeconds((start + end) / 2));
                 start = s.StartSec;
                 end = s.EndSec;
             }
         }
 
-        Flush();
+        if (open)
+        {
+            cuts.Add(TimeSpan.FromSeconds((start + end) / 2));
+        }
+
         return cuts;
     }
 }

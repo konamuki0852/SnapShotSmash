@@ -18,7 +18,7 @@
          実行時の表示は AppInfo.Version が FileVersion を読む。
          一通りの機能・画面を実装した feature-complete マイルストーンとして 1.0.0 に更新（2026-08-25）。 -->
     <Version>1.0.0</Version>
-    <FileVersion>1.0.0.6</FileVersion>
+    <FileVersion>1.0.0.7</FileVersion>
     <AssemblyVersion>1.0.0.0</AssemblyVersion>
 
     <!-- コード品質: .NETアナライザと.editorconfigのスタイル規約をビルドで適用 -->

@@ -100,7 +100,7 @@ public class SilenceDetectionTests
     {
         // スパン 0.2s (<0.5s) の短い無音は、足切り 0.5s では採用しない（待機→対戦の細切れ除外）
         var cuts = SilenceDetection.ToCutPoints(
-            [new SilenceInterval(10.0, 10.2)], mergeGapSeconds: 0.4, minMergedSilenceSeconds: 0.5);
+            [new SilenceInterval(10.0, 10.2)], mergeGapSeconds: 0.4, minContinuousSilenceSeconds: 0.5);
 
         Assert.Empty(cuts);
     }
@@ -111,7 +111,7 @@ public class SilenceDetectionTests
         // 0.2s は落とし、0.6s は残す（足切り 0.5s）
         var cuts = SilenceDetection.ToCutPoints(
             [new SilenceInterval(10.0, 10.2), new SilenceInterval(20.0, 20.6)],
-            mergeGapSeconds: 0.4, minMergedSilenceSeconds: 0.5);
+            mergeGapSeconds: 0.4, minContinuousSilenceSeconds: 0.5);
 
         Assert.Single(cuts);
         Assert.Equal(20.3, cuts[0].TotalSeconds, 3);
@@ -122,25 +122,38 @@ public class SilenceDetectionTests
     {
         // スパンちょうど 0.5s は採用する（>= 判定）
         var cuts = SilenceDetection.ToCutPoints(
-            [new SilenceInterval(10.0, 10.5)], mergeGapSeconds: 0.4, minMergedSilenceSeconds: 0.5);
+            [new SilenceInterval(10.0, 10.5)], mergeGapSeconds: 0.4, minContinuousSilenceSeconds: 0.5);
 
         Assert.Single(cuts);
         Assert.Equal(10.25, cuts[0].TotalSeconds, 3);
     }
 
     [Fact]
-    public void ToCutPoints_hold_uses_merged_span_not_individual_pieces()
+    public void ToCutPoints_hold_requires_continuous_silence_not_chained_short_ones()
     {
-        // 各区間は 0.2s と短いが、間隔 0.3s (<0.4s) で結合するとスパン [10.0,10.7]=0.7s ≥ 0.5s → 採用。
-        // 暗転の無音が細かく割れても取りこぼさないことの担保。
+        // 各区間は 0.2s で、間に 0.3s の非無音（＝連続していない）。結合後スパンは 0.7s だが、
+        // 「連続した無音」が下限 0.5s に満たないため採用しない（短い無音の連なりでは切らない）。
         var cuts = SilenceDetection.ToCutPoints(
         [
             new SilenceInterval(10.0, 10.2),
             new SilenceInterval(10.5, 10.7),
-        ], mergeGapSeconds: 0.4, minMergedSilenceSeconds: 0.5);
+        ], mergeGapSeconds: 0.4, minContinuousSilenceSeconds: 0.5);
+
+        Assert.Empty(cuts);
+    }
+
+    [Fact]
+    public void ToCutPoints_merges_adjacent_survivors_into_one_cut()
+    {
+        // どちらも 0.6s ≥ 下限 0.5s で残り、間隔 0.3s (<0.4s) なので 1 つの切れ目に結合（全体 [10.0,11.5] の中点 10.75）。
+        var cuts = SilenceDetection.ToCutPoints(
+        [
+            new SilenceInterval(10.0, 10.6),
+            new SilenceInterval(10.9, 11.5),
+        ], mergeGapSeconds: 0.4, minContinuousSilenceSeconds: 0.5);
 
         Assert.Single(cuts);
-        Assert.Equal(10.35, cuts[0].TotalSeconds, 3);
+        Assert.Equal(10.75, cuts[0].TotalSeconds, 3);
     }
 
     [Fact]
