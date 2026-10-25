@@ -59,6 +59,27 @@ public static class SavePathRule
         return full;
     }
 
+    /// <summary>同名のファイルがあれば「名前 (2).拡張子」「名前 (3).拡張子」…と空いている名前にする（ショートの書き出し用）。</summary>
+    public static string Unique(string path, Func<string, bool> exists)
+    {
+        if (!exists(path))
+        {
+            return path;
+        }
+
+        var dir = Path.GetDirectoryName(path) ?? "";
+        var stem = Path.GetFileNameWithoutExtension(path);
+        var ext = Path.GetExtension(path);
+        for (var n = 2; ; n++)
+        {
+            var candidate = Path.Combine(dir, $"{stem} ({n}){ext}");
+            if (!exists(candidate))
+            {
+                return candidate;
+            }
+        }
+    }
+
     /// <summary>パスが保存ルートの配下（ルート自身は含まない）かどうか。大文字小文字は区別しない。</summary>
     public static bool IsInside(string saveRoot, string path)
     {
