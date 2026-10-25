@@ -1,0 +1,294 @@
+using System.Text.Json;
+using Microsoft.Data.Sqlite;
+using SmashSnapShot.Wpf.Models;
+
+namespace SmashSnapShot.Wpf.Data;
+
+/// <summary>
+/// 録画・試合の読み書き（PRC-17）。SQL は固定の文字列だけを使い、条件の有無はパラメータで切り替える
+/// （文字列から SQL を組み立てない＝注入の余地を作らない）。書き込みは 1 操作＝1 トランザクション。
+/// </summary>
+public sealed class MatchRepository(LibraryDb db)
+{
+    private const string SelectColumns = """
+        SELECT m.id, m.recording_id, r.name, r.path, r.recorded_at, m.match_no, m.start_sec, m.end_sec, m.duration_sec,
+               m.played_at, m.clip_path, m.thumb_path, m.outcome, m.outcome_source, m.gsp, m.gsp_source,
+               m.my_fighter, m.opponent_fighter, m.fighter_source, m.shorted, m.updated_at
+        FROM matches m JOIN recordings r ON r.id = m.recording_id
+        """;
+
+    private const string ListSql = SelectColumns + """
+
+        WHERE ($from IS NULL OR m.played_at >= $from)
+          AND ($to IS NULL OR m.played_at < $to)
+          AND ($recording IS NULL OR m.recording_id = $recording)
+          AND ($outcome = 0
+               OR ($outcome = 1 AND m.outcome = 'win')
+               OR ($outcome = 2 AND m.outcome = 'lose')
+               OR ($outcome = 3 AND (m.outcome = 'unknown' OR m.outcome IS NULL)))
+          AND ($short = 0 OR ($short = 1 AND m.shorted = 1) OR ($short = 2 AND m.shorted = 0))
+          AND ($opponents IS NULL OR m.opponent_fighter IN (SELECT value FROM json_each($opponents)))
+          AND ($search IS NULL
+               OR m.opponent_fighter LIKE $search ESCAPE '\'
+               OR m.my_fighter LIKE $search ESCAPE '\'
+               OR r.name LIKE $search ESCAPE '\'
+               OR ($date IS NOT NULL AND m.played_at LIKE $date))
+        ORDER BY
+          CASE WHEN $sort IN (2, 3) AND m.gsp IS NULL THEN 1 ELSE 0 END,
+          CASE WHEN $sort = 2 THEN m.gsp END DESC,
+          CASE WHEN $sort = 3 THEN m.gsp END ASC,
+          CASE WHEN $sort = 1 THEN m.played_at END ASC,
+          CASE WHEN $sort = 1 THEN m.match_no END ASC,
+          m.played_at DESC, m.match_no DESC, m.id DESC;
+        """;
+
+    /// <summary>
+    /// 試合を登録する（PRC-05 から 1 試合ずつ）。録画は path（無ければ録画名＋録画日時）で探して無ければ追加。
+    /// 同じ試合ファイル、または同じ録画の同じ番号がすでにあれば、その行を新しい内容で更新する（ショート化済みは保つ）。
+    /// </summary>
+    /// <returns>試合の ID。</returns>
+    public long SaveMatch(RecordingEntry recording, MatchEntry match)
+    {
+        using var connection = db.OpenConnection();
+        using var transaction = connection.BeginTransaction();
+        var recordingId = GetOrAddRecording(connection, transaction, recording);
+        var matchId = UpsertMatch(connection, transaction, recordingId, match);
+        transaction.Commit();
+        return matchId;
+    }
+
+    /// <summary>ID で試合を読む。無ければ null。</summary>
+    public MatchRecord? Get(long id)
+    {
+        using var connection = db.OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = SelectColumns + "\nWHERE m.id = $id;";
+        command.Parameters.AddWithValue("$id", id);
+        using var reader = command.ExecuteReader();
+        return reader.Read() ? ReadMatch(reader) : null;
+    }
+
+    /// <summary>試合ファイルのパスで試合を読む。無ければ null。</summary>
+    public MatchRecord? FindByClipPath(string clipPath)
+    {
+        using var connection = db.OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = SelectColumns + "\nWHERE m.clip_path = $clip;";
+        command.Parameters.AddWithValue("$clip", clipPath);
+        using var reader = command.ExecuteReader();
+        return reader.Read() ? ReadMatch(reader) : null;
+    }
+
+    /// <summary>条件に合う試合を一覧する（SCR-16）。</summary>
+    public IReadOnlyList<MatchRecord> List(MatchQuery query)
+    {
+        using var connection = db.OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = ListSql;
+        command.Parameters.AddWithValue("$from", DbValues.TimeOrNull(query.From));
+        command.Parameters.AddWithValue("$to", DbValues.TimeOrNull(query.To));
+        command.Parameters.AddWithValue("$recording", DbValues.Value(query.RecordingId));
+        command.Parameters.AddWithValue("$outcome", (int)query.Outcome);
+        command.Parameters.AddWithValue("$short", (int)query.Short);
+        command.Parameters.AddWithValue("$opponents",
+            query.Opponents is { Count: > 0 } opponents ? JsonSerializer.Serialize(opponents) : DBNull.Value);
+        command.Parameters.AddWithValue("$search", DbValues.Value(DbValues.ContainsPattern(query.Search)));
+        command.Parameters.AddWithValue("$date", DbValues.Value(DbValues.DatePattern(query.Search)));
+        command.Parameters.AddWithValue("$sort", (int)query.Sort);
+
+        using var reader = command.ExecuteReader();
+        var matches = new List<MatchRecord>();
+        while (reader.Read())
+        {
+            matches.Add(ReadMatch(reader));
+        }
+
+        return matches;
+    }
+
+    /// <summary>
+    /// 試合情報と試合ファイルのパスを更新する（手修正・再判定。ファイルの改名は呼び出し側が先に済ませる）。
+    /// </summary>
+    public void UpdateInfo(long id, string clipPath, MatchInfo info, DateTime updatedAt)
+    {
+        using var connection = db.OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            UPDATE matches SET
+              clip_path = $clip, outcome = $outcome, outcome_source = $outcome_source, gsp = $gsp, gsp_source = $gsp_source,
+              my_fighter = $my, opponent_fighter = $opponent, fighter_source = $fighter_source, updated_at = $updated
+            WHERE id = $id;
+            """;
+        command.Parameters.AddWithValue("$id", id);
+        command.Parameters.AddWithValue("$clip", clipPath);
+        AddInfo(command, info);
+        command.Parameters.AddWithValue("$updated", DbValues.Time(updatedAt));
+        if (command.ExecuteNonQuery() != 1)
+        {
+            throw new InvalidOperationException($"試合（ID {id}）が見つかりません。");
+        }
+    }
+
+    /// <summary>サムネのパスを更新する（一覧表示時に作り直したとき）。</summary>
+    public void UpdateThumbPath(long id, string? thumbPath)
+    {
+        using var connection = db.OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE matches SET thumb_path = $thumb WHERE id = $id;";
+        command.Parameters.AddWithValue("$id", id);
+        command.Parameters.AddWithValue("$thumb", DbValues.Value(thumbPath));
+        command.ExecuteNonQuery();
+    }
+
+    /// <summary>
+    /// 試合をライブラリから外す（ファイルは触らない）。試合が 0 件になった録画も消す。紐づくショートは元の試合なしになる。
+    /// </summary>
+    public void Remove(IReadOnlyCollection<long> ids)
+    {
+        if (ids.Count == 0)
+        {
+            return;
+        }
+
+        using var connection = db.OpenConnection();
+        using var transaction = connection.BeginTransaction();
+        using (var delete = connection.CreateCommand())
+        {
+            delete.Transaction = transaction;
+            delete.CommandText = "DELETE FROM matches WHERE id IN (SELECT value FROM json_each($ids));";
+            delete.Parameters.AddWithValue("$ids", JsonSerializer.Serialize(ids));
+            delete.ExecuteNonQuery();
+        }
+
+        using (var cleanup = connection.CreateCommand())
+        {
+            cleanup.Transaction = transaction;
+            cleanup.CommandText = "DELETE FROM recordings WHERE id NOT IN (SELECT DISTINCT recording_id FROM matches);";
+            cleanup.ExecuteNonQuery();
+        }
+
+        transaction.Commit();
+    }
+
+    private static long GetOrAddRecording(SqliteConnection connection, SqliteTransaction transaction, RecordingEntry recording)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        if (recording.Path is not null)
+        {
+            command.CommandText = """
+                INSERT INTO recordings (path, name, recorded_at, recorded_at_source, duration_sec, size_bytes, file_mtime)
+                VALUES ($path, $name, $recorded_at, $source, $duration, $size, $mtime)
+                ON CONFLICT (path) DO UPDATE SET
+                  duration_sec = COALESCE(excluded.duration_sec, duration_sec),
+                  size_bytes = COALESCE(excluded.size_bytes, size_bytes),
+                  file_mtime = COALESCE(excluded.file_mtime, file_mtime)
+                RETURNING id;
+                """;
+        }
+        else
+        {
+            // 元動画の分からない録画（v1.x から移したもの）は、録画名と録画日時が同じものを同じ録画とみなす。
+            command.CommandText =
+                "SELECT id FROM recordings WHERE path IS NULL AND name = $name AND recorded_at = $recorded_at LIMIT 1;";
+            command.Parameters.AddWithValue("$name", recording.Name);
+            command.Parameters.AddWithValue("$recorded_at", DbValues.Time(recording.RecordedAt));
+            if (command.ExecuteScalar() is long existing)
+            {
+                return existing;
+            }
+
+            command.Parameters.Clear();
+            command.CommandText = """
+                INSERT INTO recordings (path, name, recorded_at, recorded_at_source, duration_sec, size_bytes, file_mtime)
+                VALUES ($path, $name, $recorded_at, $source, $duration, $size, $mtime)
+                RETURNING id;
+                """;
+        }
+
+        DbValues.Add(command, "$path", recording.Path);
+        command.Parameters.AddWithValue("$name", recording.Name);
+        command.Parameters.AddWithValue("$recorded_at", DbValues.Time(recording.RecordedAt));
+        command.Parameters.AddWithValue("$source", RecordingDateResolver.ToToken(recording.RecordedAtSource));
+        DbValues.Add(command, "$duration", recording.DurationSec);
+        DbValues.Add(command, "$size", recording.SizeBytes);
+        command.Parameters.AddWithValue("$mtime", DbValues.TimeOrNull(recording.FileModifiedAt));
+        return (long)command.ExecuteScalar()!;
+    }
+
+    private static long UpsertMatch(SqliteConnection connection, SqliteTransaction transaction, long recordingId, MatchEntry match)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = """
+            INSERT INTO matches (recording_id, match_no, start_sec, end_sec, duration_sec, played_at, clip_path, thumb_path,
+                                 outcome, outcome_source, gsp, gsp_source, my_fighter, opponent_fighter, fighter_source,
+                                 shorted, created_at, updated_at)
+            VALUES ($recording, $no, $start, $end, $duration, $played, $clip, $thumb,
+                    $outcome, $outcome_source, $gsp, $gsp_source, $my, $opponent, $fighter_source,
+                    $shorted, $now, $now)
+            ON CONFLICT (clip_path) DO UPDATE SET
+              recording_id = excluded.recording_id, match_no = excluded.match_no, start_sec = excluded.start_sec,
+              end_sec = excluded.end_sec, duration_sec = excluded.duration_sec, played_at = excluded.played_at,
+              thumb_path = excluded.thumb_path, outcome = excluded.outcome, outcome_source = excluded.outcome_source,
+              gsp = excluded.gsp, gsp_source = excluded.gsp_source, my_fighter = excluded.my_fighter,
+              opponent_fighter = excluded.opponent_fighter, fighter_source = excluded.fighter_source,
+              shorted = MAX(shorted, excluded.shorted), updated_at = excluded.updated_at
+            ON CONFLICT (recording_id, match_no) DO UPDATE SET
+              clip_path = excluded.clip_path, start_sec = excluded.start_sec, end_sec = excluded.end_sec,
+              duration_sec = excluded.duration_sec, played_at = excluded.played_at, thumb_path = excluded.thumb_path,
+              outcome = excluded.outcome, outcome_source = excluded.outcome_source, gsp = excluded.gsp,
+              gsp_source = excluded.gsp_source, my_fighter = excluded.my_fighter,
+              opponent_fighter = excluded.opponent_fighter, fighter_source = excluded.fighter_source,
+              shorted = MAX(shorted, excluded.shorted), updated_at = excluded.updated_at
+            RETURNING id;
+            """;
+        command.Parameters.AddWithValue("$recording", recordingId);
+        command.Parameters.AddWithValue("$no", match.MatchNo);
+        DbValues.Add(command, "$start", match.StartSec);
+        DbValues.Add(command, "$end", match.EndSec);
+        DbValues.Add(command, "$duration", match.DurationSec);
+        command.Parameters.AddWithValue("$played", DbValues.Time(match.PlayedAt));
+        command.Parameters.AddWithValue("$clip", match.ClipPath);
+        DbValues.Add(command, "$thumb", match.ThumbPath);
+        AddInfo(command, match.Info);
+        command.Parameters.AddWithValue("$shorted", match.Shorted ? 1 : 0);
+        command.Parameters.AddWithValue("$now", DbValues.Time(DateTime.Now));
+        return (long)command.ExecuteScalar()!;
+    }
+
+    private static void AddInfo(SqliteCommand command, MatchInfo info)
+    {
+        DbValues.Add(command, "$outcome", DbValues.OutcomeToken(info.Outcome));
+        DbValues.Add(command, "$outcome_source", DbValues.SourceToken(info.OutcomeSource));
+        DbValues.Add(command, "$gsp", info.Gsp);
+        DbValues.Add(command, "$gsp_source", DbValues.SourceToken(info.GspSource));
+        DbValues.Add(command, "$my", info.MyFighter);
+        DbValues.Add(command, "$opponent", info.OpponentFighter);
+        DbValues.Add(command, "$fighter_source", DbValues.SourceToken(info.FighterSource));
+    }
+
+    private static MatchRecord ReadMatch(SqliteDataReader r) => new(
+        Id: r.GetInt64(0),
+        RecordingId: r.GetInt64(1),
+        RecordingName: r.GetString(2),
+        RecordingPath: DbValues.NullableString(r, 3),
+        RecordedAt: DbValues.ParseTime(r.GetString(4)),
+        MatchNo: r.GetInt32(5),
+        StartSec: DbValues.NullableDouble(r, 6),
+        EndSec: DbValues.NullableDouble(r, 7),
+        DurationSec: DbValues.NullableDouble(r, 8),
+        PlayedAt: DbValues.ParseTime(r.GetString(9)),
+        ClipPath: r.GetString(10),
+        ThumbPath: DbValues.NullableString(r, 11),
+        Info: new MatchInfo(
+            Outcome: WinLoseParsing.FromToken(DbValues.NullableString(r, 12)),
+            OutcomeSource: DbValues.ParseSource(DbValues.NullableString(r, 13)),
+            Gsp: DbValues.NullableLong(r, 14),
+            GspSource: DbValues.ParseSource(DbValues.NullableString(r, 15)),
+            MyFighter: DbValues.NullableString(r, 16),
+            OpponentFighter: DbValues.NullableString(r, 17),
+            FighterSource: DbValues.ParseSource(DbValues.NullableString(r, 18))),
+        Shorted: r.GetInt64(19) == 1,
+        UpdatedAt: DbValues.ParseTime(r.GetString(20)));
+}
