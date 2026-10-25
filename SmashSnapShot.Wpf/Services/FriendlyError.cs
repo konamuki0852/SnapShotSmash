@@ -25,6 +25,26 @@ public static class FriendlyError
                     "時間をおいて再試行してください。詳しくは下の技術情報をご確認ください。", raw),
             };
 
+        // 試合データ（DB）の読み書きの失敗（ERR-12）。版が新しすぎる場合も含む。
+        if (ex is System.Data.Common.DbException)
+            return ("試合データを読み書きできませんでした。",
+                    "アプリを再起動してください。直らない場合は「設定 › FFmpeg・その他 › 試合データを再構築」で、保存した試合ファイルから作り直せます（手で直したキャラ名は失われます）。", raw);
+
+        // 保存先（保存ルート）が使えない（ERR-13）
+        if (ex is Models.SaveRootUnavailableException)
+            return ("試合の保存先に書き込めません。",
+                    "「設定 › 保存先と命名」で書き込みできるフォルダを選んでください（外付けドライブなら接続を確認してください）。", raw);
+
+        // 保存先に同名のファイル（ERR-14）
+        if (ex is Models.FileNameConflictException conflict)
+            return ($"保存先に同じ名前のファイルが {conflict.Paths.Count} 件あります。",
+                    "「上書きする」「別の名前で保存する（末尾に番号）」「その試合を保存しない」から選んでください。", raw);
+
+        // 試合ファイルの改名の失敗（ERR-11）
+        if (ex is Models.MatchFileRenameException)
+            return ("ファイル名を変更できませんでした。試合情報は変更していません。",
+                    "同名のファイルが無いか、動画を再生中（他アプリで使用中）でないか確認して、もう一度お試しください。", raw);
+
         // FFmpegを起動できない（未導入・パス不正）
         if (ex is System.ComponentModel.Win32Exception
             || lower.Contains("起動に失敗") || lower.Contains("cannot find") || lower.Contains("no such file"))

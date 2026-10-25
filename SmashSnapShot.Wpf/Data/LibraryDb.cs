@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.IO;
 using System.Reflection;
 using Microsoft.Data.Sqlite;
@@ -207,9 +208,10 @@ public sealed class LibraryDb : IDisposable
 
 /// <summary>
 /// 試合 DB の版がこのアプリより新しい（新しいアプリで作った DB を古いアプリで開いた）ことを表す（ERR-12）。
+/// DB の例外（<see cref="DbException"/>）として扱えるよう派生させる。
 /// </summary>
 public sealed class LibraryDbVersionException(int fileVersion, int supportedVersion)
-    : Exception($"試合データの版（{fileVersion}）がこのアプリの対応版（{supportedVersion}）より新しいため開けません。")
+    : DbException($"試合データの版（{fileVersion}）がこのアプリの対応版（{supportedVersion}）より新しいため開けません。")
 {
     /// <summary>DB ファイルの版。</summary>
     public int FileVersion { get; } = fileVersion;
