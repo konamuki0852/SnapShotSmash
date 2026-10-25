@@ -74,6 +74,22 @@ public sealed class AnalyzeRecordingJobIntegrationTests(ITestOutputHelper output
             {
                 output.WriteLine($"保存 #{m.MatchNo:000} {Path.GetFileName(m.ClipPath)} {new FileInfo(m.ClipPath).Length / 1_000_000} MB サムネ={(m.ThumbPath is not null ? "あり" : "なし")}");
             }
+
+            // 保存した試合ファイルから判定し直しても（ファイルモード）、解析時（範囲モード）と同じ勝敗になる（TC-15e の自動化できる部分）。
+            var rejudge = new RejudgeMatchesJob(stored, JudgeItems.All, new MatchInfoUpdater(repository), defaultMyFighter: null);
+            var rejudgeJob = queue.Enqueue(JobKind.Rejudge, "判定し直す", "2 試合", rejudge.Keys, rejudge.RunAsync);
+            await rejudgeJob.Completion.WaitAsync(TimeSpan.FromMinutes(30));
+            Assert.Equal(JobState.Completed, rejudgeJob.State);
+            var rejudged = Assert.IsType<RejudgeOutcome>(rejudgeJob.Result);
+            Assert.Empty(rejudged.Failures);
+            output.WriteLine($"判定し直し: 変更 {rejudged.Changed}・変更なし {rejudged.Unchanged}・読めず {rejudged.Unreadable}");
+            var after = repository.List(new MatchQuery { Sort = MatchSort.OldestFirst });
+            Assert.Equal(stored.Select(m => m.Info.Outcome), after.Select(m => m.Info.Outcome));
+            Assert.All(after, m => Assert.True(File.Exists(m.ClipPath)));
+            foreach (var m in after)
+            {
+                output.WriteLine($"判定し直し後 #{m.MatchNo:000} {Path.GetFileName(m.ClipPath)} 勝敗={m.Info.Outcome} GSP={m.Info.Gsp} 自分={m.Info.MyFighter} 相手={m.Info.OpponentFighter}");
+            }
         }
         finally
         {

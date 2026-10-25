@@ -70,7 +70,7 @@ public class GspExtractionService
     /// 2 フレームで同値が得られたら即確定（1 桁誤読の対策）。単発候補のみなら
     /// （書式＋領域＋ラベルの三重検証済みのため）その値を採用。異なる値の混在は曖昧として不採用。
     /// </summary>
-    private async Task<long?> DetectGspAsync(string videoPath, CancellationToken ct)
+    public async Task<long?> DetectGspAsync(string videoPath, CancellationToken ct = default)
     {
         var duration = await _cutter.GetDurationAsync(videoPath, ct);
         var end = duration > 0 ? Math.Min(SampleMaxSeconds, duration) : SampleMaxSeconds;
