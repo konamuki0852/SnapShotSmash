@@ -232,10 +232,4 @@ public sealed class JobQueue : IDisposable
             _ui.Send(_ => action(), null);
         }
     }
-
-    /// <summary>報告をそのまま渡す <see cref="IProgress{T}"/>（<see cref="Progress{T}"/> と違い生成時のコンテキストを捕まえない）。</summary>
-    private sealed class CallbackProgress<T>(Action<T> report) : IProgress<T>
-    {
-        public void Report(T value) => report(value);
-    }
 }
