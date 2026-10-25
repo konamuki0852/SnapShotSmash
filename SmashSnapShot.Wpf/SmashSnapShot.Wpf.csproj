@@ -37,8 +37,17 @@
 
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+    <!-- 試合データ（録画・試合・ショート）を SQLite 単一ファイルで保持するため（Microsoft 製・MIT。ENT-09〜12） -->
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="9.0.22" />
     <!-- YouTube 認証トークンを DPAPI で暗号化保存するため（Microsoft 製・単機能） -->
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="9.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 試合 DB のスキーマ定義（版ごとの SQL）。名前は Schema.{ファイル名} で取り出す（LibraryDb.LoadScript）。 -->
+    <EmbeddedResource Include="Data\Schema\*.sql" LogicalName="Schema.%(Filename)%(Extension)" />
+    <!-- 移行スクリプトを差し替えるテスト用の入口（LibraryDb.OpenFile/OpenInMemory の internal 版）を使うため -->
+    <InternalsVisibleTo Include="SmashSnapShot.Tests" />
   </ItemGroup>
 
   <ItemGroup>

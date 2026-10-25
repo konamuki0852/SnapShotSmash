@@ -85,6 +85,9 @@ dotnet_diagnostic.IDE0051.severity = warning   # 未使用の private メンバ�
 dotnet_diagnostic.IDE0052.severity = warning   # 読み取られない private フィールド（デッドコード防止）
 dotnet_code_quality_unused_parameters = non_public:suggestion
 
+# --- セキュリティ（警告） ---
+dotnet_diagnostic.CA2100.severity = warning     # 文字列から組み立てた SQL（試合 DB はパラメータで値を渡す）
+
 ############################
 # 命名規約
 ############################
@@ -127,3 +130,7 @@ dotnet_naming_rule.constants_pascal.severity = suggestion
 dotnet_naming_rule.private_fields_underscore.symbols = private_fields
 dotnet_naming_rule.private_fields_underscore.style = underscore_camel
 dotnet_naming_rule.private_fields_underscore.severity = suggestion
+
+# テストは検証用の SQL を直接組み立てる（外部入力を含まない）ため、SQL 組み立ての警告を出さない
+[SmashSnapShot.Tests/**.cs]
+dotnet_diagnostic.CA2100.severity = none
