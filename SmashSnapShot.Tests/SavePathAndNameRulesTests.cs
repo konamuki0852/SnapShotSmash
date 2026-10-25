@@ -19,6 +19,14 @@ public class SavePathAndNameRulesTests
     }
 
     [Fact]
+    public void Resolve_truncates_sub_seconds()
+    {
+        var result = RecordingDateResolver.Resolve(Start.AddMilliseconds(685), Start.AddHours(1), "x.mp4");
+
+        Assert.Equal(Start, result.Value);
+    }
+
+    [Fact]
     public void Resolve_tolerates_creation_slightly_after_write()
     {
         var result = RecordingDateResolver.Resolve(Start.AddSeconds(1), Start, "x.mp4");

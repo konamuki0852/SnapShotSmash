@@ -32,10 +32,52 @@ public sealed class AnalyzeRecordingJobIntegrationTests(ITestOutputHelper output
             {
                 output.WriteLine($"#{m.MatchNo:000} {m.StartSec,8:F1}〜{m.EndSec,8:F1} 勝敗={m.Info.Outcome} GSP={m.Info.Gsp} 自分={m.Info.MyFighter} 相手={m.Info.OpponentFighter}");
             }
+
+            await SaveFirstTwoMatchesAsync(queue, result);
         }
         finally
         {
             result.Cleanup();
+        }
+    }
+
+    // 解析結果から先頭 2 試合を一時の保存ルートへ保存し、ファイル・サムネ・試合 DB を確かめる（TC-01 の自動化できる部分）。
+    private async Task SaveFirstTwoMatchesAsync(JobQueue queue, AnalysisResult result)
+    {
+        var root = Path.Combine(Path.GetTempPath(), "SmashSnapShotTests", Guid.NewGuid().ToString("N"));
+        using var db = SmashSnapShot.Wpf.Data.LibraryDb.OpenInMemory();
+        var repository = new SmashSnapShot.Wpf.Data.MatchRepository(db);
+        try
+        {
+            var selected = result.Matches.Take(2).Select(m => (m, m.Info)).ToList();
+            var plan = SavePlanner.Create(result, selected, root, FileNameBuilder.DefaultPattern, null, File.Exists);
+            var save = new SaveMatchesJob(result, plan.Items, repository);
+            var job = queue.Enqueue(JobKind.Save, "保存", "2 試合", [.. plan.Items.Select(i => i.TargetPath)], save.RunAsync);
+            await job.Completion.WaitAsync(TimeSpan.FromMinutes(30));
+
+            Assert.Equal(JobState.Completed, job.State);
+            var outcome = Assert.IsType<SaveOutcome>(job.Result);
+            Assert.Empty(outcome.Failures);
+            Assert.Equal(2, outcome.SavedMatchIds.Count);
+            Assert.All(plan.Items, i => Assert.True(File.Exists(i.TargetPath), i.TargetPath));
+            Assert.Empty(Directory.GetFiles(plan.Folder, "*.partial.mp4"));
+            Assert.StartsWith(Path.Combine(root, "カット", result.Recording.RecordedAt.ToString("yyyy")), plan.Folder, StringComparison.Ordinal);
+
+            var stored = repository.List(new MatchQuery { Sort = MatchSort.OldestFirst });
+            Assert.Equal(plan.Items.Select(i => i.TargetPath), stored.Select(m => m.ClipPath));
+            Assert.All(stored, m =>
+            {
+                var expected = result.Recording.RecordedAt.AddSeconds(m.StartSec!.Value);
+                Assert.Equal(expected.AddTicks(-(expected.Ticks % TimeSpan.TicksPerSecond)), m.PlayedAt); // DB は秒精度
+            });
+            foreach (var m in stored)
+            {
+                output.WriteLine($"保存 #{m.MatchNo:000} {Path.GetFileName(m.ClipPath)} {new FileInfo(m.ClipPath).Length / 1_000_000} MB サムネ={(m.ThumbPath is not null ? "あり" : "なし")}");
+            }
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
         }
     }
 }

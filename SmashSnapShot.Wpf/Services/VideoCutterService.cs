@@ -182,7 +182,7 @@ public class VideoCutterService
     }
 
     /// <summary>X共有用などの範囲指定カット（再エンコードなし・無劣化）</summary>
-    public async Task CutClipAsync(string inputPath, string outputPath, double startSec, double endSec)
+    public async Task CutClipAsync(string inputPath, string outputPath, double startSec, double endSec, CancellationToken ct = default)
     {
         var args = new List<string>
         {
@@ -194,7 +194,7 @@ public class VideoCutterService
             "-c", "copy", "-avoid_negative_ts", "make_zero",
             "-y", outputPath
         };
-        await RunFFmpegAsync(args, CutTimeout);
+        await RunFFmpegAsync(args, CutTimeout, ct: ct);
     }
 
     /// <summary>映像の幅・高さを取得する（ショート化のレイアウト計算用）</summary>

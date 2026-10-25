@@ -40,19 +40,22 @@ public static partial class RecordingDateResolver
 
     /// <summary>
     /// 録画日時を決める。作成日時 ≤ 更新日時（＋許容幅）なら作成日時。作成日時の方が新しい（コピーされた）なら、
-    /// 名前が日時形式ならその日時、そうでなければ更新日時。
+    /// 名前が日時形式ならその日時、そうでなければ更新日時。秒未満は切り捨てる（試合 DB の精度に合わせる）。
     /// </summary>
     public static RecordingDate Resolve(DateTime creationTime, DateTime lastWriteTime, string fileName)
     {
         if (creationTime <= lastWriteTime + CopyTolerance)
         {
-            return new RecordingDate(creationTime, RecordingDateSource.CreationTime);
+            return new RecordingDate(ToSeconds(creationTime), RecordingDateSource.CreationTime);
         }
 
         return TryParseNameTimestamp(fileName, out var fromName)
             ? new RecordingDate(fromName, RecordingDateSource.FileName)
-            : new RecordingDate(lastWriteTime, RecordingDateSource.LastWriteTime);
+            : new RecordingDate(ToSeconds(lastWriteTime), RecordingDateSource.LastWriteTime);
     }
+
+    private static DateTime ToSeconds(DateTime value) =>
+        new(value.Ticks - (value.Ticks % TimeSpan.TicksPerSecond), DateTimeKind.Unspecified);
 
     /// <summary>名前（パス可・拡張子可）の先頭が <c>yyyy-MM-dd HH-mm-ss</c> ならその日時を返す。</summary>
     public static bool TryParseNameTimestamp(string? fileName, out DateTime value)
