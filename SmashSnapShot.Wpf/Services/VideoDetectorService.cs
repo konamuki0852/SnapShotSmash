@@ -21,7 +21,7 @@ public partial class VideoDetectorService
 {
     // 無音とみなす音量しきい値（dB）の既定値。試合中の BGM は -72dB を下回らず、暗転時のみ下回る（実測で校正）。
     // 実際に使う値は呼び出し側（UI で可変）から渡す。
-    public const int DefaultSilenceNoiseDb = -72;
+    public const int DefaultSilenceNoiseDb = DetectionProfiles.StandardSilenceThresholdDb;
 
     // 無音とみなす最小継続（秒）。極小・短時間の暗転も拾えるよう短く取る（誤検出は厳しいしきい値側で抑える）。
     private const double SilenceMinDurationSec = 0.02;
@@ -31,15 +31,15 @@ public partial class VideoDetectorService
 
     // 無音の継続下限（ミリ秒）の既定値。結合後の無音スパンがこの長さ（処理時にフレーム境界へ切り上げ）以上のときだけ
     // 切れ目として採用する。極短な誤検出や、待機→対戦のような短い暗転での細切れを除外する。実値は UI で可変・設定に永続化。
-    public const int DefaultSilenceHoldMs = 500;
+    public const int DefaultSilenceHoldMs = DetectionProfiles.StandardSilenceHoldMs;
 
     // 試合シーン冒頭を暗転（映像）で全数走査する秒数の既定値。無音がほぼ無い短い暗転（待機→対戦の直前など）を
     // 補って検出するための合わせ技。実値は UI で可変・設定に永続化。0 で無効。
-    public const int DefaultBlackScanSeconds = 40;
+    public const int DefaultBlackScanSeconds = DetectionProfiles.StandardBlackScanSeconds;
 
     // 暗転とみなす最小継続（ミリ秒）の既定値。短い暗転（数フレーム）も拾えるよう短く取る。
     // 実値は UI で可変・設定に永続化。blackdetect の d= に秒換算して渡す（blackdetect 側でフレーム量子化される）。
-    public const int DefaultBlackHoldMs = 50;
+    public const int DefaultBlackHoldMs = DetectionProfiles.StandardBlackHoldMs;
 
     // 暗転画像検出（blackdetect）のパラメータ。
     private const double BlackPixThreshold = 0.10;     // 画素がこの値未満なら黒とみなす（pix_th=）
