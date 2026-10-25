@@ -22,6 +22,7 @@ public partial class MainViewModel : ObservableObject
 {
     private readonly VideoProcessingService _processing = new();
     private readonly GspExtractionService _gsp = new();
+    private readonly WinLoseDetectorService _winLose = new();
 
     public MainViewModel()
     {
@@ -677,8 +678,8 @@ public partial class MainViewModel : ObservableObject
             foreach (var c in clips)
             {
                 SavedFiles.Add(new SavedFileViewModel(c.FilePath, c.ThumbPath));
-                // 作成ファイルとして登録（ファイル管理画面 SCR-08 で一覧する）
-                ManagedFileRegistry.Upsert(AppSettings.Instance.ManagedFiles, c.FilePath, ManagedFileKinds.Cut);
+                // 作成ファイルとして登録（ファイル管理画面 SCR-08 で一覧する）。勝敗（FN-22）も登録に設定する
+                ManagedFileRegistry.Upsert(AppSettings.Instance.ManagedFiles, c.FilePath, ManagedFileKinds.Cut, c.WinLose);
                 // 既に生成済みのサムネを、ファイル管理用の軽量サムネとして永続保存する（都度抽出を避ける）
                 if (!string.IsNullOrEmpty(c.ThumbPath))
                     ManagedThumbnailPaths.TryPersist(c.FilePath, c.ThumbPath);
@@ -744,8 +745,11 @@ public partial class MainViewModel : ObservableObject
 
                 if (sc.IsSelected)
                 {
+                    // 各試合シーンの末尾から勝敗を判定（PRC-14）してジョブに付与する（出力名の _W/_L・登録に反映）。
+                    gspStatus?.Report($"勝敗を判定しています...（試合 {matchIndex + 1}）");
+                    var outcome = await _winLose.DetectOutcomeInRangeAsync(sc.Info.InputPath, sc.Info.StartSec, sc.Info.EndSec);
                     jobs.Add(new CutJob(sc.Info.InputPath, baseName, ++matchIndex,
-                        sc.Info.StartSec, sc.Info.EndSec, currentGsp));
+                        sc.Info.StartSec, sc.Info.EndSec, currentGsp, WinLoseParsing.ToToken(outcome)));
                 }
             }
         }

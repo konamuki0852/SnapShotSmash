@@ -7,13 +7,14 @@ namespace SmashSnapShot.Wpf.Services;
 public record ProcessingProgress(string Stage, int? Percent, int? Current, int? Total, string? Message);
 
 /// <summary>
-/// 保存時にカットする1区間のジョブ（入力・出力名・区間・世界戦闘力）。
+/// 保存時にカットする1区間のジョブ（入力・出力名・区間・世界戦闘力・勝敗）。
 /// <c>Gsp</c> は出力名に付ける世界戦闘力（分割時に非試合シーンから検出・流用。未検出は null）。
+/// <c>WinLose</c> は勝敗トークン（win/lose/unknown。未判定は null。勝ち/負けは出力名に `_W`/`_L` を付与）。
 /// </summary>
-public record CutJob(string InputPath, string BaseName, int MatchNumber, double StartSec, double EndSec, long? Gsp = null);
+public record CutJob(string InputPath, string BaseName, int MatchNumber, double StartSec, double EndSec, long? Gsp = null, string? WinLose = null);
 
-/// <summary>保存された1クリップ（出力パスとサムネイル）。</summary>
-public record SavedClip(string FilePath, string ThumbPath);
+/// <summary>保存された1クリップ（出力パス・サムネイル・勝敗トークン）。</summary>
+public record SavedClip(string FilePath, string ThumbPath, string? WinLose = null);
 
 /// <summary>
 /// 保存（カット）フェーズの進捗。今どのクリップで何をしているか（<paramref name="Step"/>・
@@ -169,10 +170,12 @@ public class VideoProcessingService
 
         var saved = new List<SavedClip>();
 
-        // 出力ファイル名: {元ファイル名}_{インデックス番号}_{世界戦闘力}.mp4
-        // 世界戦闘力が未検出のときは _{gsp} を付けない。
+        // 出力ファイル名: {元ファイル名}_{インデックス番号}[_{世界戦闘力}][_{W|L}].mp4
+        // 世界戦闘力が未検出なら _{gsp} を付けない。勝敗は末尾（GSP の後）に勝ち=_W／負け=_L（判定不可は付けない）。
+        static string WinLoseSuffix(string? token) =>
+            WinLoseParsing.FromToken(token) is MatchOutcome o ? WinLoseParsing.FileSuffix(o) : "";
         static string FileName(CutJob j) =>
-            $"{j.BaseName}_{j.MatchNumber:D3}{(j.Gsp is long g ? $"_{g}" : "")}.mp4";
+            $"{j.BaseName}_{j.MatchNumber:D3}{(j.Gsp is long g ? $"_{g}" : "")}{WinLoseSuffix(j.WinLose)}.mp4";
         static string Name(CutJob j) => $"{j.BaseName} #{j.MatchNumber}（{Fmt(j.StartSec)}〜{Fmt(j.EndSec)}）";
 
         for (int i = 0; i < jobs.Count; i++)
@@ -198,7 +201,7 @@ public class VideoProcessingService
             catch (OperationCanceledException) { throw; }
             catch { /* サムネはスキップ */ }
 
-            saved.Add(new SavedClip(outFile, thumb));
+            saved.Add(new SavedClip(outFile, thumb, job.WinLose));
         }
         return saved;
     }

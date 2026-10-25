@@ -26,10 +26,12 @@ public partial class FileManagerViewModel : ObservableObject
 {
     private readonly VideoCutterService _cutter = new();
     private readonly GspExtractionService _gsp = new();
+    private readonly WinLoseDetectorService _winLose = new();
     private readonly string _kind;
     private ManagedFileColumn _sortColumn = ManagedFileColumn.Modified;
     private bool _sortAscending;
     private CancellationTokenSource? _gspCts;
+    private CancellationTokenSource? _winLoseCts;
 
     /// <param name="kind">表示する種別（<see cref="ManagedFileKinds.Cut"/> / <see cref="ManagedFileKinds.Short"/>）。</param>
     public FileManagerViewModel(string kind) => _kind = kind;
@@ -46,9 +48,10 @@ public partial class FileManagerViewModel : ObservableObject
     [ObservableProperty]
     private bool isEmpty;
 
-    /// <summary>選択中の行数（GSP 抽出の活性条件。View の SelectionChanged から更新される）。</summary>
+    /// <summary>選択中の行数（GSP 抽出・勝敗判定の活性条件。View の SelectionChanged から更新される）。</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ExtractGspCommand))]
+    [NotifyCanExecuteChangedFor(nameof(DetectWinLoseCommand))]
     private int selectedCount;
 
     /// <summary>GSP 抽出の進捗表示（n/m）。空なら非表示。</summary>
@@ -58,7 +61,18 @@ public partial class FileManagerViewModel : ObservableObject
     /// <summary>GSP 抽出の実行中か（多重実行の防止）。</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ExtractGspCommand))]
+    [NotifyCanExecuteChangedFor(nameof(DetectWinLoseCommand))]
     private bool gspRunning;
+
+    /// <summary>勝敗判定の進捗表示（n/m）。空なら非表示。</summary>
+    [ObservableProperty]
+    private string winLoseStatus = "";
+
+    /// <summary>勝敗判定の実行中か（多重実行の防止）。</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ExtractGspCommand))]
+    [NotifyCanExecuteChangedFor(nameof(DetectWinLoseCommand))]
+    private bool winLoseRunning;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ThumbPixels))]
@@ -244,7 +258,7 @@ public partial class FileManagerViewModel : ObservableObject
         _ = LoadAsync();
     }
 
-    private bool CanExtractGsp => SelectedCount > 0 && !GspRunning;
+    private bool CanExtractGsp => SelectedCount > 0 && !GspRunning && !WinLoseRunning;
 
     /// <summary>
     /// 選択中のクリップから世界戦闘力を抽出しファイル名に付与する（FN-21/PRC-13）。
@@ -288,8 +302,80 @@ public partial class FileManagerViewModel : ObservableObject
         ShowGspSummary(results);
     }
 
-    /// <summary>画面クローズ時に実行中の GSP 抽出を中断する。</summary>
-    public void CancelGsp() => _gspCts?.Cancel();
+    private bool CanDetectWinLose => SelectedCount > 0 && !GspRunning && !WinLoseRunning;
+
+    /// <summary>
+    /// 選択中のクリップの勝敗を判定しファイル名に `_W`/`_L` を付与する（FN-22/PRC-14）。
+    /// 1 件ずつバックグラウンドで処理し、完了時に結果の要約を表示して一覧を再読込する。
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanDetectWinLose))]
+    private async Task DetectWinLose(IList? selectedItems)
+    {
+        var targets = selectedItems?.OfType<ManagedFileViewModel>()
+            .Where(f => File.Exists(f.FilePath)).ToList();
+        if (targets is not { Count: > 0 })
+        {
+            return;
+        }
+
+        WinLoseRunning = true;
+        _winLoseCts = new CancellationTokenSource();
+        var results = new List<WinLoseResult>();
+        try
+        {
+            for (var i = 0; i < targets.Count; i++)
+            {
+                WinLoseStatus = $"勝敗判定中... {i + 1} / {targets.Count}";
+                var path = targets[i].FilePath;
+                results.Add(await Task.Run(() => _winLose.DetectAndRenameAsync(path, _winLoseCts.Token)));
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // 画面クローズ等で中断（ここまでの結果だけ反映する）
+        }
+        finally
+        {
+            WinLoseStatus = "";
+            WinLoseRunning = false;
+            _winLoseCts.Dispose();
+            _winLoseCts = null;
+        }
+
+        await LoadAsync();
+        ShowWinLoseSummary(results);
+    }
+
+    private static void ShowWinLoseSummary(IReadOnlyList<WinLoseResult> results)
+    {
+        if (results.Count == 0)
+        {
+            return;
+        }
+
+        var ok = results.Count(r => r.Success);
+        var lines = results.Select(r => r.Success
+            ? $"{Describe(r.Outcome)} {Path.GetFileName(r.NewPath ?? r.InputPath)}"
+            : $"✖ {Path.GetFileName(r.InputPath)} — {r.Message}");
+        System.Windows.MessageBox.Show(
+            $"勝敗判定 完了: {ok} / {results.Count} 件\n\n{string.Join("\n", lines)}",
+            "勝敗判定", System.Windows.MessageBoxButton.OK,
+            ok == results.Count ? System.Windows.MessageBoxImage.Information : System.Windows.MessageBoxImage.Warning);
+    }
+
+    private static string Describe(MatchOutcome outcome) => outcome switch
+    {
+        MatchOutcome.Win => "〇勝ち",
+        MatchOutcome.Lose => "●負け",
+        _ => "－判定不可",
+    };
+
+    /// <summary>画面クローズ時に実行中の GSP 抽出・勝敗判定を中断する。</summary>
+    public void CancelGsp()
+    {
+        _gspCts?.Cancel();
+        _winLoseCts?.Cancel();
+    }
 
     private static void ShowGspSummary(IReadOnlyList<GspExtractionResult> results)
     {

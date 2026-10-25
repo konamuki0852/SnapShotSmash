@@ -84,4 +84,22 @@ public class GspParsingTests
     {
         Assert.False(GspParsing.TryParseFromFileName(path, out _));
     }
+
+    [Theory]
+    [InlineData(@"C:\out\2026-08-23 21-04-21_010_16237363_W.mp4", 16_237_363)] // 分割時命名＋勝敗
+    [InlineData(@"C:\out\clip_GSP8980527_L.mp4", 8_980_527)]                   // リネーム命名＋勝敗
+    public void TryParseFromFileName_tolerates_trailing_winlose(string path, long expected)
+    {
+        Assert.True(GspParsing.TryParseFromFileName(path, out var gsp));
+        Assert.Equal(expected, gsp);
+    }
+
+    [Fact]
+    public void ApplyToFileName_keeps_winlose_suffix_after_gsp()
+    {
+        // 勝敗サフィックスがある場合、GSP はその前（GSP→勝敗の順）に入る
+        Assert.Equal("clip_001_GSP16240037_W.mp4", GspParsing.ApplyToFileName("clip_001_W.mp4", 16_240_037));
+        // 既存 GSP は置換し、勝敗は保持
+        Assert.Equal("clip_GSP8980527_L.mp4", GspParsing.ApplyToFileName("clip_GSP111111_L.mp4", 8_980_527));
+    }
 }

@@ -20,17 +20,21 @@ public static partial class GspParsing
     [GeneratedRegex(@"_GSP\d+", RegexOptions.IgnoreCase)]
     private static partial Regex SuffixPattern();
 
+    // ファイル名末尾の勝敗サフィックス `_W`/`_L`（勝敗判定が付ける。GSP 付与時は保持し GSP の後ろへ回す）
+    [GeneratedRegex(@"_[WL]$", RegexOptions.IgnoreCase)]
+    private static partial Regex WinLoseSuffix();
+
     // OCR がカンマの前後に入れる空白（"8, 980, 527" 等）。カンマ前後だけを詰める
     // （全空白を除去すると隣接する別の数字と癒着し、誤読・取りこぼしの原因になる）
     [GeneratedRegex(@"\s*,\s*")]
     private static partial Regex CommaSpacing();
 
-    // ファイル名末尾の GSP。GSP 抽出のリネーム "..._GSP<数値>"（[[ApplyToFileName]] が付与）。
-    [GeneratedRegex(@"_GSP(\d{6,9})$", RegexOptions.IgnoreCase)]
+    // ファイル名末尾の GSP。GSP 抽出のリネーム "..._GSP<数値>"（[[ApplyToFileName]] が付与）。末尾に勝敗 `_W`/`_L` が付いても許容する。
+    [GeneratedRegex(@"_GSP(\d{6,9})(?:_[WL])?$", RegexOptions.IgnoreCase)]
     private static partial Regex FileNameSuffixGsp();
 
-    // ファイル名末尾の GSP。分割時命名 "..._<連番>_<GSP>"（VideoProcessingService の FileName）。
-    [GeneratedRegex(@"_\d{3,}_(\d{6,9})$")]
+    // ファイル名末尾の GSP。分割時命名 "..._<連番>_<GSP>"（VideoProcessingService の FileName）。末尾に勝敗 `_W`/`_L` が付いても許容する。
+    [GeneratedRegex(@"_\d{3,}_(\d{6,9})(?:_[WL])?$", RegexOptions.IgnoreCase)]
     private static partial Regex FileNameSplitGsp();
 
     /// <summary>
@@ -74,9 +78,19 @@ public static partial class GspParsing
     public static string ApplyToFileName(string path, long gsp)
     {
         var dir = Path.GetDirectoryName(path) ?? "";
-        var stem = SuffixPattern().Replace(Path.GetFileNameWithoutExtension(path), "");
+        var stem = Path.GetFileNameWithoutExtension(path);
         var ext = Path.GetExtension(path);
-        return Path.Combine(dir, $"{stem}_GSP{gsp}{ext}");
+
+        // 末尾に勝敗 `_W`/`_L` があれば一旦外し、GSP を付けてから末尾へ戻す（GSP→勝敗の順を保つ）。
+        var wl = WinLoseSuffix().Match(stem);
+        var winLose = wl.Success ? wl.Value : "";
+        if (wl.Success)
+        {
+            stem = stem[..wl.Index];
+        }
+
+        stem = SuffixPattern().Replace(stem, "");
+        return Path.Combine(dir, $"{stem}_GSP{gsp}{winLose}{ext}");
     }
 
     /// <summary>一覧表示用のカンマ区切り文字列（例 8,980,527）。</summary>

@@ -35,14 +35,17 @@ public partial class FileManagerView : UserControl
         _vm = new FileManagerViewModel(Kind);
         DataContext = _vm;
 
-        // 種別で列を出し分け：ショートは「アップロード済み／YouTube」、カットは「ショート化済み／ショート化／GSP」
+        // 種別で列を出し分け：ショートは「アップロード済み／YouTube」、カットは「ショート化済み／ショート化／GSP／勝敗」
         if (Kind == ManagedFileKinds.Short)
         {
             Grid.Columns.Remove(ShortedColumn);
             Grid.Columns.Remove(MakeShortColumn);
             Grid.Columns.Remove(GspColumn);
+            Grid.Columns.Remove(WinLoseColumn);
             Toolbar.Children.Remove(GspButton);
             Toolbar.Children.Remove(GspStatusText);
+            Toolbar.Children.Remove(WinLoseButton);
+            Toolbar.Children.Remove(WinLoseStatusText);
         }
         else
         {

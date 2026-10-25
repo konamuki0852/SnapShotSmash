@@ -33,6 +33,14 @@
                     ToolTip="選択したクリップの冒頭からキャラ選択画面の世界戦闘力を読み取り、ファイル名に付与します"/>
             <TextBlock x:Name="GspStatusText" DockPanel.Dock="Right" Text="{Binding GspStatus}"
                        Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+            <!-- 勝敗判定（カット動画一覧のみ。選択したクリップの末尾から勝敗を判定して _W/_L を付与） -->
+            <m:MaterialButton x:Name="WinLoseButton" DockPanel.Dock="Right" Content="勝敗判定" Variant="Outlined"
+                    Margin="0,0,12,0"
+                    Command="{Binding DetectWinLoseCommand}"
+                    CommandParameter="{Binding SelectedItems, ElementName=FileList}"
+                    ToolTip="選択したクリップの末尾から勝敗を判定し、ファイル名に _W / _L を付与します"/>
+            <TextBlock x:Name="WinLoseStatusText" DockPanel.Dock="Right" Text="{Binding WinLoseStatus}"
+                       Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,12,0"/>
         </DockPanel>
 
         <!-- 一覧（1行1ファイル） -->
@@ -169,6 +177,14 @@
                                 <DataTemplate>
                                     <TextBlock Text="{Binding GspText}" VerticalAlignment="Center" HorizontalAlignment="Right"
                                                ToolTip="抽出済みの世界戦闘力"/>
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn x:Name="WinLoseColumn" Header="勝敗" Width="72">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding WinLoseText}" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                               ToolTip="1P の勝敗（分割時／勝敗判定ボタンで付与）"/>
                                 </DataTemplate>
                             </GridViewColumn.CellTemplate>
                         </GridViewColumn>

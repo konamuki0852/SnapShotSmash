@@ -23,6 +23,7 @@ public partial class ManagedFileViewModel : ObservableObject
         uploaded = entry.Uploaded;
         Shorted = entry.Shorted;
         Gsp = entry.Gsp;
+        WinLose = entry.WinLose;
     }
 
     public string FilePath { get; }
@@ -43,6 +44,12 @@ public partial class ManagedFileViewModel : ObservableObject
 
     /// <summary>GSP の表示文字列（カンマ区切り。未抽出は空）。</summary>
     public string GspText => Gsp is long g ? GspParsing.Format(g) : "";
+
+    /// <summary>勝敗トークン（カットのみ意味を持つ。win/lose/unknown。未判定は null）。</summary>
+    public string? WinLose { get; }
+
+    /// <summary>勝敗の表示文字列（勝ち／負け／判定不可。未判定は空）。</summary>
+    public string WinLoseText => WinLoseParsing.DisplayText(WinLose);
 
     /// <summary>種別の表示名。</summary>
     public string KindText => IsShort ? "ショート" : "カット";
