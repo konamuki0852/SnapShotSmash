@@ -6,12 +6,28 @@ namespace SmashSnapShot.Wpf.Services;
 /// <summary>
 /// FFmpeg/ffprobe の実行ファイルを解決する。
 /// 配布を想定し、exeと同じフォルダ（または ffmpeg サブフォルダ）の同梱版を最優先し、
-/// 無ければ PATH 上のものを使う。
+/// 無ければ PATH 上のものを使う。アプリの起動後に置かれた場合も見つけられるよう、参照のたびに探し直す
+/// （初回ガイド・設定の「もう一度確認」）。
 /// </summary>
 public static class FFmpegLocator
 {
-    public static string FFmpegPath { get; } = Locate("ffmpeg");
-    public static string FFprobePath { get; } = Locate("ffprobe");
+    public static string FFmpegPath => Locate("ffmpeg");
+    public static string FFprobePath => Locate("ffprobe");
+
+    /// <summary>実際に使われる ffmpeg.exe のフルパス（アプリの隣・ffmpeg サブフォルダ・PATH の順）。見つからなければ null。</summary>
+    public static string? ResolveFFmpegFullPath()
+    {
+        var located = Locate("ffmpeg");
+        if (Path.IsPathRooted(located))
+        {
+            return located;
+        }
+
+        var path = Environment.GetEnvironmentVariable("PATH") ?? "";
+        return path.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(dir => { try { return Path.Combine(dir, "ffmpeg.exe"); } catch (ArgumentException) { return null; } })
+            .FirstOrDefault(File.Exists);
+    }
 
     /// <summary>
     /// 起動した FFmpeg/ffprobe 子プロセスの優先度を BelowNormal に下げる。
