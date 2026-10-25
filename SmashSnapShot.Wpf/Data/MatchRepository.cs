@@ -51,10 +51,16 @@ public sealed class MatchRepository(LibraryDb db)
     {
         using var connection = db.OpenConnection();
         using var transaction = connection.BeginTransaction();
-        var recordingId = GetOrAddRecording(connection, transaction, recording);
-        var matchId = UpsertMatch(connection, transaction, recordingId, match);
+        var matchId = SaveMatch(connection, transaction, recording, match);
         transaction.Commit();
         return matchId;
+    }
+
+    /// <summary>呼び出し側のトランザクションの中で試合を登録する（取り込みなど複数件を 1 トランザクションにまとめるとき）。</summary>
+    internal static long SaveMatch(SqliteConnection connection, SqliteTransaction transaction, RecordingEntry recording, MatchEntry match)
+    {
+        var recordingId = GetOrAddRecording(connection, transaction, recording);
+        return UpsertMatch(connection, transaction, recordingId, match);
     }
 
     /// <summary>ID で試合を読む。無ければ null。</summary>

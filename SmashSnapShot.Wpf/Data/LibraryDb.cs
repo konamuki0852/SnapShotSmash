@@ -87,6 +87,34 @@ public sealed class LibraryDb : IDisposable
         return ReadUserVersion(connection);
     }
 
+    /// <summary>DB の複製を作る（再構築の前など）。</summary>
+    public void BackupTo(string backupPath)
+    {
+        using var connection = OpenConnection();
+        Backup(connection, backupPath);
+    }
+
+    /// <summary>管理情報（ENT-12）を読む。無ければ null。</summary>
+    public string? GetMeta(string key)
+    {
+        using var connection = OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT value FROM app_meta WHERE key = $key;";
+        command.Parameters.AddWithValue("$key", key);
+        return command.ExecuteScalar() as string;
+    }
+
+    /// <summary>呼び出し側のトランザクションの中で管理情報（ENT-12）を書く。</summary>
+    internal static void SetMeta(SqliteConnection connection, SqliteTransaction transaction, string key, string value)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "INSERT INTO app_meta (key, value) VALUES ($key, $value) ON CONFLICT (key) DO UPDATE SET value = excluded.value;";
+        command.Parameters.AddWithValue("$key", key);
+        command.Parameters.AddWithValue("$value", value);
+        command.ExecuteNonQuery();
+    }
+
     public void Dispose()
     {
         _keepAlive?.Dispose();

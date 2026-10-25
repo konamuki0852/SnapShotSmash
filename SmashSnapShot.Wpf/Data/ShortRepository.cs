@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using SmashSnapShot.Wpf.Models;
 
 namespace SmashSnapShot.Wpf.Data;
@@ -26,6 +27,15 @@ public sealed class ShortRepository(LibraryDb db)
     {
         using var connection = db.OpenConnection();
         using var transaction = connection.BeginTransaction();
+        var id = Add(connection, transaction, matchId, path, thumbPath, createdAt, uploaded);
+        transaction.Commit();
+        return id;
+    }
+
+    /// <summary>呼び出し側のトランザクションの中でショートを登録する。</summary>
+    internal static long Add(SqliteConnection connection, SqliteTransaction transaction, long? matchId, string path,
+        string? thumbPath, DateTime createdAt, bool uploaded)
+    {
         long id;
         using (var insert = connection.CreateCommand())
         {
@@ -54,7 +64,6 @@ public sealed class ShortRepository(LibraryDb db)
             mark.ExecuteNonQuery();
         }
 
-        transaction.Commit();
         return id;
     }
 
