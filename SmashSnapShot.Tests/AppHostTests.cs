@@ -7,7 +7,7 @@ using SmashSnapShot.Wpf.Services;
 
 namespace SmashSnapShot.Tests;
 
-/// <summary>起動処理（PRC-21）の検証: DB の準備・v1.x 取り込みの投入・保存ルートの判定と設定（TC-21）。</summary>
+/// <summary>起動処理（PRC-21）の検証: DB の準備・v1.x 取り込みの投入・保存ルートの判定と設定（TC-21c）。</summary>
 public sealed class AppHostTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "SmashSnapShotTests", Guid.NewGuid().ToString("N"));

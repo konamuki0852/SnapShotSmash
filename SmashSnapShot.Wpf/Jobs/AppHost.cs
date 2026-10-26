@@ -113,6 +113,9 @@ public sealed class AppHost : IDisposable
         Settings.ManagedFiles.Where(e => e.Kind == ManagedFileKinds.Cut).Select(e => e.Path),
         Settings.LastSaveFolder);
 
+    /// <summary>設定を保存する（画面で変えた設定の反映）。</summary>
+    public void SaveSettings() => _saveSettings();
+
     /// <summary>保存ルートを決めて設定に保存する。書き込めなければ <see cref="SaveRootUnavailableException"/>。</summary>
     public void SetSaveRoot(string folder)
     {

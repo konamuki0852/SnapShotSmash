@@ -1,0 +1,603 @@
+<Window x:Class="SmashSnapShot.Wpf.Views.ShellWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:m="clr-namespace:MaterialControls;assembly=MaterialControls"
+        xmlns:vm="clr-namespace:SmashSnapShot.Wpf.ViewModels"
+        xmlns:conv="clr-namespace:SmashSnapShot.Wpf.Converters"
+        Title="SmashSnapShot" Width="1440" Height="900" MinWidth="1280" MinHeight="760"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}"
+        FontFamily="Yu Gothic UI">
+    <Window.InputBindings>
+        <KeyBinding Modifiers="Ctrl" Key="D1" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:ShellPage.Import}"/>
+        <KeyBinding Modifiers="Ctrl" Key="D2" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:ShellPage.Library}"/>
+        <KeyBinding Modifiers="Ctrl" Key="D3" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:ShellPage.Shorts}"/>
+        <KeyBinding Modifiers="Ctrl" Key="OemComma" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:ShellPage.Settings}"/>
+        <KeyBinding Key="Escape" Command="{Binding CloseOverlaysCommand}"/>
+    </Window.InputBindings>
+
+    <Window.Resources>
+        <conv:EnumEqualsConverter x:Key="EnumEquals"/>
+        <conv:PositiveToVisibilityConverter x:Key="PositiveVis"/>
+        <conv:InverseBoolToVisibilityConverter x:Key="InverseBoolVis"/>
+        <conv:JobStatusTextConverter x:Key="JobStatusText"/>
+        <conv:JobResultLabelConverter x:Key="JobResultLabel"/>
+        <conv:ErrorTextConverter x:Key="ErrorText"/>
+
+        <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+        <!-- 左ナビの選択中の背景（アクセントの赤を暗く沈めたもの） -->
+        <SolidColorBrush x:Key="NavSelectedBrush" Color="#2E191B"/>
+        <SolidColorBrush x:Key="NavBgBrush" Color="#111317"/>
+        <SolidColorBrush x:Key="ScrimBrush" Color="#99000000"/>
+
+        <!-- 左ナビの項目。選択中は背景が沈んだ赤になり、アイコンが赤くなる（アイコンは Foreground を継承する） -->
+        <Style x:Key="NavItem" TargetType="RadioButton">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="bd" Background="Transparent" CornerRadius="10" Padding="12,10">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{StaticResource SurfaceBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{StaticResource NavSelectedBrush}"/>
+                                <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 左ナビのページ以外の項目（使い方） -->
+        <Style x:Key="NavButton" TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" Background="Transparent" CornerRadius="10" Padding="12,10">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{StaticResource SurfaceBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="NavIcon" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource IconFont}"/>
+            <Setter Property="FontSize" Value="18"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="NavTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+        </Style>
+        <Style x:Key="NavSubtitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="Margin" Value="0,2,0,0"/>
+        </Style>
+        <Style x:Key="NavBadge" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource Surface2Brush}"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="8,1,8,2"/>
+            <Setter Property="MinWidth" Value="28"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="NavBadgeText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+        </Style>
+
+        <!-- 文字だけのボタン（「開く ›」「やり直す」など） -->
+        <Style x:Key="LinkButton" TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Padding" Value="4,2"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="AccentLinkButton" TargetType="Button" BasedOn="{StaticResource LinkButton}">
+            <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style x:Key="IconLinkButton" TargetType="Button" BasedOn="{StaticResource LinkButton}">
+            <Setter Property="FontFamily" Value="{StaticResource IconFont}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Padding" Value="6"/>
+        </Style>
+        <Style x:Key="LinkToggle" TargetType="ToggleButton">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border Background="Transparent" Padding="4,2">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ThinProgress" TargetType="ProgressBar" BasedOn="{StaticResource MainProgressBar}">
+            <Setter Property="Height" Value="4"/>
+            <Setter Property="Maximum" Value="1"/>
+        </Style>
+
+        <!-- まだ作っていないページ（フェーズ C で各ページに置き換える） -->
+        <DataTemplate DataType="{x:Type vm:PlaceholderPageViewModel}">
+            <DockPanel>
+                <Border DockPanel.Dock="Top" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="40,26,40,22">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding Title}" Style="{StaticResource PageTitleText}"/>
+                        <TextBlock Text="{Binding Description}" Style="{StaticResource PageSubtitleText}" Margin="16,0,0,0"/>
+                    </StackPanel>
+                </Border>
+                <TextBlock Text="このページは準備中です。" Foreground="{StaticResource MutedBrush}" Margin="40,32"/>
+            </DockPanel>
+        </DataTemplate>
+
+        <!-- ジョブパネルの進行中・待機中の行（SCR-20-I01・I02） -->
+        <DataTemplate x:Key="ActiveJobRow">
+            <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="0,12">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock TextTrimming="CharacterEllipsis" VerticalAlignment="Center" FontSize="14">
+                        <Run Text="{Binding Title, Mode=OneWay}" FontWeight="Bold"/>
+                        <Run Text="{Binding Target, Mode=OneWay}" Foreground="{StaticResource MutedBrush}"/>
+                    </TextBlock>
+                    <Button Grid.Column="1" Style="{StaticResource IconLinkButton}" Content="&#xE711;"
+                            ToolTip="中止する（終わった分は残ります）" AutomationProperties.Name="中止"
+                            Command="{Binding DataContext.CancelJobCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                            CommandParameter="{Binding}"/>
+                    <Grid Grid.Row="1" Grid.ColumnSpan="2" Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="120"/>
+                        </Grid.ColumnDefinitions>
+                        <ProgressBar Style="{StaticResource ThinProgress}" Height="6" VerticalAlignment="Center"
+                                     Value="{Binding Progress.Fraction, Mode=OneWay, FallbackValue=0, TargetNullValue=0}"/>
+                        <TextBlock Grid.Column="1" HorizontalAlignment="Right" FontSize="12" Foreground="{StaticResource MutedBrush}">
+                            <TextBlock.Text>
+                                <MultiBinding Converter="{StaticResource JobStatusText}">
+                                    <Binding Path="State"/>
+                                    <Binding Path="Progress"/>
+                                </MultiBinding>
+                            </TextBlock.Text>
+                        </TextBlock>
+                    </Grid>
+                </Grid>
+            </Border>
+        </DataTemplate>
+
+        <!-- ジョブパネルの完了・失敗・中止の行（SCR-20-I03） -->
+        <DataTemplate x:Key="FinishedJobRow">
+            <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="0,10">
+                <StackPanel>
+                    <Grid>
+                        <TextBlock TextTrimming="CharacterEllipsis" Margin="0,0,56,0" FontSize="13">
+                            <Run Text="{Binding Title, Mode=OneWay}" FontWeight="SemiBold"/>
+                            <Run Text="{Binding Target, Mode=OneWay}" Foreground="{StaticResource MutedBrush}"/>
+                        </TextBlock>
+                        <TextBlock x:Name="StateText" HorizontalAlignment="Right" FontSize="12" Foreground="{StaticResource SuccessBrush}">
+                            <TextBlock.Text>
+                                <MultiBinding Converter="{StaticResource JobStatusText}">
+                                    <Binding Path="State"/>
+                                    <Binding Path="Progress"/>
+                                </MultiBinding>
+                            </TextBlock.Text>
+                        </TextBlock>
+                    </Grid>
+                    <Button x:Name="OpenResult" Style="{StaticResource AccentLinkButton}" HorizontalAlignment="Left" Margin="-4,4,0,0"
+                            Content="{Binding Kind, Converter={StaticResource JobResultLabel}}"
+                            Command="{Binding DataContext.OpenJobResultCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                            CommandParameter="{Binding}"/>
+                    <StackPanel x:Name="Failure" Visibility="Collapsed" Margin="0,4,0,0">
+                        <TextBlock Text="{Binding Error, Converter={StaticResource ErrorText}, ConverterParameter=Summary}"
+                                   Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding Error, Converter={StaticResource ErrorText}, ConverterParameter=Hint}"
+                                   Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                        <StackPanel Orientation="Horizontal" Margin="-4,4,0,0">
+                            <ToggleButton x:Name="DetailToggle" Style="{StaticResource LinkToggle}" Content="詳細"/>
+                            <Button Style="{StaticResource AccentLinkButton}" Content="やり直す" Margin="8,0,0,0"
+                                    Command="{Binding DataContext.RetryJobCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    CommandParameter="{Binding}"/>
+                        </StackPanel>
+                        <TextBox Text="{Binding Error, Converter={StaticResource ErrorText}, ConverterParameter=Detail, Mode=OneWay}"
+                                 IsReadOnly="True" TextWrapping="Wrap" MaxHeight="120" FontSize="11" Margin="0,4,0,0"
+                                 VerticalScrollBarVisibility="Auto"
+                                 Visibility="{Binding IsChecked, ElementName=DetailToggle, Converter={StaticResource BoolVis}}"/>
+                    </StackPanel>
+                    <Button x:Name="Retry" Style="{StaticResource AccentLinkButton}" HorizontalAlignment="Left" Margin="-4,4,0,0"
+                            Content="やり直す" Visibility="Collapsed"
+                            Command="{Binding DataContext.RetryJobCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                            CommandParameter="{Binding}"/>
+                </StackPanel>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding State}" Value="Failed">
+                    <Setter TargetName="StateText" Property="Foreground" Value="{StaticResource AccentBrush}"/>
+                    <Setter TargetName="OpenResult" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="Failure" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="Canceled">
+                    <Setter TargetName="StateText" Property="Foreground" Value="{StaticResource MutedBrush}"/>
+                    <Setter TargetName="OpenResult" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="Retry" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="264"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ===== 左ナビ（SCR-13） ===== -->
+        <Border Grid.Column="0" Background="{StaticResource NavBgBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,1,0">
+            <DockPanel Margin="16,20,16,16">
+                <!-- ブランドとバージョン（I01） -->
+                <Grid DockPanel.Dock="Top" Margin="6,0,0,26" ToolTip="{Binding VersionToolTip}" Background="Transparent">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Width="40" Height="40" CornerRadius="10" Background="{StaticResource AccentBrush}">
+                        <TextBlock Text="S" Foreground="White" FontSize="20" FontWeight="Bold"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="SmashSnapShot" FontSize="17" FontWeight="Bold"/>
+                        <TextBlock Text="{Binding VersionText}" FontSize="12" Foreground="{StaticResource MutedBrush}"/>
+                    </StackPanel>
+                </Grid>
+
+                <TextBlock DockPanel.Dock="Top" Text="作業の順番" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="10,0,0,8"/>
+
+                <!-- ① ② ③（I02〜I04） -->
+                <StackPanel DockPanel.Dock="Top">
+                    <RadioButton Style="{StaticResource NavItem}" GroupName="ShellNav" AutomationProperties.Name="① 取り込む"
+                                 IsChecked="{Binding CurrentPage, Converter={StaticResource EnumEquals}, ConverterParameter=Import}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="34"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource NavIcon}" Text="&#xE896;"/>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Style="{StaticResource NavTitle}" Text="① 取り込む"/>
+                                <TextBlock Style="{StaticResource NavSubtitle}" Text="録画から試合を切り出す"/>
+                            </StackPanel>
+                            <Border Grid.Column="2" Style="{StaticResource NavBadge}" ToolTip="確認待ちの録画"
+                                    Visibility="{Binding PendingReviewCount, Converter={StaticResource PositiveVis}}">
+                                <TextBlock Style="{StaticResource NavBadgeText}" Text="{Binding PendingReviewCount}"/>
+                            </Border>
+                        </Grid>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource NavItem}" GroupName="ShellNav" AutomationProperties.Name="② 試合"
+                                 IsChecked="{Binding CurrentPage, Converter={StaticResource EnumEquals}, ConverterParameter=Library}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="34"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource NavIcon}" Text="&#xECA5;"/>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Style="{StaticResource NavTitle}" Text="② 試合"/>
+                                <TextBlock Style="{StaticResource NavSubtitle}" Text="ライブラリ・戦績"/>
+                            </StackPanel>
+                            <Border Grid.Column="2" Style="{StaticResource NavBadge}" ToolTip="保存した試合の数"
+                                    Visibility="{Binding MatchCount, Converter={StaticResource PositiveVis}}">
+                                <TextBlock Style="{StaticResource NavBadgeText}" Text="{Binding MatchCount, StringFormat={}{0:N0}}"/>
+                            </Border>
+                        </Grid>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource NavItem}" GroupName="ShellNav" AutomationProperties.Name="③ ショート"
+                                 IsChecked="{Binding CurrentPage, Converter={StaticResource EnumEquals}, ConverterParameter=Shorts}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="34"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource NavIcon}" Text="&#xE8EA;"/>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Style="{StaticResource NavTitle}" Text="③ ショート"/>
+                                <TextBlock Style="{StaticResource NavSubtitle}" Text="作成・YouTube に投稿"/>
+                            </StackPanel>
+                            <Border Grid.Column="2" Style="{StaticResource NavBadge}" ToolTip="まだ投稿していないショートの数"
+                                    Visibility="{Binding UnuploadedShortCount, Converter={StaticResource PositiveVis}}">
+                                <TextBlock Style="{StaticResource NavBadgeText}" Text="{Binding UnuploadedShortCount}"/>
+                            </Border>
+                        </Grid>
+                    </RadioButton>
+                </StackPanel>
+
+                <!-- ジョブ表示（I07） -->
+                <Border DockPanel.Dock="Bottom" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource LineBrush}"
+                        BorderThickness="1" CornerRadius="12" Padding="14,10,10,12">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Ellipse Width="8" Height="8" Fill="{StaticResource AccentBrush}" Margin="0,0,8,0" VerticalAlignment="Center"
+                                     Visibility="{Binding HasActiveJobs, Converter={StaticResource BoolVis}}"/>
+                            <TextBlock Grid.Column="1" Text="{Binding JobSummaryText}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <Button Grid.Column="2" Style="{StaticResource LinkButton}" Content="開く ›"
+                                    AutomationProperties.Name="ジョブパネルを開く" Command="{Binding ToggleJobPanelCommand}"/>
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding TopJobs}" Margin="0,6,4,0" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,4,0,2">
+                                        <Grid>
+                                            <TextBlock TextTrimming="CharacterEllipsis" Margin="0,0,48,0" FontSize="12" Foreground="{StaticResource MutedBrush}">
+                                                <Run Text="{Binding Title, Mode=OneWay}"/>
+                                                <Run Text="{Binding Target, Mode=OneWay}"/>
+                                            </TextBlock>
+                                            <TextBlock HorizontalAlignment="Right" FontSize="12" Foreground="{StaticResource MutedBrush}">
+                                                <TextBlock.Text>
+                                                    <MultiBinding Converter="{StaticResource JobStatusText}" ConverterParameter="Short">
+                                                        <Binding Path="State"/>
+                                                        <Binding Path="Progress"/>
+                                                    </MultiBinding>
+                                                </TextBlock.Text>
+                                            </TextBlock>
+                                        </Grid>
+                                        <ProgressBar Style="{StaticResource ThinProgress}" Margin="0,5,0,0"
+                                                     Value="{Binding Progress.Fraction, Mode=OneWay, FallbackValue=0, TargetNullValue=0}"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="{Binding HiddenJobsText}" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0"
+                                   Visibility="{Binding HiddenJobsText, Converter={StaticResource NotNullVis}}"/>
+                        <TextBlock Text="{Binding UnseenFailureText}" FontSize="12" Foreground="{StaticResource AccentBrush}" Margin="0,6,0,0"
+                                   Visibility="{Binding UnseenFailureText, Converter={StaticResource NotNullVis}}"/>
+                        <Grid Margin="0,6,0,0" Visibility="{Binding IsWaitingToExit, Converter={StaticResource BoolVis}}">
+                            <TextBlock Text="終わったら終了します" FontSize="12" Foreground="{StaticResource WarnBrush}" VerticalAlignment="Center"/>
+                            <Button Style="{StaticResource LinkButton}" Content="取り消す" HorizontalAlignment="Right"
+                                    Command="{Binding CancelExitCommand}"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- 設定・使い方（I05・I06） -->
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,0,0,14">
+                    <RadioButton Style="{StaticResource NavItem}" GroupName="ShellNav" AutomationProperties.Name="設定"
+                                 IsChecked="{Binding CurrentPage, Converter={StaticResource EnumEquals}, ConverterParameter=Settings}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="34"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource NavIcon}" Text="&#xE713;"/>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Style="{StaticResource NavTitle}" Text="設定"/>
+                                <TextBlock Style="{StaticResource NavSubtitle}" Text="検出・保存先・YouTube 連携"/>
+                            </StackPanel>
+                            <Ellipse Grid.Column="2" Width="10" Height="10" Fill="{StaticResource WarnBrush}" VerticalAlignment="Center"
+                                     ToolTip="準備が済んでいません（FFmpeg・保存先）"
+                                     Visibility="{Binding NeedsSetup, Converter={StaticResource BoolVis}}"/>
+                        </Grid>
+                    </RadioButton>
+                    <Button Style="{StaticResource NavButton}" AutomationProperties.Name="使い方" Click="OpenHelp_Click">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="34"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource NavIcon}" Text="&#xE897;"/>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Style="{StaticResource NavTitle}" Text="使い方"/>
+                                <TextBlock Style="{StaticResource NavSubtitle}" Text="はじめての方へ"/>
+                            </StackPanel>
+                        </Grid>
+                    </Button>
+                </StackPanel>
+
+                <Grid/>
+            </DockPanel>
+        </Border>
+
+        <!-- ===== ページ表示域 ===== -->
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <!-- 試合データを開けなかった（ERR-12） -->
+            <Border Background="{StaticResource WarnBgBrush}" BorderBrush="{StaticResource WarnBrush}" BorderThickness="0,0,0,1"
+                    Padding="40,12" Visibility="{Binding HasDbError, Converter={StaticResource BoolVis}}">
+                <StackPanel>
+                    <TextBlock Text="{Binding DbErrorSummary}" FontWeight="Bold" Foreground="{StaticResource WarnBrush}"/>
+                    <TextBlock Text="{Binding DbErrorHint}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                </StackPanel>
+            </Border>
+            <ContentControl Grid.Row="1" Content="{Binding CurrentPageViewModel}" Focusable="False"/>
+        </Grid>
+
+        <!-- ===== ジョブパネル（SCR-20）。外側をクリックすると閉じる ===== -->
+        <Grid Grid.ColumnSpan="2" Visibility="{Binding IsJobPanelOpen, Converter={StaticResource BoolVis}}">
+            <Border Background="Transparent">
+                <Border.InputBindings>
+                    <MouseBinding MouseAction="LeftClick" Command="{Binding CloseOverlaysCommand}"/>
+                </Border.InputBindings>
+            </Border>
+            <Border Width="460" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="272,24,0,16"
+                    Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+                    CornerRadius="16" Padding="22,16,16,12">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="28" ShadowDepth="6" Direction="270" Opacity="0.55" Color="Black"/>
+                </Border.Effect>
+                <DockPanel MaxHeight="620">
+                    <Grid DockPanel.Dock="Top" Margin="0,0,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="処理中のジョブ" FontSize="17" FontWeight="Bold" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="1" Text="{Binding TotalRemainingText}" FontSize="12" Foreground="{StaticResource MutedBrush}"
+                                   HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <Button Grid.Column="2" Style="{StaticResource IconLinkButton}" Content="&#xE711;" ToolTip="閉じる（Esc）"
+                                AutomationProperties.Name="ジョブパネルを閉じる" Command="{Binding ToggleJobPanelCommand}"/>
+                    </Grid>
+
+                    <!-- 下部: 完了したジョブ・終わったら通知（I03・I04） -->
+                    <Grid DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                        <Button Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Margin="-4,0,0,0" FontSize="13"
+                                AutomationProperties.Name="完了したジョブを表示" Command="{Binding ToggleHistoryCommand}">
+                            <TextBlock>
+                                <Run Text="{Binding HistoryText, Mode=OneWay}"/>
+                                <Run Text="›"/>
+                            </TextBlock>
+                        </Button>
+                        <m:MaterialCheckBox Content="終わったら通知" HorizontalAlignment="Right" FontSize="13"
+                                            ToolTip="オフでも失敗は通知します" IsChecked="{Binding NotifyOnJobComplete}"/>
+                    </Grid>
+                    <ScrollViewer DockPanel.Dock="Bottom" MaxHeight="260" VerticalScrollBarVisibility="Auto"
+                                  Visibility="{Binding IsHistoryExpanded, Converter={StaticResource BoolVis}}">
+                        <ItemsControl ItemsSource="{Binding Jobs.History}" ItemTemplate="{StaticResource FinishedJobRow}" Focusable="False"
+                                      Margin="0,4,8,0"/>
+                    </ScrollViewer>
+
+                    <StackPanel>
+                        <TextBlock Text="処理中のジョブはありません" Foreground="{StaticResource MutedBrush}" Margin="0,12,0,8"
+                                   Visibility="{Binding HasActiveJobs, Converter={StaticResource InverseBoolVis}}"/>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="320">
+                            <ItemsControl ItemsSource="{Binding ActiveJobs}" ItemTemplate="{StaticResource ActiveJobRow}" Focusable="False"/>
+                        </ScrollViewer>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <!-- ===== 通知（I08）。ホバー中は消えない ===== -->
+        <Border Grid.ColumnSpan="2" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,24,24" MaxWidth="480"
+                Background="{StaticResource Surface2Brush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+                CornerRadius="12" Padding="16,12,8,12"
+                Visibility="{Binding Toast, Converter={StaticResource NotNullVis}}"
+                MouseEnter="Toast_MouseEnter" MouseLeave="Toast_MouseLeave">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="20" ShadowDepth="4" Direction="270" Opacity="0.5" Color="Black"/>
+            </Border.Effect>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock VerticalAlignment="Center" Margin="0,0,12,0" FontSize="16">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="FontFamily" Value="{StaticResource IconFont}"/>
+                            <Setter Property="Text" Value="&#xE73E;"/>
+                            <Setter Property="Foreground" Value="{StaticResource SuccessBrush}"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Toast.IsError}" Value="True">
+                                    <Setter Property="Text" Value="&#xE783;"/>
+                                    <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <TextBlock Grid.Column="1" Text="{Binding Toast.Message}" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="13"/>
+                <Button Grid.Column="2" Style="{StaticResource AccentLinkButton}" FontSize="13" Margin="12,0,0,0"
+                        Content="{Binding Toast.ActionLabel}" Command="{Binding RunToastActionCommand}"
+                        Visibility="{Binding Toast.ActionLabel, Converter={StaticResource NotNullVis}}"/>
+                <Button Grid.Column="3" Style="{StaticResource IconLinkButton}" Content="&#xE711;" ToolTip="閉じる"
+                        AutomationProperties.Name="通知を閉じる" Margin="4,0,0,0" Command="{Binding DismissToastCommand}"/>
+            </Grid>
+        </Border>
+
+        <!-- ===== 終了確認（SCR-13 操作 6） ===== -->
+        <Grid Grid.ColumnSpan="2" Background="{StaticResource ScrimBrush}"
+              Visibility="{Binding IsExitConfirmOpen, Converter={StaticResource BoolVis}}">
+            <Border Width="540" HorizontalAlignment="Center" VerticalAlignment="Center" Style="{StaticResource Card}" Padding="28,24">
+                <StackPanel>
+                    <TextBlock Text="終了しますか？" FontSize="20" FontWeight="Bold"/>
+                    <TextBlock Text="{Binding ExitMessage}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"
+                               Margin="0,12,0,0" LineHeight="22"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
+                        <m:MaterialButton Content="キャンセル" Variant="Text" Command="{Binding CancelExitCommand}"/>
+                        <m:MaterialButton Content="待ってから終了" Variant="Outlined" Margin="8,0,0,0" Command="{Binding ExitAfterJobsCommand}"
+                                          ToolTip="処理中のジョブがすべて終わったら自動で終了します"
+                                          Visibility="{Binding HasActiveJobs, Converter={StaticResource BoolVis}}"/>
+                        <m:MaterialButton Content="{Binding ExitNowLabel}" Variant="Filled" Margin="8,0,0,0"
+                                          Command="{Binding ExitCancelingJobsCommand}"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- ===== 終了中（中止したジョブの後片付けを待つ） ===== -->
+        <Grid Grid.ColumnSpan="2" Background="{StaticResource ScrimBrush}"
+              Visibility="{Binding IsShuttingDown, Converter={StaticResource BoolVis}}">
+            <Border Width="420" HorizontalAlignment="Center" VerticalAlignment="Center" Style="{StaticResource Card}" Padding="28,24">
+                <StackPanel>
+                    <TextBlock Text="終了しています…" FontSize="18" FontWeight="Bold"/>
+                    <TextBlock Text="処理を止めて、書きかけのファイルを片付けています。" Foreground="{StaticResource MutedBrush}"
+                               TextWrapping="Wrap" Margin="0,8,0,16"/>
+                    <ProgressBar Style="{StaticResource ThinProgress}" IsIndeterminate="True"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

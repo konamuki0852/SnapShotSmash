@@ -1,0 +1,424 @@
+using System.Collections.Specialized;
+using System.ComponentModel;
+using System.Data.Common;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using SmashSnapShot.Wpf.Jobs;
+using SmashSnapShot.Wpf.Services;
+
+namespace SmashSnapShot.Wpf.ViewModels;
+
+/// <summary>シェルの左ナビで切り替えるページ（並びは作業の順番）。</summary>
+public enum ShellPage
+{
+    Import,
+    Library,
+    Shorts,
+    Settings,
+}
+
+/// <summary>右下の通知 1 件（要約と、関連ページへのリンク）。</summary>
+public sealed record ShellToast(string Message, string? ActionLabel, Action? Action, bool IsError);
+
+/// <summary>
+/// シェル（SCR-13）とジョブパネル（SCR-20）の ViewModel。ページの切替・バッジ・準備状況・ジョブの表示と操作・通知・終了確認を受け持つ。
+/// </summary>
+public partial class ShellViewModel : ObservableObject
+{
+    private readonly AppHost _host;
+    private readonly Func<Task<bool>> _checkFFmpeg;
+    private readonly Dictionary<ShellPage, object> _pages;
+
+    /// <param name="host">アプリ全体で共有するもの。</param>
+    /// <param name="checkFFmpeg">FFmpeg が使えるかを調べる処理（既定は実際に起動して確かめる）。</param>
+    public ShellViewModel(AppHost host, Func<Task<bool>>? checkFFmpeg = null)
+    {
+        _host = host;
+        _checkFFmpeg = checkFFmpeg ?? FFmpegLocator.IsAvailableAsync;
+        _pages = new()
+        {
+            [ShellPage.Import] = new PlaceholderPageViewModel("① 取り込む", "録画をドロップすると、試合ごとに自動で切り出します"),
+            [ShellPage.Library] = new PlaceholderPageViewModel("② 試合", "保存した試合の一覧と戦績"),
+            [ShellPage.Shorts] = new PlaceholderPageViewModel("③ ショート", "作成したショートと YouTube への投稿"),
+            [ShellPage.Settings] = new PlaceholderPageViewModel("設定", "検出・保存先・YouTube 連携"),
+        };
+        notifyOnJobComplete = host.Settings.NotifyOnJobComplete;
+        if (host.DbError is { } dbError)
+        {
+            var (summary, hint, _) = FriendlyError.Describe(dbError);
+            DbErrorSummary = summary;
+            DbErrorHint = hint;
+        }
+
+        Jobs = host.Jobs;
+        Jobs.Active.CollectionChanged += OnActiveChanged;
+        Jobs.History.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HistoryText));
+        Jobs.JobFinished += OnJobFinished;
+        foreach (var job in Jobs.Active)
+        {
+            job.PropertyChanged += OnJobPropertyChanged;
+        }
+
+        RefreshCounts();
+        RebuildActiveJobs();
+    }
+
+    /// <summary>ウィンドウを閉じてよくなった（終了確認で選ばれた）。</summary>
+    public event EventHandler? CloseRequested;
+
+    /// <summary>表示バージョン（Major.Minor.Fix）。</summary>
+    public string VersionText => $"v{string.Join('.', AppInfo.Version.Split('.').Take(3))}";
+
+    public string VersionToolTip => $"バージョン {AppInfo.Version}（主.副.修正.ビルド）";
+
+    // ---- ページ ----
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CurrentPageViewModel))]
+    private ShellPage currentPage = ShellPage.Import;
+
+    /// <summary>表示中のページ。ページは切り替えても作り直さない（入力中の内容を保つ）。</summary>
+    public object CurrentPageViewModel => _pages[CurrentPage];
+
+    [RelayCommand]
+    private void Navigate(ShellPage page) => CurrentPage = page;
+
+    // ---- バッジ・準備状況 ----
+
+    /// <summary>確認待ちの録画数（① のバッジ）。取り込みページが更新する。</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasExitBlockers))]
+    private int pendingReviewCount;
+
+    /// <summary>試合の総数（② のバッジ）。</summary>
+    [ObservableProperty]
+    private int matchCount;
+
+    /// <summary>未投稿のショート数（③ のバッジ）。</summary>
+    [ObservableProperty]
+    private int unuploadedShortCount;
+
+    /// <summary>FFmpeg を使えるか（null は確認中）。</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NeedsSetup))]
+    private bool? isFFmpegAvailable;
+
+    /// <summary>準備が済んでいない（FFmpeg が無い・保存ルートが無い）。設定に注意マークを出す。</summary>
+    public bool NeedsSetup => IsFFmpegAvailable == false || _host.NeedsSaveRoot;
+
+    /// <summary>試合データを開けなかったときの要約（ERR-12）。開けていれば null。</summary>
+    public string? DbErrorSummary { get; }
+
+    public string? DbErrorHint { get; }
+
+    public bool HasDbError => DbErrorSummary is not null;
+
+    /// <summary>起動直後に FFmpeg を確かめる。</summary>
+    public async Task InitializeAsync() => await RefreshSetupStateAsync();
+
+    /// <summary>準備状況を確かめ直す（初回ガイド・設定の「もう一度確認」の後）。</summary>
+    public async Task RefreshSetupStateAsync()
+    {
+        IsFFmpegAvailable = await _checkFFmpeg();
+        OnPropertyChanged(nameof(NeedsSetup));
+    }
+
+    /// <summary>バッジの件数を DB から読み直す。</summary>
+    public void RefreshCounts()
+    {
+        if (_host.Matches is null || _host.Shorts is null)
+        {
+            return;
+        }
+
+        try
+        {
+            MatchCount = _host.Matches.Count();
+            UnuploadedShortCount = _host.Shorts.Count().NotUploaded;
+        }
+        catch (DbException ex)
+        {
+            AppLog.Error("Shell.RefreshCounts", ex);
+        }
+    }
+
+    // ---- ジョブ ----
+
+    public JobQueue Jobs { get; }
+
+    /// <summary>待機中・実行中のジョブ（実行中→待機中、それぞれ投入順）。</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TopJobs), nameof(ActiveJobCount), nameof(HasActiveJobs), nameof(JobSummaryText),
+        nameof(HiddenJobsText), nameof(HasExitBlockers), nameof(ExitNowLabel))]
+    private IReadOnlyList<Job> activeJobs = [];
+
+    /// <summary>左ナビに出す上位 2 件。</summary>
+    public IReadOnlyList<Job> TopJobs => [.. ActiveJobs.Take(2)];
+
+    public int ActiveJobCount => ActiveJobs.Count;
+
+    public bool HasActiveJobs => ActiveJobs.Count > 0;
+
+    public string JobSummaryText => HasActiveJobs ? $"処理中のジョブ {ActiveJobCount} 件" : "処理中のジョブはありません";
+
+    /// <summary>左ナビに出しきれない件数（「ほか n 件」）。</summary>
+    public string? HiddenJobsText => ActiveJobCount > 2 ? $"ほか {ActiveJobCount - 2} 件" : null;
+
+    /// <summary>「すべて完了まで 約 n 分」。見積もれなければ null。</summary>
+    [ObservableProperty]
+    private string? totalRemainingText;
+
+    public string HistoryText => $"完了したジョブ {Jobs.History.Count} 件";
+
+    /// <summary>まだ見ていない失敗の件数（パネルを開くと 0 に戻る）。</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UnseenFailureText))]
+    private int unseenFailureCount;
+
+    public string? UnseenFailureText => UnseenFailureCount > 0 ? $"失敗したジョブ {UnseenFailureCount} 件" : null;
+
+    [ObservableProperty]
+    private bool isJobPanelOpen;
+
+    [ObservableProperty]
+    private bool isHistoryExpanded;
+
+    /// <summary>ジョブが終わったら通知する（オフでも失敗は通知する）。</summary>
+    [ObservableProperty]
+    private bool notifyOnJobComplete;
+
+    [RelayCommand]
+    private void ToggleJobPanel() => IsJobPanelOpen = !IsJobPanelOpen;
+
+    [RelayCommand]
+    private void ToggleHistory() => IsHistoryExpanded = !IsHistoryExpanded;
+
+    [RelayCommand]
+    private void CancelJob(Job job) => Jobs.Cancel(job);
+
+    [RelayCommand]
+    private void RetryJob(Job job)
+    {
+        try
+        {
+            Jobs.Retry(job);
+        }
+        catch (JobConflictException)
+        {
+            ShowToast(new ShellToast("同じ対象の処理がまだ進んでいます。終わってからやり直してください。", null, null, IsError: true));
+        }
+    }
+
+    /// <summary>完了したジョブの結果のページへ移る（SCR-20 の「確認する／開く」・通知のリンク）。</summary>
+    [RelayCommand]
+    private void OpenJobResult(Job job)
+    {
+        IsJobPanelOpen = false;
+        CurrentPage = job.Kind switch
+        {
+            JobKind.Analyze => ShellPage.Import,
+            JobKind.Render or JobKind.Upload => ShellPage.Shorts,
+            _ => ShellPage.Library,
+        };
+    }
+
+    partial void OnIsJobPanelOpenChanged(bool value)
+    {
+        if (value)
+        {
+            UnseenFailureCount = 0;
+        }
+    }
+
+    partial void OnNotifyOnJobCompleteChanged(bool value)
+    {
+        _host.Settings.NotifyOnJobComplete = value;
+        _host.SaveSettings();
+    }
+
+    private void OnActiveChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        foreach (Job job in e.OldItems ?? Array.Empty<Job>())
+        {
+            job.PropertyChanged -= OnJobPropertyChanged;
+        }
+
+        foreach (Job job in e.NewItems ?? Array.Empty<Job>())
+        {
+            job.PropertyChanged += OnJobPropertyChanged;
+        }
+
+        RebuildActiveJobs();
+        if (IsWaitingToExit && !HasActiveJobs)
+        {
+            IsWaitingToExit = false;
+            CloseRequested?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    private void OnJobPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(Job.State))
+        {
+            RebuildActiveJobs();
+        }
+        else if (e.PropertyName == nameof(Job.Progress))
+        {
+            UpdateTotalRemaining();
+        }
+    }
+
+    private void RebuildActiveJobs()
+    {
+        ActiveJobs = [.. Jobs.Active.OrderBy(j => j.State == JobState.Running ? 0 : 1).ThenBy(j => j.Id)];
+        UpdateTotalRemaining();
+    }
+
+    private void UpdateTotalRemaining() =>
+        TotalRemainingText = JobDisplay.TotalRemainingText(ActiveJobs.Select(j => (j.State, j.Progress)));
+
+    private void OnJobFinished(object? sender, Job job)
+    {
+        RefreshCounts();
+        if (job.State == JobState.Failed)
+        {
+            if (!IsJobPanelOpen)
+            {
+                UnseenFailureCount++;
+            }
+
+            var summary = job.Error is null ? "原因が分かりません。" : FriendlyError.Describe(job.Error).Summary;
+            ShowToast(new ShellToast($"{job.Title}に失敗しました（{job.Target}）。{summary}", "詳細", () => IsJobPanelOpen = true, IsError: true));
+        }
+        else if (job.State == JobState.Completed && NotifyOnJobComplete)
+        {
+            ShowToast(new ShellToast($"{job.Title}が終わりました（{job.Target}）", JobDisplay.ResultActionLabel(job.Kind),
+                () => OpenJobResult(job), IsError: false));
+        }
+    }
+
+    // ---- 通知 ----
+
+    /// <summary>表示中の通知（1 件。新しい通知で置き換わる）。</summary>
+    [ObservableProperty]
+    private ShellToast? toast;
+
+    public void ShowToast(ShellToast value) => Toast = value;
+
+    [RelayCommand]
+    private void DismissToast() => Toast = null;
+
+    [RelayCommand]
+    private void RunToastAction()
+    {
+        var action = Toast?.Action;
+        Toast = null;
+        action?.Invoke();
+    }
+
+    // ---- 終了 ----
+
+    /// <summary>終了の前に確認が要る（進行中のジョブ・確認待ちの録画がある）。</summary>
+    public bool HasExitBlockers => HasActiveJobs || PendingReviewCount > 0;
+
+    [ObservableProperty]
+    private bool isExitConfirmOpen;
+
+    /// <summary>ジョブが終わるのを待ってから終了する。</summary>
+    [ObservableProperty]
+    private bool isWaitingToExit;
+
+    /// <summary>中止して後片付けを待っている。</summary>
+    [ObservableProperty]
+    private bool isShuttingDown;
+
+    /// <summary>すぐ終了するボタンの文言（ジョブがあれば中止してから終了する）。</summary>
+    public string ExitNowLabel => HasActiveJobs ? "中止して終了" : "終了する";
+
+    /// <summary>終了確認の本文。</summary>
+    public string ExitMessage
+    {
+        get
+        {
+            var lines = new List<string>();
+            if (HasActiveJobs)
+            {
+                lines.Add($"処理中のジョブが {ActiveJobCount} 件あります。中止すると、終わっていない分は残りません（保存済みの試合は残ります）。");
+            }
+
+            if (PendingReviewCount > 0)
+            {
+                lines.Add($"確認待ちの録画が {PendingReviewCount} 件あります。終了すると解析結果は消えます（もう一度取り込めば解析し直せます）。");
+            }
+
+            return string.Join("\n", lines);
+        }
+    }
+
+    /// <summary>
+    /// ウィンドウを閉じようとした。すぐ閉じてよければ true。確認が要れば確認を開いて false
+    /// （選ばれたら <see cref="CloseRequested"/> で知らせる）。
+    /// </summary>
+    public bool TryExit()
+    {
+        if (IsShuttingDown)
+        {
+            return false;
+        }
+
+        if (!HasExitBlockers)
+        {
+            return true;
+        }
+
+        OnPropertyChanged(nameof(ExitMessage));
+        IsExitConfirmOpen = true;
+        return false;
+    }
+
+    /// <summary>「中止して終了」: すべてのジョブを中止し、後片付けを待ってから閉じる。</summary>
+    [RelayCommand]
+    private async Task ExitCancelingJobsAsync()
+    {
+        IsExitConfirmOpen = false;
+        IsWaitingToExit = false;
+        IsShuttingDown = true;
+        await Jobs.ShutdownAsync(TimeSpan.FromSeconds(10));
+        CloseRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>「待ってから終了」: ジョブがすべて終わったら閉じる（ジョブが無ければすぐ閉じる）。</summary>
+    [RelayCommand]
+    private void ExitAfterJobs()
+    {
+        IsExitConfirmOpen = false;
+        if (!HasActiveJobs)
+        {
+            CloseRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
+        IsWaitingToExit = true;
+    }
+
+    [RelayCommand]
+    private void CancelExit()
+    {
+        IsExitConfirmOpen = false;
+        IsWaitingToExit = false;
+    }
+
+    /// <summary>Esc: 開いている重ね表示を閉じる。</summary>
+    [RelayCommand]
+    private void CloseOverlays()
+    {
+        if (IsExitConfirmOpen)
+        {
+            IsExitConfirmOpen = false;
+        }
+        else
+        {
+            IsJobPanelOpen = false;
+        }
+    }
+}

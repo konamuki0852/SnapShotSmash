@@ -20,6 +20,10 @@ dotnet run   --project SmashSnapShot.Wpf
 - **警告ゼロが必須**。`TreatWarningsAsErrors` を有効化しており、未使用 using（IDE0005）や
   未使用 private メンバー（IDE0051/0052）もビルドで弾かれる。
 - 変更前に既存テストが通ること、ロジック変更には**単体テストを追加**することを確認する。
+- 動作確認・テストで使える環境変数:
+  - `SMASHSNAPSHOT_DATA_DIR` … 設定・試合データ・ログの置き場所（既定 `%APPDATA%\SmashSnapShot`）を差し替える。
+    普段使いの設定や試合データに触れずに起動を確かめたいときに使う。
+  - `SMASHSNAPSHOT_SAMPLE_VIDEO` … 実録画を使う結合テスト（解析→保存→判定し直す）を有効にする（録画ファイルのパス）。
 - リリース前は [docs/手動テスト手順.md](docs/手動テスト手順.md) の手動スモークテストも実施する。
 
 ## コーディング規約

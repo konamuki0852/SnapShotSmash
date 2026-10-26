@@ -14,9 +14,17 @@ public static class AppPaths
     /// <summary>一時作業フォルダの基点（<c>%TEMP%\SmashSnapShot</c>）。</summary>
     public static string TempRoot => Path.Combine(Path.GetTempPath(), AppName);
 
-    /// <summary>ユーザーデータ基点（<c>%APPDATA%\SmashSnapShot</c>）。設定やプリセットの保存先。</summary>
+    /// <summary>ユーザーデータ基点を差し替える環境変数（開発中の動作確認で、本来の設定・試合データに触れないため）。</summary>
+    public const string DataDirVariable = "SMASHSNAPSHOT_DATA_DIR";
+
+    /// <summary>
+    /// ユーザーデータ基点（<c>%APPDATA%\SmashSnapShot</c>）。設定・試合データ・プリセットの保存先。
+    /// 環境変数 <see cref="DataDirVariable"/> があればそのフォルダを使う。
+    /// </summary>
     public static string AppDataDir =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), AppName);
+        Environment.GetEnvironmentVariable(DataDirVariable) is { Length: > 0 } overridden
+            ? overridden
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), AppName);
 
     /// <summary>処理ごとの一意な一時作業フォルダ（<c>%TEMP%\SmashSnapShot\{GUID}</c>）。作成はしない。</summary>
     public static string NewWorkDir() => Path.Combine(TempRoot, Guid.NewGuid().ToString("N"));

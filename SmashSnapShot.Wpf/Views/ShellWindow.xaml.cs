@@ -1,0 +1,74 @@
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Threading;
+using SmashSnapShot.Wpf.Services;
+using SmashSnapShot.Wpf.ViewModels;
+
+namespace SmashSnapShot.Wpf.Views;
+
+/// <summary>
+/// シェル（SCR-13）。左ナビでページを切り替え、ジョブパネル（SCR-20）・通知・終了確認を重ねて出すメインウィンドウ。
+/// </summary>
+public partial class ShellWindow : Window
+{
+    private readonly DispatcherTimer _toastTimer = new();
+    private bool _closeConfirmed;
+
+    public ShellWindow(ShellViewModel viewModel)
+    {
+        InitializeComponent();
+        DataContext = viewModel;
+        WindowPlacementService.Apply(this, "Shell");
+
+        _toastTimer.Tick += (_, _) =>
+        {
+            _toastTimer.Stop();
+            viewModel.DismissToastCommand.Execute(null);
+        };
+        viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ShellViewModel.Toast))
+            {
+                RestartToastTimer();
+            }
+        };
+
+        // 終了確認で「中止して終了」「待ってから終了」が選ばれたら閉じる
+        viewModel.CloseRequested += (_, _) =>
+        {
+            _closeConfirmed = true;
+            Close();
+        };
+        Closing += (_, e) =>
+        {
+            if (!_closeConfirmed && !viewModel.TryExit())
+            {
+                e.Cancel = true;
+                return;
+            }
+
+            WindowPlacementService.Save(this, "Shell");
+        };
+        Loaded += (_, _) => SafeAsync.Run(viewModel.InitializeAsync, "ShellWindow.Loaded");
+    }
+
+    private ShellViewModel ViewModel => (ShellViewModel)DataContext;
+
+    // 通知は成功 4 秒・失敗 8 秒で消す（ホバー中は止める）
+    private void RestartToastTimer()
+    {
+        _toastTimer.Stop();
+        if (ViewModel.Toast is { } toast)
+        {
+            _toastTimer.Interval = TimeSpan.FromSeconds(toast.IsError ? 8 : 4);
+            _toastTimer.Start();
+        }
+    }
+
+    private void Toast_MouseEnter(object sender, MouseEventArgs e) => _toastTimer.Stop();
+
+    private void Toast_MouseLeave(object sender, MouseEventArgs e) => RestartToastTimer();
+
+    private void OpenHelp_Click(object sender, RoutedEventArgs e)
+        => new HelpWindow { Owner = this }.ShowDialog();
+}

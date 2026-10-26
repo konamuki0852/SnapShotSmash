@@ -112,6 +112,15 @@ public sealed class MatchRepository(LibraryDb db)
         return matches;
     }
 
+    /// <summary>試合の総数（左ナビのバッジ）。</summary>
+    public int Count()
+    {
+        using var connection = db.OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT COUNT(*) FROM matches;";
+        return Convert.ToInt32(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture);
+    }
+
     /// <summary>
     /// 試合情報と試合ファイルのパスを更新する（手修正・再判定。ファイルの改名は呼び出し側が先に済ませる）。
     /// </summary>
