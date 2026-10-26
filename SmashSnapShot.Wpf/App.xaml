@@ -52,6 +52,7 @@
         <conv:InverseBoolToVisibilityConverter x:Key="InverseBoolVis"/>
         <conv:PositiveToVisibilityConverter x:Key="PositiveVis"/>
         <conv:EnumEqualsConverter x:Key="EnumEquals"/>
+        <conv:BoolToIndexConverter x:Key="BoolToIndex"/>
         <conv:JobStatusTextConverter x:Key="JobStatusText"/>
         <conv:JobResultLabelConverter x:Key="JobResultLabel"/>
         <conv:ErrorTextConverter x:Key="ErrorText"/>

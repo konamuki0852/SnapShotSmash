@@ -20,6 +20,14 @@ public class EnumEqualsConverter : IValueConverter
         value is true && parameter is string name ? Enum.Parse(targetType, name) : Binding.DoNothing;
 }
 
+/// <summary>bool ⇔ 2 択のセグメントの番号（false=0・true=1）。</summary>
+public class BoolToIndexConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) => value is true ? 1 : 0;
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => value is 1;
+}
+
 /// <summary>正の数なら Visible（0 件のバッジを隠す）。</summary>
 public class PositiveToVisibilityConverter : IValueConverter
 {

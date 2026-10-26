@@ -127,6 +127,7 @@ public sealed partial class ReviewPageViewModel : ObservableObject
     }
 
     /// <summary>帯で区間をクリックした。選択範囲の外なら、同じ長さのまま範囲をその区間へ動かす。</summary>
+    [RelayCommand]
     public void FocusSegment(ReviewSegmentViewModel segment)
     {
         var s = segment.Segment;
@@ -266,11 +267,39 @@ public sealed partial class ReviewPageViewModel : ObservableObject
             ? "未設定"
             : SavePathRule.FolderFor(_host.Settings.SaveRoot!, SaveKind.Cut, Analysis.Recording.RecordedAt);
 
-    public string GspStatusText => Status(Chosen.Count(s => s.IsMatch && s.GspLabel == "—"), "自動で付与 ✓", "読めず");
+    /// <summary>保存先の表示（長ければ末尾の「カット\年\月\日」が見えるよう先頭を省く）。</summary>
+    public string SaveFolderShortText
+    {
+        get
+        {
+            var full = SaveFolderText;
+            if (full.Length <= 30)
+            {
+                return full;
+            }
 
-    public string OutcomeStatusText => Status(Chosen.Count(s => s.IsMatch && s.Outcome is null or MatchOutcome.Unknown), "自動で付与 ✓", "判定できず");
+            var parts = full.Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries);
+            return parts.Length <= 4 ? full : "…" + Path.DirectorySeparatorChar + string.Join(Path.DirectorySeparatorChar, parts[^4..]);
+        }
+    }
 
-    public string OpponentStatusText => Status(Chosen.Count(s => s.IsMatch && s.OpponentLabel == "—"), "自動で判定 ✓", "判定できず");
+    private int GspMissing => Chosen.Count(s => s.IsMatch && s.GspLabel == "—");
+
+    private int OutcomeMissing => Chosen.Count(s => s.IsMatch && s.Outcome is null or MatchOutcome.Unknown);
+
+    private int OpponentMissing => Chosen.Count(s => s.IsMatch && s.OpponentLabel == "—");
+
+    public string GspStatusText => Status(GspMissing, "自動で付与 ✓", "読めず");
+
+    public bool IsGspComplete => GspMissing == 0;
+
+    public string OutcomeStatusText => Status(OutcomeMissing, "自動で付与 ✓", "判定できず");
+
+    public bool IsOutcomeComplete => OutcomeMissing == 0;
+
+    public string OpponentStatusText => Status(OpponentMissing, "自動で判定 ✓", "判定できず");
+
+    public bool IsOpponentComplete => OpponentMissing == 0;
 
     /// <summary>ファイル名の例（最初に保存する試合）。</summary>
     public string FileNameExample
@@ -293,7 +322,7 @@ public sealed partial class ReviewPageViewModel : ObservableObject
 
     private void OnSegmentChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(ReviewSegmentViewModel.Outcome))
+        if (e.PropertyName is nameof(ReviewSegmentViewModel.Outcome) or nameof(ReviewSegmentViewModel.IsSelected))
         {
             TimelineVersion++;
         }
@@ -312,7 +341,8 @@ public sealed partial class ReviewPageViewModel : ObservableObject
         {
             nameof(SelectedCount), nameof(SelectedWins), nameof(SelectedLosses), nameof(SelectedUnknown), nameof(SavedCount),
             nameof(SaveButtonText), nameof(CanSave), nameof(GspStatusText), nameof(OutcomeStatusText), nameof(OpponentStatusText),
-            nameof(FileNameExample), nameof(SaveFolderText), nameof(SelectAllText),
+            nameof(FileNameExample), nameof(SaveFolderText), nameof(SaveFolderShortText), nameof(SelectAllText),
+            nameof(IsGspComplete), nameof(IsOutcomeComplete), nameof(IsOpponentComplete),
         })
         {
             OnPropertyChanged(name);
