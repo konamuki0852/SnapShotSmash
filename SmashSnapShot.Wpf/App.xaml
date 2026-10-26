@@ -49,6 +49,17 @@
         <conv:PathToImageConverter x:Key="PathToThumbLarge" DecodePixelWidth="480"/>
         <conv:NotNullToVisibilityConverter x:Key="NotNullVis"/>
         <BooleanToVisibilityConverter x:Key="BoolVis"/>
+        <conv:InverseBoolToVisibilityConverter x:Key="InverseBoolVis"/>
+        <conv:PositiveToVisibilityConverter x:Key="PositiveVis"/>
+        <conv:EnumEqualsConverter x:Key="EnumEquals"/>
+        <conv:JobStatusTextConverter x:Key="JobStatusText"/>
+        <conv:JobResultLabelConverter x:Key="JobResultLabel"/>
+        <conv:ErrorTextConverter x:Key="ErrorText"/>
+
+        <!-- v2.0 の共通: アイコン（Windows 11 は Fluent、10 は MDL2）・選択中/強調の沈んだ赤・重ね表示の幕 -->
+        <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+        <SolidColorBrush x:Key="NavSelectedBrush" Color="#2E191B"/>
+        <SolidColorBrush x:Key="ScrimBrush" Color="#99000000"/>
 
         <!-- メインボタン -->
         <!-- キーボード操作時の明確なフォーカスリング（アドーナーなのでレイアウトはずれない） -->

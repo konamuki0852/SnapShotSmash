@@ -213,6 +213,35 @@ public sealed class LibraryRepositoryTests : IDisposable
         Assert.Null(reverted.UploadedAt);
     }
 
+    // ---- 取り込み画面の保存済みの行（TC-01a） ----
+
+    [Fact]
+    public void RecentRecordings_summarizes_recently_saved_recordings_newest_first()
+    {
+        SeedVariedMatches();
+
+        var recent = _matches.RecentRecordings(DateTime.Now.AddDays(-1), 20);
+
+        Assert.Equal(["rec_b", "rec_a"], recent.Select(r => r.Name));
+        Assert.Equal((3, 2, 1), (recent[1].Matches, recent[1].Wins, recent[1].Losses));
+        Assert.Equal((2, 0, 0), (recent[0].Matches, recent[0].Wins, recent[0].Losses));
+        Assert.Equal(@"G:\OBS\rec_a.mp4", recent[1].Path);
+        Assert.Single(_matches.RecentRecordings(DateTime.Now.AddDays(-1), 1));
+        Assert.Empty(_matches.RecentRecordings(DateTime.Now.AddHours(1), 20));
+    }
+
+    [Fact]
+    public void FindRecording_returns_id_and_file_time_by_path()
+    {
+        SeedVariedMatches();
+
+        var found = _matches.FindRecording(@"G:\OBS\rec_a.mp4");
+
+        Assert.NotNull(found);
+        Assert.Equal(Rec1.AddHours(1), found.FileModifiedAt);
+        Assert.Null(_matches.FindRecording(@"G:\OBS\none.mp4"));
+    }
+
     private Dictionary<string, long> SeedVariedMatches()
     {
         var recA = Recording(@"G:\OBS\rec_a.mp4", Rec1, "rec_a");

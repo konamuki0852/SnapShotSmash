@@ -112,6 +112,55 @@ public sealed class MatchRepository(LibraryDb db)
         return matches;
     }
 
+    /// <summary>最近試合を保存した録画（最後に保存した日時の新しい順。SCR-14 の「最近の取り込み」）。</summary>
+    /// <param name="since">この日時以降に保存した録画だけ。</param>
+    /// <param name="limit">最大件数。</param>
+    public IReadOnlyList<RecentRecording> RecentRecordings(DateTime since, int limit)
+    {
+        using var connection = db.OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT r.id, r.path, r.name, r.size_bytes, r.duration_sec, MAX(m.created_at) AS saved_at, COUNT(*),
+                   COALESCE(SUM(m.outcome = 'win'), 0), COALESCE(SUM(m.outcome = 'lose'), 0)
+            FROM recordings r JOIN matches m ON m.recording_id = r.id
+            GROUP BY r.id
+            HAVING MAX(m.created_at) >= $since
+            ORDER BY saved_at DESC, r.id DESC
+            LIMIT $limit;
+            """;
+        command.Parameters.AddWithValue("$since", DbValues.Time(since));
+        command.Parameters.AddWithValue("$limit", limit);
+
+        using var reader = command.ExecuteReader();
+        var recordings = new List<RecentRecording>();
+        while (reader.Read())
+        {
+            recordings.Add(new RecentRecording(
+                Id: reader.GetInt64(0),
+                Path: DbValues.NullableString(reader, 1),
+                Name: reader.GetString(2),
+                SizeBytes: DbValues.NullableLong(reader, 3),
+                DurationSec: DbValues.NullableDouble(reader, 4),
+                SavedAt: DbValues.ParseTime(reader.GetString(5)),
+                Matches: reader.GetInt32(6),
+                Wins: reader.GetInt32(7),
+                Losses: reader.GetInt32(8)));
+        }
+
+        return recordings;
+    }
+
+    /// <summary>元の録画のパスで、試合 DB にある録画を探す（同じ録画の取り込み直しを見分ける）。無ければ null。</summary>
+    public StoredRecording? FindRecording(string path)
+    {
+        using var connection = db.OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT id, file_mtime FROM recordings WHERE path = $path;";
+        command.Parameters.AddWithValue("$path", path);
+        using var reader = command.ExecuteReader();
+        return reader.Read() ? new StoredRecording(reader.GetInt64(0), DbValues.NullableTime(reader, 1)) : null;
+    }
+
     /// <summary>試合の総数（左ナビのバッジ）。</summary>
     public int Count()
     {

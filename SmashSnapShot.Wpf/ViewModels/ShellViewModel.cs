@@ -35,9 +35,17 @@ public partial class ShellViewModel : ObservableObject
     {
         _host = host;
         _checkFFmpeg = checkFFmpeg ?? FFmpegLocator.IsAvailableAsync;
+        ImportPage = new ImportPageViewModel(host, this);
+        ImportPage.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ImportPageViewModel.PendingReviewCount))
+            {
+                PendingReviewCount = ImportPage.PendingReviewCount;
+            }
+        };
         _pages = new()
         {
-            [ShellPage.Import] = new PlaceholderPageViewModel("① 取り込む", "録画をドロップすると、試合ごとに自動で切り出します"),
+            [ShellPage.Import] = ImportPage,
             [ShellPage.Library] = new PlaceholderPageViewModel("② 試合", "保存した試合の一覧と戦績"),
             [ShellPage.Shorts] = new PlaceholderPageViewModel("③ ショート", "作成したショートと YouTube への投稿"),
             [ShellPage.Settings] = new PlaceholderPageViewModel("設定", "検出・保存先・YouTube 連携"),
@@ -77,11 +85,59 @@ public partial class ShellViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(CurrentPageViewModel))]
     private ShellPage currentPage = ShellPage.Import;
 
+    /// <summary>ページの中から開いた下の階層（取り込み結果の確認・ショートスタジオ）。左ナビで移ると閉じる。</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CurrentPageViewModel))]
+    private object? detailPage;
+
     /// <summary>表示中のページ。ページは切り替えても作り直さない（入力中の内容を保つ）。</summary>
-    public object CurrentPageViewModel => _pages[CurrentPage];
+    public object CurrentPageViewModel => DetailPage ?? _pages[CurrentPage];
+
+    /// <summary>① 取り込む。</summary>
+    public ImportPageViewModel ImportPage { get; }
 
     [RelayCommand]
-    private void Navigate(ShellPage page) => CurrentPage = page;
+    private void Navigate(ShellPage page)
+    {
+        DetailPage = null;
+        CurrentPage = page;
+        if (page == ShellPage.Import)
+        {
+            ImportPage.OnShown();
+        }
+    }
+
+    /// <summary>録画の取り込み結果の確認（SCR-15）を開く。</summary>
+    public void OpenReview(ImportItemViewModel item)
+    {
+        CurrentPage = ShellPage.Import;
+        DetailPage = new PlaceholderPageViewModel("取り込み結果の確認", item.FileName);
+    }
+
+    /// <summary>試合ライブラリ（SCR-16）を開く。録画を指定するとその録画の試合に絞る。</summary>
+    public void OpenLibrary(long? recordingId) => Navigate(ShellPage.Library);
+
+    /// <summary>準備（FFmpeg・保存ルート）が要る操作をしようとした。取り込み画面の案内帯へ誘導する。</summary>
+    public void RequestSetup()
+    {
+        Navigate(ShellPage.Import);
+        ShowToast(new ShellToast("取り込む前に準備が必要です。画面上部の案内に従って、FFmpeg と試合の保存先を用意してください。", null, null, IsError: true));
+    }
+
+    /// <summary>保存ルートなど準備の状況が変わった。</summary>
+    public void NotifySetupChanged() => OnPropertyChanged(nameof(NeedsSetup));
+
+    /// <summary>ドラッグ中のファイルがウィンドウの上にある（取り込み画面のドロップ域を強調する）。</summary>
+    [ObservableProperty]
+    private bool isDraggingFiles;
+
+    /// <summary>どのページへのドロップでも録画を取り込む（SCR-13 操作 5）。</summary>
+    public async Task AcceptDroppedFilesAsync(IReadOnlyList<string> paths)
+    {
+        IsDraggingFiles = false;
+        Navigate(ShellPage.Import);
+        await ImportPage.AddFilesAsync(paths);
+    }
 
     // ---- バッジ・準備状況 ----
 
@@ -214,12 +270,12 @@ public partial class ShellViewModel : ObservableObject
     private void OpenJobResult(Job job)
     {
         IsJobPanelOpen = false;
-        CurrentPage = job.Kind switch
+        Navigate(job.Kind switch
         {
             JobKind.Analyze => ShellPage.Import,
             JobKind.Render or JobKind.Upload => ShellPage.Shorts,
             _ => ShellPage.Library,
-        };
+        });
     }
 
     partial void OnIsJobPanelOpenChanged(bool value)
@@ -375,6 +431,9 @@ public partial class ShellViewModel : ObservableObject
         IsExitConfirmOpen = true;
         return false;
     }
+
+    /// <summary>ウィンドウを閉じた: 確認待ちの解析結果など、メモリ上だけの作業ファイルを片付ける。</summary>
+    public void OnClosed() => ImportPage.DiscardPendingAnalyses();
 
     /// <summary>「中止して終了」: すべてのジョブを中止し、後片付けを待ってから閉じる。</summary>
     [RelayCommand]

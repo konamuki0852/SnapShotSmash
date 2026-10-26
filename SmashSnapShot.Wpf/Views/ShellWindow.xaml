@@ -3,9 +3,10 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:m="clr-namespace:MaterialControls;assembly=MaterialControls"
         xmlns:vm="clr-namespace:SmashSnapShot.Wpf.ViewModels"
-        xmlns:conv="clr-namespace:SmashSnapShot.Wpf.Converters"
+        xmlns:views="clr-namespace:SmashSnapShot.Wpf.Views"
         Title="SmashSnapShot" Width="1440" Height="900" MinWidth="1280" MinHeight="760"
         WindowStartupLocation="CenterScreen"
+        AllowDrop="True" DragOver="Window_DragOver" DragLeave="Window_DragLeave" Drop="Window_Drop"
         Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}"
         FontFamily="Yu Gothic UI">
     <Window.InputBindings>
@@ -17,18 +18,7 @@
     </Window.InputBindings>
 
     <Window.Resources>
-        <conv:EnumEqualsConverter x:Key="EnumEquals"/>
-        <conv:PositiveToVisibilityConverter x:Key="PositiveVis"/>
-        <conv:InverseBoolToVisibilityConverter x:Key="InverseBoolVis"/>
-        <conv:JobStatusTextConverter x:Key="JobStatusText"/>
-        <conv:JobResultLabelConverter x:Key="JobResultLabel"/>
-        <conv:ErrorTextConverter x:Key="ErrorText"/>
-
-        <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
-        <!-- 左ナビの選択中の背景（アクセントの赤を暗く沈めたもの） -->
-        <SolidColorBrush x:Key="NavSelectedBrush" Color="#2E191B"/>
         <SolidColorBrush x:Key="NavBgBrush" Color="#111317"/>
-        <SolidColorBrush x:Key="ScrimBrush" Color="#99000000"/>
 
         <!-- 左ナビの項目。選択中は背景が沈んだ赤になり、アイコンが赤くなる（アイコンは Foreground を継承する） -->
         <Style x:Key="NavItem" TargetType="RadioButton">
@@ -162,6 +152,11 @@
             <Setter Property="Height" Value="4"/>
             <Setter Property="Maximum" Value="1"/>
         </Style>
+
+        <!-- ページ -->
+        <DataTemplate DataType="{x:Type vm:ImportPageViewModel}">
+            <views:ImportPageView/>
+        </DataTemplate>
 
         <!-- まだ作っていないページ（フェーズ C で各ページに置き換える） -->
         <DataTemplate DataType="{x:Type vm:PlaceholderPageViewModel}">

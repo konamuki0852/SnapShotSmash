@@ -69,6 +69,15 @@ public static class DetectionProfiles
     public static DetectionProfile FromLegacySettings(DetectionParameters legacy) =>
         legacy with { BattleMinSeconds = Defaults.BattleMinSeconds } == Defaults ? DetectionProfile.Standard : DetectionProfile.Custom;
 
+    /// <summary>画面に出す短い名前（取り込み画面の「検出: …」）。</summary>
+    public static string Label(DetectionProfile profile) => profile switch
+    {
+        DetectionProfile.SilenceOnly => "無音のみ",
+        DetectionProfile.BlackOnly => "暗転のみ",
+        DetectionProfile.Custom => "カスタム",
+        _ => "標準（無音＋暗転）",
+    };
+
     /// <summary>設定に保存するトークン。</summary>
     public static string ToToken(DetectionProfile profile) => profile switch
     {

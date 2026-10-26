@@ -80,6 +80,21 @@ public sealed record ShortRecord(
     string? OpponentFighter,
     MatchOutcome? Outcome);
 
+/// <summary>試合を保存した録画の要約（SCR-14 の「最近の取り込み」の保存済みの行）。</summary>
+public sealed record RecentRecording(
+    long Id,
+    string? Path,
+    string Name,
+    long? SizeBytes,
+    double? DurationSec,
+    DateTime SavedAt,
+    int Matches,
+    int Wins,
+    int Losses);
+
+/// <summary>試合 DB にある録画（同じ録画の取り込み直しを見分ける）。</summary>
+public sealed record StoredRecording(long Id, DateTime? FileModifiedAt);
+
 /// <summary>試合一覧の勝敗の絞り込み。</summary>
 public enum OutcomeFilter
 {

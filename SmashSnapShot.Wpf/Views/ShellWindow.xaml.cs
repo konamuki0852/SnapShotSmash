@@ -49,6 +49,7 @@ public partial class ShellWindow : Window
 
             WindowPlacementService.Save(this, "Shell");
         };
+        Closed += (_, _) => viewModel.OnClosed();
         Loaded += (_, _) => SafeAsync.Run(viewModel.InitializeAsync, "ShellWindow.Loaded");
     }
 
@@ -71,4 +72,24 @@ public partial class ShellWindow : Window
 
     private void OpenHelp_Click(object sender, RoutedEventArgs e)
         => new HelpWindow { Owner = this }.ShowDialog();
+
+    // どのページへのドロップでも録画を取り込む（取り込み画面のドロップ域を強調する）
+    private void Window_DragOver(object sender, DragEventArgs e)
+    {
+        var files = e.Data.GetDataPresent(DataFormats.FileDrop);
+        e.Effects = files ? DragDropEffects.Copy : DragDropEffects.None;
+        ViewModel.IsDraggingFiles = files;
+        e.Handled = true;
+    }
+
+    private void Window_DragLeave(object sender, DragEventArgs e) => ViewModel.IsDraggingFiles = false;
+
+    private void Window_Drop(object sender, DragEventArgs e)
+    {
+        ViewModel.IsDraggingFiles = false;
+        if (e.Data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } files)
+        {
+            SafeAsync.Run(() => ViewModel.AcceptDroppedFilesAsync(files), "ShellWindow.Drop");
+        }
+    }
 }
