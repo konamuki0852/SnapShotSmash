@@ -153,6 +153,34 @@
             <Setter Property="Maximum" Value="1"/>
         </Style>
 
+        <!-- 初回ガイドの手順行（いまの手順を強調）と状態マーク（いまの手順は赤い輪） -->
+        <Style x:Key="GuideStepRow" TargetType="Border">
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Padding" Value="20,16"/>
+            <Setter Property="Margin" Value="0,6,0,0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Style.Triggers>
+                <Trigger Property="Tag" Value="True">
+                    <Setter Property="Background" Value="{StaticResource NavSelectedBrush}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="GuideMark" TargetType="Grid">
+            <Setter Property="Width" Value="34"/>
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Style.Resources>
+                <Style TargetType="Ellipse">
+                    <Setter Property="Stroke" Value="{StaticResource LineBrush}"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Grid}}" Value="True">
+                            <Setter Property="Stroke" Value="{StaticResource AccentBrush}"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Style.Resources>
+        </Style>
+
         <!-- ページ -->
         <DataTemplate DataType="{x:Type vm:ImportPageViewModel}">
             <views:ImportPageView/>
@@ -525,6 +553,96 @@
                         </ScrollViewer>
                     </StackPanel>
                 </DockPanel>
+            </Border>
+        </Grid>
+
+        <!-- ===== 初回ガイド（SCR-21）。準備が済んでいないときだけ ===== -->
+        <Grid Grid.ColumnSpan="2" Background="{StaticResource ScrimBrush}" Visibility="{Binding FirstRunGuide, Converter={StaticResource NotNullVis}}">
+            <Border Width="780" HorizontalAlignment="Center" VerticalAlignment="Center" Style="{StaticResource Card}" Padding="36,30"
+                    DataContext="{Binding FirstRunGuide}">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Border Width="52" Height="52" CornerRadius="12" Background="{StaticResource AccentBrush}">
+                            <TextBlock Text="S" Foreground="White" FontSize="24" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <StackPanel Margin="18,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="ようこそ SmashSnapShot へ" FontSize="23" FontWeight="Bold"/>
+                            <TextBlock Text="最初の 3 ステップで、録画を試合ごとに保存できるようになります" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- ① FFmpeg を確認（I01） -->
+                    <Border Tag="{Binding IsFFmpegCurrent}" Style="{StaticResource GuideStepRow}" Margin="0,26,0,0">
+                        <DockPanel>
+                            <Grid DockPanel.Dock="Left" Tag="{Binding IsFFmpegCurrent}" Style="{StaticResource GuideMark}">
+                                <Ellipse Fill="{StaticResource SuccessBrush}" StrokeThickness="0" Visibility="{Binding IsFFmpegDone, Converter={StaticResource BoolVis}}"/>
+                                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE73E;" FontSize="14" Foreground="#0F1A12" HorizontalAlignment="Center"
+                                           VerticalAlignment="Center" Visibility="{Binding IsFFmpegDone, Converter={StaticResource BoolVis}}"/>
+                                <Ellipse StrokeThickness="2.5" Visibility="{Binding IsFFmpegDone, Converter={StaticResource InverseBoolVis}}"/>
+                            </Grid>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
+                                        Visibility="{Binding IsFFmpegDone, Converter={StaticResource InverseBoolVis}}">
+                                <m:MaterialButton Content="FFmpeg を入手" Variant="Filled" Command="{Binding OpenFFmpegDownloadCommand}"/>
+                                <m:MaterialButton Content="もう一度確認" Variant="Outlined" Margin="8,0,0,0" Command="{Binding RecheckFFmpegCommand}"/>
+                            </StackPanel>
+                            <StackPanel Margin="16,0,16,0" VerticalAlignment="Center">
+                                <TextBlock Text="① FFmpeg を確認" FontSize="17" FontWeight="Bold"/>
+                                <TextBlock Text="{Binding FFmpegText}" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- ② 試合の保存先を決める（I02） -->
+                    <Border Tag="{Binding IsSaveRootCurrent}" Style="{StaticResource GuideStepRow}">
+                        <DockPanel>
+                            <Grid DockPanel.Dock="Left" Tag="{Binding IsSaveRootCurrent}" Style="{StaticResource GuideMark}">
+                                <Ellipse Fill="{StaticResource SuccessBrush}" StrokeThickness="0" Visibility="{Binding IsSaveRootDone, Converter={StaticResource BoolVis}}"/>
+                                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE73E;" FontSize="14" Foreground="#0F1A12" HorizontalAlignment="Center"
+                                           VerticalAlignment="Center" Visibility="{Binding IsSaveRootDone, Converter={StaticResource BoolVis}}"/>
+                                <Ellipse StrokeThickness="2.5" Visibility="{Binding IsSaveRootDone, Converter={StaticResource InverseBoolVis}}"/>
+                            </Grid>
+                            <m:MaterialButton DockPanel.Dock="Right" VerticalAlignment="Center" Command="{Binding ChooseSaveRootCommand}"
+                                              Content="フォルダを選ぶ…" Variant="Filled"
+                                              Visibility="{Binding IsSaveRootCurrent, Converter={StaticResource BoolVis}}"/>
+                            <StackPanel Margin="16,0,16,0" VerticalAlignment="Center">
+                                <TextBlock Text="② 試合の保存先を決める" FontSize="17" FontWeight="Bold"/>
+                                <TextBlock Text="{Binding SaveRootText}" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,6,0,0" Visibility="{Binding ShowSuggestion, Converter={StaticResource BoolVis}}">
+                                    <TextBlock Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="400">
+                                        <Run Text="v1.x で使っていた場所:"/>
+                                        <Run Text="{Binding SaveRootSuggestion, Mode=OneWay}"/>
+                                    </TextBlock>
+                                    <Button Style="{StaticResource AccentLinkButton}" Content="ここにする" Margin="8,0,0,0" Command="{Binding UseSuggestionCommand}"/>
+                                </StackPanel>
+                                <TextBlock Text="{Binding SaveRootError}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" FontSize="12" Margin="0,6,0,0"
+                                           Visibility="{Binding SaveRootError, Converter={StaticResource NotNullVis}}"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- ③ 録画を取り込んでみる（I03） -->
+                    <Border Tag="{Binding IsTryImportCurrent}" Style="{StaticResource GuideStepRow}">
+                        <DockPanel>
+                            <Grid DockPanel.Dock="Left" Tag="{Binding IsTryImportCurrent}" Style="{StaticResource GuideMark}">
+                                <Ellipse StrokeThickness="2.5"/>
+                            </Grid>
+                            <StackPanel Margin="16,0,16,0" VerticalAlignment="Center">
+                                <TextBlock Text="③ 録画を取り込んでみる" FontSize="17" FontWeight="Bold"/>
+                                <TextBlock Text="録画ファイルをドロップするだけで、試合ごとに分かれます" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
+                                           Margin="0,4,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <Grid Margin="0,24,0,0">
+                        <Button Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Content="あとで設定する" Command="{Binding LaterCommand}"
+                                ToolTip="準備が要る操作をしたときに、もう一度この案内を出します"/>
+                        <m:MaterialButton HorizontalAlignment="Right" Command="{Binding NextCommand}" Variant="Filled"
+                                          AutomationProperties.Name="{Binding NextLabel}">
+                            <TextBlock Text="{Binding NextLabel}" FontWeight="Bold"/>
+                        </m:MaterialButton>
+                    </Grid>
+                </StackPanel>
             </Border>
         </Grid>
 

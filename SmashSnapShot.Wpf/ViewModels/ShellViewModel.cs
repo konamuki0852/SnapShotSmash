@@ -213,11 +213,40 @@ public partial class ShellViewModel : ObservableObject
         }
     }
 
-    /// <summary>準備（FFmpeg・保存ルート）が要る操作をしようとした。取り込み画面の案内帯へ誘導する。</summary>
-    public void RequestSetup()
+    /// <summary>
+    /// 準備（FFmpeg・保存ルート）が要る操作をしようとした。初回ガイド（SCR-21）を開く。
+    /// 準備は済んでいて試合データを開けていないだけなら、その理由（ERR-12）を出す。
+    /// </summary>
+    /// <param name="pendingFiles">準備ができたら取り込む録画（取り込もうとしてドロップされたもの）。</param>
+    public void RequestSetup(IReadOnlyList<string>? pendingFiles = null)
     {
-        Navigate(ShellPage.Import);
-        ShowToast(new ShellToast("取り込む前に準備が必要です。画面上部の案内に従って、FFmpeg と試合の保存先を用意してください。", null, null, IsError: true));
+        if (!NeedsSetup && HasDbError)
+        {
+            ShowToast(new ShellToast($"{DbErrorSummary} {DbErrorHint}".Trim(), "設定へ", () => Navigate(ShellPage.Settings), IsError: true));
+            return;
+        }
+
+        OpenFirstRunGuide(pendingFiles ?? []);
+    }
+
+    /// <summary>初回ガイド（SCR-21）。開いていなければ null。</summary>
+    [ObservableProperty]
+    private FirstRunGuideViewModel? firstRunGuide;
+
+    /// <summary>初回ガイドを開く（開いていれば開き直す）。</summary>
+    public void OpenFirstRunGuide(IReadOnlyList<string> pendingFiles)
+    {
+        IsJobPanelOpen = false;
+        FirstRunGuide?.Detach();
+        FirstRunGuide = new FirstRunGuideViewModel(_host, this, pendingFiles);
+    }
+
+    /// <summary>初回ガイドを閉じる（「あとで設定する」・最後の手順の後）。</summary>
+    public void CloseFirstRunGuide()
+    {
+        FirstRunGuide?.Detach();
+        FirstRunGuide = null;
+        ImportPage.OnShown(); // 準備の案内帯を映し直す
     }
 
     /// <summary>保存ルートなど準備の状況が変わった。</summary>
@@ -265,8 +294,15 @@ public partial class ShellViewModel : ObservableObject
 
     public bool HasDbError => DbErrorSummary is not null;
 
-    /// <summary>起動直後に FFmpeg を確かめる。</summary>
-    public async Task InitializeAsync() => await RefreshSetupStateAsync();
+    /// <summary>起動直後に FFmpeg を確かめ、準備が済んでいなければ初回ガイドを開く。</summary>
+    public async Task InitializeAsync()
+    {
+        await RefreshSetupStateAsync();
+        if (NeedsSetup && FirstRunGuide is null)
+        {
+            OpenFirstRunGuide([]);
+        }
+    }
 
     /// <summary>準備状況を確かめ直す（初回ガイド・設定の「もう一度確認」の後）。</summary>
     public async Task RefreshSetupStateAsync()
@@ -580,6 +616,10 @@ public partial class ShellViewModel : ObservableObject
         if (IsExitConfirmOpen)
         {
             IsExitConfirmOpen = false;
+        }
+        else if (FirstRunGuide is not null)
+        {
+            CloseFirstRunGuide();
         }
         else
         {

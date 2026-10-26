@@ -120,7 +120,7 @@ public sealed partial class ImportPageViewModel : ObservableObject
         if (_shell.NeedsSetup)
         {
             OnShown();
-            _shell.RequestSetup();
+            _shell.RequestSetup(files); // 準備ができたら、このまま取り込む
             return;
         }
 

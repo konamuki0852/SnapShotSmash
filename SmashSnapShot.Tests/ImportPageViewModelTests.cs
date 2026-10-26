@@ -84,12 +84,33 @@ public sealed class ImportPageViewModelTests : IDisposable
         _settings.SaveRoot = null;
         var (shell, page) = Create();
 
-        await page.AddFilesAsync([Video()]);
+        var video = Video();
+        await page.AddFilesAsync([video]);
 
         Assert.Empty(page.Items);
         Assert.True(page.ShowSaveRootBanner);
-        Assert.NotNull(shell.Toast);
+        Assert.Equal([video], shell.FirstRunGuide?.PendingFiles);
         Assert.Equal(0, _analyses);
+    }
+
+    [Fact]
+    public async Task Files_dropped_before_setup_are_imported_when_the_guide_finishes()
+    {
+        _settings.SaveRoot = null;
+        var (shell, page) = Create();
+        var video = Video();
+        await page.AddFilesAsync([video]);
+        var guide = shell.FirstRunGuide!;
+        guide.PickFolder = _ => Path.Combine(_dir, "保存先");
+
+        guide.ChooseSaveRootCommand.Execute(null);
+        await guide.NextCommand.ExecuteAsync(null);
+        Assert.Equal("取り込みをはじめる（1 件）", guide.NextLabel);
+        await guide.NextCommand.ExecuteAsync(null);
+
+        Assert.Null(shell.FirstRunGuide);
+        await Assert.Single(page.Items).Job!.Completion.WaitAsync(Timeout);
+        Assert.Equal(1, _analyses);
     }
 
     [Fact]
