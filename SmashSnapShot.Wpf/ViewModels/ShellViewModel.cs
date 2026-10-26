@@ -49,7 +49,7 @@ public partial class ShellViewModel : ObservableObject
         {
             [ShellPage.Import] = ImportPage,
             [ShellPage.Library] = LibraryPage = new LibraryPageViewModel(host, this),
-            [ShellPage.Shorts] = new PlaceholderPageViewModel("③ ショート", "作成したショートと YouTube への投稿"),
+            [ShellPage.Shorts] = ShortsPage = new ShortsPageViewModel(host, this),
             [ShellPage.Settings] = new PlaceholderPageViewModel("設定", "検出・保存先・YouTube 連携"),
         };
         notifyOnJobComplete = host.Settings.NotifyOnJobComplete;
@@ -101,6 +101,9 @@ public partial class ShellViewModel : ObservableObject
     /// <summary>② 試合。</summary>
     public LibraryPageViewModel LibraryPage { get; }
 
+    /// <summary>③ ショート。</summary>
+    public ShortsPageViewModel ShortsPage { get; }
+
     /// <summary>ページへ移る。いま表示中のページなら、開いている下の階層（確認画面など）を閉じて戻る。</summary>
     [RelayCommand]
     private void Navigate(ShellPage page)
@@ -133,6 +136,10 @@ public partial class ShellViewModel : ObservableObject
         {
             LibraryPage.OnShown();
         }
+        else if (page == ShellPage.Shorts)
+        {
+            ShortsPage.OnShown();
+        }
     }
 
     /// <summary>録画の取り込み結果の確認（SCR-15）を開く。確認中の内容は取り込み行が持ち続ける。</summary>
@@ -157,6 +164,13 @@ public partial class ShellViewModel : ObservableObject
         {
             LibraryPage.ShowRecording(recordingId);
         }
+    }
+
+    /// <summary>試合ライブラリでその試合を選んだ状態にする（ショート一覧の「元の試合を開く」）。</summary>
+    public void OpenLibraryMatch(long matchId)
+    {
+        Navigate(ShellPage.Library);
+        LibraryPage.ShowMatch(matchId);
     }
 
     /// <summary>試合でショートスタジオ（SCR-17）を開く。試合ファイルが無ければ開かず理由を出す。</summary>

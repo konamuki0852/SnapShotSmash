@@ -166,6 +166,9 @@
         <DataTemplate DataType="{x:Type vm:StudioPageViewModel}">
             <views:StudioPageView/>
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ShortsPageViewModel}">
+            <views:ShortsPageView/>
+        </DataTemplate>
 
         <!-- まだ作っていないページ（フェーズ C で各ページに置き換える） -->
         <DataTemplate DataType="{x:Type vm:PlaceholderPageViewModel}">

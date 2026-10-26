@@ -15,4 +15,10 @@ public sealed class YouTubeTemplateSettings
 
     /// <summary>公開範囲の既定（unlisted / private / public）。</summary>
     public string DefaultPrivacy { get; set; } = "unlisted";
+
+    /// <summary>
+    /// 公開範囲を選べる（Google の審査を通った OAuth クライアントを使っている）。既定はオフで、投稿は限定公開に固定する
+    /// （未審査のクライアントでは公開範囲が制限されるため）。
+    /// </summary>
+    public bool PrivacyChoiceAllowed { get; set; }
 }

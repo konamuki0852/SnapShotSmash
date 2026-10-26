@@ -235,6 +235,12 @@ public sealed partial class LibraryPageViewModel : ObservableObject
     [RelayCommand]
     private void ClearFilters()
     {
+        ClearFiltersCore();
+        Refresh();
+    }
+
+    private void ClearFiltersCore()
+    {
         _suspendRefresh = true;
         Outcome = OutcomeFilter.All;
         ShortFilter = ShortFilter.All;
@@ -246,7 +252,6 @@ public sealed partial class LibraryPageViewModel : ObservableObject
         }
 
         _suspendRefresh = false;
-        Refresh();
     }
 
     [RelayCommand]
@@ -269,6 +274,33 @@ public sealed partial class LibraryPageViewModel : ObservableObject
         RecordingFilter = recordingId;
         _suspendRefresh = false;
         Refresh();
+    }
+
+    /// <summary>試合を 1 件選んだ状態にする（その録画の試合を出して選ぶ）。試合が無ければ何もしない。</summary>
+    public void ShowMatch(long matchId)
+    {
+        MatchRecord? match;
+        try
+        {
+            match = _host.Matches?.Get(matchId);
+        }
+        catch (DbException ex)
+        {
+            AppLog.Error("Library.ShowMatch", ex);
+            return;
+        }
+
+        if (match is null)
+        {
+            return;
+        }
+
+        ClearFiltersCore();
+        ShowRecording(match.RecordingId);
+        if (_list.FirstOrDefault(m => m.Record.Id == matchId) is { } card)
+        {
+            Select(card);
+        }
     }
 
     /// <summary>統計タイル「ショート候補」: 勝ち・ショート未作成に絞る。</summary>
