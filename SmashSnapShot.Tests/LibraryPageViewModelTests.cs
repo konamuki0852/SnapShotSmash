@@ -1,0 +1,310 @@
+using System.IO;
+using System.Text.Json;
+using SmashSnapShot.Wpf.Data;
+using SmashSnapShot.Wpf.Jobs;
+using SmashSnapShot.Wpf.Models;
+using SmashSnapShot.Wpf.Services;
+using SmashSnapShot.Wpf.ViewModels;
+
+namespace SmashSnapShot.Tests;
+
+/// <summary>
+/// 試合ライブラリ（SCR-16）の検証: 期間・勝敗・相手キャラ・検索・録画での絞り込み、統計タイル、録画ごとの行、選択と詳細、
+/// 試合情報の修正、判定し直す・外す、v1.x 取り込みの案内（TC-16h）。
+/// </summary>
+public sealed class LibraryPageViewModelTests : IDisposable
+{
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
+
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "SmashSnapShotTests", Guid.NewGuid().ToString("N"));
+    private readonly AppSettings _settings = new() { DetectionProfileToken = DetectionProfiles.ToToken(DetectionProfile.Standard) };
+    private readonly AppHost _host;
+    private readonly DateTime _today = DateTime.Today;
+    private long _recordingA;
+    private long _recordingB;
+
+    public LibraryPageViewModelTests()
+    {
+        Directory.CreateDirectory(_dir);
+        _host = AppHost.Start(_settings, () => { }, Path.Combine(_dir, "library.db"), uiContext: null);
+    }
+
+    public void Dispose()
+    {
+        _host.Jobs.ShutdownAsync(Timeout).GetAwaiter().GetResult();
+        _host.Dispose();
+        TestFolders.Delete(_dir);
+    }
+
+    // 今日の録画 A（勝ち マリオ・負け カービィ・判定不可 マリオ。#1 は投稿済みのショートあり）と、40 日前の録画 B（勝ち 2 つ クッパ）
+    private LibraryPageViewModel Create(bool seed = true)
+    {
+        if (seed)
+        {
+            var a = new RecordingEntry(Path.Combine(_dir, "rec_a.mp4"), "rec_a", _today.AddMinutes(1), RecordingDateSource.CreationTime);
+            var a1 = Save(a, 1, MatchOutcome.Win, "マリオ", 16_000_000);
+            Save(a, 2, MatchOutcome.Lose, "カービィ", 16_010_000);
+            Save(a, 3, MatchOutcome.Unknown, "マリオ", 16_020_000);
+            var b = new RecordingEntry(Path.Combine(_dir, "rec_b.mp4"), "rec_b", _today.AddDays(-40), RecordingDateSource.CreationTime);
+            Save(b, 1, MatchOutcome.Win, "クッパ", 15_000_000, createFile: false);
+            Save(b, 2, MatchOutcome.Win, "クッパ", 15_100_000, createFile: false);
+            var shortId = _host.Shorts!.Add(a1, Path.Combine(_dir, "short1.mp4"), null, DateTime.Now);
+            _host.Shorts.SetUploaded(shortId, true, DateTime.Now, "https://example.invalid/v");
+            _recordingA = _host.Matches!.Get(a1)!.RecordingId;
+            _recordingB = _host.Matches.List(new MatchQuery { Search = "クッパ" })[0].RecordingId;
+        }
+
+        var shell = new ShellViewModel(_host, () => Task.FromResult(true));
+        var page = shell.LibraryPage;
+        page.SearchDelay = TimeSpan.Zero;
+        page.OnShown();
+        return page;
+    }
+
+    private long Save(RecordingEntry recording, int no, MatchOutcome outcome, string opponent, long gsp, bool createFile = true)
+    {
+        var name = FileNameBuilder.Build(null, recording.Name, no, gsp, outcome);
+        var clip = Path.Combine(_dir, name);
+        if (createFile)
+        {
+            File.WriteAllBytes(clip, []);
+        }
+
+        return _host.Matches!.SaveMatch(recording, new MatchEntry(no, no * 300, (no * 300) + 180, 180, recording.RecordedAt.AddSeconds(no * 300),
+            clip, null, new MatchInfo(outcome, InfoSource.Auto, gsp, InfoSource.Auto, "プリン", opponent, InfoSource.Auto)));
+    }
+
+    // ---- 絞り込み・統計 ----
+
+    [Fact]
+    public void This_week_shows_todays_recording_with_stats_and_a_header_row()
+    {
+        var page = Create();
+
+        Assert.Equal(3, page.Matches.Count);
+        Assert.Equal("今週の試合", page.MatchesTileTitle);
+        Assert.Equal((3, 1), (page.Summary.Matches, page.Summary.Sessions));
+        Assert.Equal("50%", page.WinRateText);
+        Assert.Equal("1 勝 1 敗 ・ 判定不可 1", page.RecordText);
+        Assert.Equal("16,020,000", page.GspLatestText);
+        Assert.StartsWith("▲ 20,000", page.GspChangeText);
+        Assert.Equal("0 件", page.ShortCandidatesText); // 勝ちは #1 だけで、ショートがある
+        Assert.Collection(page.Rows,
+            row => Assert.Contains("1 勝 1 敗 1 判定不可", Assert.IsType<LibraryHeaderRow>(row).Summary),
+            row => Assert.Equal(3, Assert.IsType<LibraryCardRow>(row).Cards.Count));
+    }
+
+    [Fact]
+    public void All_period_groups_by_recording()
+    {
+        var page = Create();
+
+        page.SelectedPeriod = page.PeriodOptions.Single(p => p.Period == StatsPeriod.All);
+
+        Assert.Equal(5, page.Matches.Count);
+        Assert.Equal(2, page.Rows.OfType<LibraryHeaderRow>().Count());
+        Assert.Equal("5 試合", page.CountText);
+    }
+
+    [Fact]
+    public void Outcome_opponent_and_search_filters_narrow_the_list()
+    {
+        var page = Create();
+
+        page.Outcome = OutcomeFilter.Win;
+        Assert.Single(page.Matches);
+        page.Outcome = OutcomeFilter.All;
+
+        Assert.Equal(["マリオ（2）", "カービィ（1）"], page.OpponentOptions.Select(o => o.Label));
+        page.OpponentOptions.Single(o => o.Name == "マリオ").IsChecked = true;
+        page.OpponentsChangedCommand.Execute(null);
+        Assert.Equal(2, page.Matches.Count);
+        Assert.Equal("マリオ", page.OpponentFilterText);
+
+        page.ClearFiltersCommand.Execute(null);
+        page.SelectedPeriod = page.PeriodOptions.Single(p => p.Period == StatsPeriod.All);
+        page.Search = "クッパ";
+        Assert.Equal(2, page.Matches.Count);
+        Assert.True(page.HasFilters);
+    }
+
+    [Fact]
+    public void Short_candidates_tile_filters_wins_without_shorts()
+    {
+        var page = Create();
+
+        page.ShowShortCandidatesCommand.Execute(null);
+
+        Assert.Empty(page.Matches);
+        Assert.True(page.IsFilteredEmpty);
+        Assert.False(page.IsLibraryEmpty);
+    }
+
+    [Fact]
+    public void ShowRecording_lists_that_recording_regardless_of_period()
+    {
+        var page = Create();
+
+        page.ShowRecording(_recordingB);
+
+        Assert.Equal(2, page.Matches.Count);
+        Assert.All(page.Matches, m => Assert.Equal(_recordingB, m.Record.RecordingId));
+        Assert.NotNull(page.RecordingFilterText);
+        page.ClearRecordingFilterCommand.Execute(null);
+        Assert.Equal(5, page.Matches.Count);
+    }
+
+    [Fact]
+    public void Stats_view_lists_fighters_and_a_row_filters_the_list()
+    {
+        var page = Create();
+
+        page.View = LibraryView.Stats;
+        Assert.Equal("マリオ", page.OpponentStats[0].Name);
+        Assert.Single(page.MyFighterStats);
+        Assert.Single(page.DailyStats);
+
+        page.FilterByOpponentCommand.Execute("カービィ");
+        Assert.Equal(LibraryView.Matches, page.View);
+        Assert.Single(page.Matches);
+    }
+
+    [Fact]
+    public void Empty_library_invites_to_import()
+    {
+        var page = Create(seed: false);
+
+        Assert.True(page.IsLibraryEmpty);
+        Assert.False(page.IsFilteredEmpty);
+    }
+
+    // ---- 選択と詳細 ----
+
+    [Fact]
+    public void Selecting_shows_details_and_multi_selection_counts()
+    {
+        var page = Create();
+        var cards = page.Matches;
+
+        page.Select(cards[2]);
+        Assert.True(page.IsSingleSelection);
+        Assert.Equal("マリオ戦", page.DetailTitle);
+        Assert.Contains("（0:05:00〜）", page.DetailRecording);
+        var shortItem = Assert.Single(page.SelectedShorts);
+        Assert.Equal("投稿済み", shortItem.StateLabel);
+        Assert.True(page.CreateShortCommand.CanExecute(null));
+
+        page.Select(cards[0], toggle: true);
+        Assert.True(page.IsMultiSelection);
+        Assert.Equal("判定し直す（2 試合）", page.RejudgeText);
+
+        page.Select(cards[0]);
+        page.Select(cards[2], range: true);
+        Assert.Equal(3, page.SelectedCount);
+    }
+
+    [Fact]
+    public void Edited_info_renames_the_file_and_is_marked_manual()
+    {
+        var page = Create();
+        var unknown = page.Matches.Single(m => m.Outcome == MatchOutcome.Unknown);
+        page.Select(unknown);
+
+        page.BeginEditCommand.Execute(null);
+        page.Editor!.SetOutcomeCommand.Execute(MatchOutcome.Win);
+        page.SaveEditCommand.Execute(null);
+
+        var updated = _host.Matches!.Get(unknown.Record.Id)!;
+        Assert.Equal((MatchOutcome.Win, InfoSource.Manual), (updated.Info.Outcome, updated.Info.OutcomeSource));
+        Assert.EndsWith("_W.mp4", updated.ClipPath);
+        Assert.True(File.Exists(updated.ClipPath));
+        Assert.Null(page.Editor);
+        Assert.Equal(updated.Id, page.SelectedMatch!.Record.Id);
+    }
+
+    [Fact]
+    public void Invalid_gsp_is_not_saved()
+    {
+        var page = Create();
+        page.Select(page.Matches[0]);
+        page.BeginEditCommand.Execute(null);
+
+        page.Editor!.GspText = "12";
+        page.SaveEditCommand.Execute(null);
+
+        Assert.NotNull(page.Editor);
+        Assert.True(page.Editor.HasGspError);
+    }
+
+    [Fact]
+    public async Task Rejudge_queues_a_job_for_selected_matches_with_files()
+    {
+        var page = Create();
+        page.SelectedPeriod = page.PeriodOptions.Single(p => p.Period == StatsPeriod.All);
+        IReadOnlyList<MatchRecord>? targets = null;
+        page.CreateRejudge = t =>
+        {
+            targets = t;
+            return (["k"], _ => Task.FromResult<object?>(null));
+        };
+        foreach (var card in page.Matches)
+        {
+            page.Select(card, toggle: true);
+        }
+
+        page.RejudgeCommand.Execute(null);
+        var job = Assert.Single(_host.Jobs.Active.Concat(_host.Jobs.History));
+        await job.Completion.WaitAsync(Timeout);
+
+        Assert.Equal(JobKind.Rejudge, job.Kind);
+        Assert.Equal(3, targets!.Count); // 録画 B の 2 試合はファイルが無い
+    }
+
+    [Fact]
+    public async Task Remove_asks_and_can_move_files_to_the_recycle_bin()
+    {
+        var page = Create();
+        var recycled = new List<string>();
+        page.RecycleFile = recycled.Add;
+        page.Select(page.Matches[0]);
+        page.Select(page.Matches[1], toggle: true);
+
+        var removing = page.RemoveCommand.ExecuteAsync(null);
+        Assert.Equal("2 試合をライブラリから外します", page.Prompt?.Title);
+        page.Prompt!.IsOptionChecked = true;
+        page.AnswerPromptCommand.Execute("remove");
+        await removing.WaitAsync(Timeout);
+
+        Assert.Single(page.Matches);
+        Assert.Equal(2, recycled.Count);
+        Assert.Equal(3, _host.Matches!.Count());
+    }
+
+    [Fact]
+    public async Task Remove_can_be_cancelled()
+    {
+        var page = Create();
+        page.Select(page.Matches[0]);
+
+        var removing = page.RemoveCommand.ExecuteAsync(null);
+        page.AnswerPromptCommand.Execute(null);
+        await removing.WaitAsync(Timeout);
+
+        Assert.Equal(3, page.Matches.Count);
+    }
+
+    // ---- v1.x 取り込みの案内 ----
+
+    [Fact]
+    public void Import_notice_is_shown_once()
+    {
+        _host.Db!.SetMeta(V1Importer.SummaryKey, JsonSerializer.Serialize(new V1ImportSummary(198, 10, 3, 1, 0)));
+        var page = Create(seed: false);
+
+        Assert.StartsWith("v1.x の試合 198 件を取り込みました（ファイルが見つからず取り込めなかったもの 4 件）", page.ImportNotice);
+        page.DismissImportNoticeCommand.Execute(null);
+        Assert.Null(page.ImportNotice);
+
+        Assert.Null(Create(seed: false).ImportNotice);
+    }
+}

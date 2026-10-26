@@ -4,6 +4,7 @@ using System.Data.Common;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SmashSnapShot.Wpf.Jobs;
+using SmashSnapShot.Wpf.Models;
 using SmashSnapShot.Wpf.Services;
 
 namespace SmashSnapShot.Wpf.ViewModels;
@@ -46,7 +47,7 @@ public partial class ShellViewModel : ObservableObject
         _pages = new()
         {
             [ShellPage.Import] = ImportPage,
-            [ShellPage.Library] = new PlaceholderPageViewModel("② 試合", "保存した試合の一覧と戦績"),
+            [ShellPage.Library] = LibraryPage = new LibraryPageViewModel(host, this),
             [ShellPage.Shorts] = new PlaceholderPageViewModel("③ ショート", "作成したショートと YouTube への投稿"),
             [ShellPage.Settings] = new PlaceholderPageViewModel("設定", "検出・保存先・YouTube 連携"),
         };
@@ -96,6 +97,9 @@ public partial class ShellViewModel : ObservableObject
     /// <summary>① 取り込む。</summary>
     public ImportPageViewModel ImportPage { get; }
 
+    /// <summary>② 試合。</summary>
+    public LibraryPageViewModel LibraryPage { get; }
+
     [RelayCommand]
     private void Navigate(ShellPage page)
     {
@@ -104,6 +108,10 @@ public partial class ShellViewModel : ObservableObject
         if (page == ShellPage.Import)
         {
             ImportPage.OnShown();
+        }
+        else if (page == ShellPage.Library)
+        {
+            LibraryPage.OnShown();
         }
     }
 
@@ -122,7 +130,21 @@ public partial class ShellViewModel : ObservableObject
     }
 
     /// <summary>試合ライブラリ（SCR-16）を開く。録画を指定するとその録画の試合に絞る。</summary>
-    public void OpenLibrary(long? recordingId) => Navigate(ShellPage.Library);
+    public void OpenLibrary(long? recordingId)
+    {
+        Navigate(ShellPage.Library);
+        if (recordingId is not null)
+        {
+            LibraryPage.ShowRecording(recordingId);
+        }
+    }
+
+    /// <summary>試合でショートスタジオ（SCR-17）を開く。</summary>
+    public void OpenStudio(MatchRecord match)
+    {
+        CurrentPage = ShellPage.Shorts;
+        DetailPage = new PlaceholderPageViewModel("ショートスタジオ", $"#{match.MatchNo:000} {match.Info.OpponentFighter ?? match.RecordingName}");
+    }
 
     /// <summary>準備（FFmpeg・保存ルート）が要る操作をしようとした。取り込み画面の案内帯へ誘導する。</summary>
     public void RequestSetup()

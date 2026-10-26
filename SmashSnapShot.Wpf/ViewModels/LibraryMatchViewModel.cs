@@ -1,0 +1,45 @@
+using System.IO;
+using CommunityToolkit.Mvvm.ComponentModel;
+using SmashSnapShot.Wpf.Models;
+
+namespace SmashSnapShot.Wpf.ViewModels;
+
+/// <summary>試合ライブラリ（SCR-16-I13）の試合カード 1 枚。</summary>
+public sealed partial class LibraryMatchViewModel(MatchRecord record, bool uploaded) : ObservableObject
+{
+    private bool? _fileExists;
+
+    public MatchRecord Record { get; } = record;
+
+    /// <summary>この試合のショートを投稿した。</summary>
+    public bool IsUploaded { get; } = uploaded;
+
+    public bool HasShort => Record.Shorted;
+
+    [ObservableProperty]
+    private bool isSelected;
+
+    public MatchOutcome? Outcome => Record.Info.Outcome;
+
+    public string OutcomeLabel => Outcome switch
+    {
+        MatchOutcome.Win => "勝ち",
+        MatchOutcome.Lose => "負け",
+        MatchOutcome.Unknown => "判定不可",
+        _ => "未判定",
+    };
+
+    public string NumberText => $"#{Record.MatchNo:000}";
+
+    public string OpponentLabel => Record.Info.OpponentFighter ?? "相手不明";
+
+    public string GspLabel => Record.Info.Gsp is long gsp ? GspParsing.Format(gsp) : "—";
+
+    /// <summary>「4:22 ・ 19:46」（長さと試合日時の時刻）。</summary>
+    public string MetaText => $"{LibraryDisplay.Duration(Record.DurationSec)} ・ {Record.PlayedAt:HH:mm}";
+
+    /// <summary>試合ファイルがあるか（表示されたカードだけ調べる。外付けドライブを外したとき等は無い）。</summary>
+    public bool FileExists => _fileExists ??= File.Exists(Record.ClipPath);
+
+    public bool IsFileMissing => !FileExists;
+}

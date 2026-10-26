@@ -105,6 +105,15 @@ public sealed class LibraryDb : IDisposable
         return command.ExecuteScalar() as string;
     }
 
+    /// <summary>管理情報（ENT-12）を書く（取り込みの案内を出したか等）。</summary>
+    public void SetMeta(string key, string value)
+    {
+        using var connection = OpenConnection();
+        using var transaction = connection.BeginTransaction();
+        SetMeta(connection, transaction, key, value);
+        transaction.Commit();
+    }
+
     /// <summary>呼び出し側のトランザクションの中で管理情報（ENT-12）を書く。</summary>
     internal static void SetMeta(SqliteConnection connection, SqliteTransaction transaction, string key, string value)
     {
