@@ -1,0 +1,544 @@
+<UserControl x:Class="SmashSnapShot.Wpf.Views.SettingsPageView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="clr-namespace:MaterialControls;assembly=MaterialControls"
+             xmlns:vm="clr-namespace:SmashSnapShot.Wpf.ViewModels"
+             xmlns:ctl="clr-namespace:SmashSnapShot.Wpf.Controls"
+             Foreground="{StaticResource TextBrush}">
+    <UserControl.Resources>
+        <!-- 左の節の一覧 -->
+        <Style x:Key="SectionNavItem" TargetType="RadioButton">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="0,0,0,4"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="bd" Background="Transparent" CornerRadius="10" Padding="16,11">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{StaticResource SurfaceBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{StaticResource NavSelectedBrush}"/>
+                                <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                                <Setter Property="FontWeight" Value="Bold"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 検出プロファイルのカード（I01） -->
+        <Style x:Key="ProfileCard" TargetType="RadioButton">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="0,0,12,12"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="bd" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="2"
+                                CornerRadius="12" Padding="18,14">
+                            <DockPanel>
+                                <Grid DockPanel.Dock="Left" Width="20" Height="20" Margin="0,1,12,0" VerticalAlignment="Top">
+                                    <Ellipse x:Name="ring" Stroke="{StaticResource MutedBrush}" StrokeThickness="2"/>
+                                    <Ellipse x:Name="dot" Width="10" Height="10" Fill="{StaticResource AccentBrush}" Visibility="Collapsed"/>
+                                </Grid>
+                                <ContentPresenter/>
+                            </DockPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{StaticResource Surface2Brush}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                                <Setter TargetName="bd" Property="Background" Value="{StaticResource NavSelectedBrush}"/>
+                                <Setter TargetName="ring" Property="Stroke" Value="{StaticResource AccentBrush}"/>
+                                <Setter TargetName="dot" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SectionTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="21"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+        <Style x:Key="SectionLead" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,6,0,18"/>
+        </Style>
+        <Style x:Key="FieldLabel" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+        </Style>
+        <Style x:Key="Hint" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,6,0,0"/>
+        </Style>
+        <Style x:Key="ErrorText" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,6,0,0"/>
+        </Style>
+        <!-- 節と節の区切り -->
+        <Style x:Key="SectionBlock" TargetType="StackPanel">
+            <Setter Property="Margin" Value="0,0,0,48"/>
+        </Style>
+        <!-- 枠の中のまとまり -->
+        <Style x:Key="Panel" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Padding" Value="20,16"/>
+        </Style>
+        <Style x:Key="ArrowButton" TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" Background="Transparent" CornerRadius="6" Padding="6,4">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{StaticResource Surface2Brush}"/>
+                                <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.25"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <DockPanel>
+            <Border DockPanel.Dock="Top" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="40,26,40,22">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="設定" Style="{StaticResource PageTitleText}"/>
+                    <TextBlock Text="検出・保存先・YouTube 連携など。日常の画面から外した設定をここにまとめています。変えるとすぐ保存されます。"
+                               Style="{StaticResource PageSubtitleText}" Margin="16,0,0,0"/>
+                </StackPanel>
+            </Border>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="260"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- 節の一覧（操作 1） -->
+                <StackPanel Margin="32,24,12,0">
+                    <RadioButton Style="{StaticResource SectionNavItem}" GroupName="SettingsNav" Content="検出（切れ目・試合判定）"
+                                 IsChecked="{Binding SelectedSection, Converter={StaticResource EnumEquals}, ConverterParameter=Detection}"
+                                 Command="{Binding ShowSectionCommand}" CommandParameter="{x:Static vm:SettingsSection.Detection}"/>
+                    <RadioButton Style="{StaticResource SectionNavItem}" GroupName="SettingsNav" Content="保存先と命名"
+                                 IsChecked="{Binding SelectedSection, Converter={StaticResource EnumEquals}, ConverterParameter=SaveAndNaming}"
+                                 Command="{Binding ShowSectionCommand}" CommandParameter="{x:Static vm:SettingsSection.SaveAndNaming}"/>
+                    <RadioButton Style="{StaticResource SectionNavItem}" GroupName="SettingsNav" Content="ショートの既定"
+                                 IsChecked="{Binding SelectedSection, Converter={StaticResource EnumEquals}, ConverterParameter=ShortDefaults}"
+                                 Command="{Binding ShowSectionCommand}" CommandParameter="{x:Static vm:SettingsSection.ShortDefaults}"/>
+                    <RadioButton Style="{StaticResource SectionNavItem}" GroupName="SettingsNav" Content="YouTube 連携"
+                                 IsChecked="{Binding SelectedSection, Converter={StaticResource EnumEquals}, ConverterParameter=YouTube}"
+                                 Command="{Binding ShowSectionCommand}" CommandParameter="{x:Static vm:SettingsSection.YouTube}"/>
+                    <RadioButton Style="{StaticResource SectionNavItem}" GroupName="SettingsNav" Content="キャラ名の認識"
+                                 IsChecked="{Binding SelectedSection, Converter={StaticResource EnumEquals}, ConverterParameter=Fighters}"
+                                 Command="{Binding ShowSectionCommand}" CommandParameter="{x:Static vm:SettingsSection.Fighters}"/>
+                    <RadioButton Style="{StaticResource SectionNavItem}" GroupName="SettingsNav" Content="FFmpeg・その他"
+                                 IsChecked="{Binding SelectedSection, Converter={StaticResource EnumEquals}, ConverterParameter=Other}"
+                                 Command="{Binding ShowSectionCommand}" CommandParameter="{x:Static vm:SettingsSection.Other}"/>
+                </StackPanel>
+
+                <ScrollViewer x:Name="Scroller" Grid.Column="1" VerticalScrollBarVisibility="Auto" ScrollChanged="Scroller_ScrollChanged">
+                    <StackPanel x:Name="Sections" Margin="24,28,40,40" MaxWidth="1100" HorizontalAlignment="Left">
+
+                        <!-- ===== 検出（I01・I02） ===== -->
+                        <StackPanel x:Name="SecDetection" Style="{StaticResource SectionBlock}">
+                            <TextBlock Text="検出（切れ目・試合判定）" Style="{StaticResource SectionTitle}"/>
+                            <TextBlock Style="{StaticResource SectionLead}"
+                                       Text="録画を試合ごとに切り出す方法です。うまく分かれないときだけ変えてください。変えた値は次の取り込みから使います（確認待ちの録画には効きません）。"/>
+                            <TextBlock Text="検出プロファイル" Style="{StaticResource FieldLabel}"/>
+                            <UniformGrid Columns="2" Margin="0,0,-12,0">
+                                <RadioButton Style="{StaticResource ProfileCard}" GroupName="Profile" AutomationProperties.Name="標準（おすすめ）"
+                                             IsChecked="{Binding Profile, Converter={StaticResource EnumEquals}, ConverterParameter=Standard}">
+                                    <StackPanel>
+                                        <TextBlock Text="標準（おすすめ）" FontWeight="Bold" FontSize="15"/>
+                                        <TextBlock Text="無音＋試合冒頭の暗転。速くて正確" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton Style="{StaticResource ProfileCard}" GroupName="Profile" AutomationProperties.Name="無音のみ（速い）"
+                                             IsChecked="{Binding Profile, Converter={StaticResource EnumEquals}, ConverterParameter=SilenceOnly}">
+                                    <StackPanel>
+                                        <TextBlock Text="無音のみ（速い）" FontWeight="Bold" FontSize="15"/>
+                                        <TextBlock Text="暗転を見ないぶん速い。試合の切れ目で音が途切れる録画向け" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton Style="{StaticResource ProfileCard}" GroupName="Profile" AutomationProperties.Name="暗転のみ（遅い）"
+                                             IsChecked="{Binding Profile, Converter={StaticResource EnumEquals}, ConverterParameter=BlackOnly}">
+                                    <StackPanel>
+                                        <TextBlock Text="暗転のみ（遅い）" FontWeight="Bold" FontSize="15"/>
+                                        <TextBlock Text="音声が使えない録画向け（全体を走査するので遅い）" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton Style="{StaticResource ProfileCard}" GroupName="Profile" AutomationProperties.Name="カスタム"
+                                             IsChecked="{Binding Profile, Converter={StaticResource EnumEquals}, ConverterParameter=Custom}">
+                                    <StackPanel>
+                                        <TextBlock Text="カスタム" FontWeight="Bold" FontSize="15"/>
+                                        <TextBlock Text="下の詳細パラメータを自分で調整" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </RadioButton>
+                            </UniformGrid>
+
+                            <Border Style="{StaticResource Panel}" Margin="0,4,0,0">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,12">
+                                        <TextBlock VerticalAlignment="Center">
+                                            <Run Text="詳細パラメータ" FontWeight="Bold" FontSize="15"/>
+                                            <Run Text="  無音・暗転の値は「カスタム」を選んだときだけ編集できます" Foreground="{StaticResource MutedBrush}" FontSize="12"/>
+                                        </TextBlock>
+                                        <m:MaterialButton Content="既定に戻す" Variant="Text" HorizontalAlignment="Right" Command="{Binding ResetDetectionCommand}"/>
+                                    </Grid>
+                                    <UniformGrid Columns="3">
+                                        <StackPanel Margin="0,0,24,0" IsEnabled="{Binding IsCustom}">
+                                            <m:MaterialCheckBox Content="無音で検出" IsChecked="{Binding SilenceEnabled}" Margin="0,0,0,8"/>
+                                            <ctl:LabeledSlider Label="無音とみなす音量" Unit="dB" Minimum="-90" Maximum="-20" Value="{Binding SilenceThresholdDb}"/>
+                                            <ctl:LabeledSlider Label="無音の最短継続" Unit="ms" Minimum="0" Maximum="2000" Value="{Binding SilenceHoldMs}" Margin="0,8,0,0"/>
+                                        </StackPanel>
+                                        <StackPanel Margin="0,0,24,0" IsEnabled="{Binding IsCustom}">
+                                            <m:MaterialCheckBox Content="暗転で補う" IsChecked="{Binding BlackEnabled}" Margin="0,0,0,8"/>
+                                            <ctl:LabeledSlider Label="試合冒頭の走査" Unit="秒" Minimum="5" Maximum="120" Value="{Binding BlackScanSeconds}"/>
+                                            <ctl:LabeledSlider Label="暗転の最短継続" Unit="ms" Minimum="10" Maximum="1000" Value="{Binding BlackHoldMs}" Margin="0,8,0,0"/>
+                                        </StackPanel>
+                                        <StackPanel>
+                                            <TextBlock Text="試合とみなす長さ" FontWeight="SemiBold" Margin="0,4,0,12"/>
+                                            <ctl:LabeledSlider Label="これより長いシーンを試合に" Unit="秒" Minimum="5" Maximum="120" Value="{Binding BattleMinSeconds}"/>
+                                            <TextBlock Style="{StaticResource Hint}"
+                                                       Text="どのプロファイルでも使います。短いシーン（待機・キャラ選択）は保存の対象から外れます。"/>
+                                        </StackPanel>
+                                    </UniformGrid>
+                                    <TextBlock Text="{Binding DetectionError}" Style="{StaticResource ErrorText}"
+                                               Visibility="{Binding DetectionError, Converter={StaticResource NotNullVis}}"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- ===== 保存先と命名（I03〜I05） ===== -->
+                        <StackPanel x:Name="SecSaveAndNaming" Style="{StaticResource SectionBlock}">
+                            <TextBlock Text="保存先と命名" Style="{StaticResource SectionTitle}"/>
+                            <TextBlock Style="{StaticResource SectionLead}"
+                                       Text="保存した試合とショートは、この保存先の中の「カット\年\月\日」「ショート\年\月\日」に振り分けます（日付は録画した日）。"/>
+                            <TextBlock Text="試合の保存先" Style="{StaticResource FieldLabel}"/>
+                            <DockPanel>
+                                <m:MaterialButton Content="フォルダを選ぶ…" Variant="Outlined" DockPanel.Dock="Right" Margin="12,0,0,0"
+                                                  Command="{Binding ChooseSaveRootCommand}"/>
+                                <Border Style="{StaticResource Panel}" Padding="16,10">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE8B7;" VerticalAlignment="Center" Margin="0,0,10,0"
+                                                   Foreground="{StaticResource MutedBrush}"/>
+                                        <TextBlock Text="{Binding SaveRootText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </Border>
+                            </DockPanel>
+                            <TextBlock Style="{StaticResource Hint}" Text="保存先を変えても、保存済みの試合は移動しません。"/>
+                            <TextBlock Text="{Binding SaveRootError}" Style="{StaticResource ErrorText}"
+                                       Visibility="{Binding SaveRootError, Converter={StaticResource NotNullVis}}"/>
+
+                            <TextBlock Text="ファイル名" Style="{StaticResource FieldLabel}" Margin="0,24,0,8"/>
+                            <Border Style="{StaticResource Panel}" Padding="12,8">
+                                <DockPanel>
+                                    <TextBlock Text="{Binding FileNameExample}" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,4,0"
+                                               FontFamily="Consolas, Yu Gothic UI" FontSize="12" Foreground="{StaticResource MutedBrush}"/>
+                                    <StackPanel Orientation="Horizontal">
+                                        <ItemsControl ItemsSource="{Binding NameParts}" Focusable="False">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Orientation="Horizontal"/>
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="{x:Type vm:FileNamePartViewModel}">
+                                                    <Border x:Name="Chip" Background="{StaticResource Surface2Brush}" CornerRadius="8" Padding="2,2" Margin="0,2,8,2">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <Button Style="{StaticResource ArrowButton}" ToolTip="左へ"
+                                                                    Command="{Binding DataContext.MoveNamePartLeftCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                    CommandParameter="{Binding}" AutomationProperties.Name="{Binding Label, StringFormat={}{0} を左へ}">
+                                                                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE76B;" FontSize="10"/>
+                                                            </Button>
+                                                            <m:MaterialCheckBox x:Name="Toggle" IsChecked="{Binding IsIncluded}" Margin="2,0,0,0" VerticalAlignment="Center"
+                                                                                AutomationProperties.Name="{Binding Label, StringFormat={}{0} を名前に入れる}"/>
+                                                            <TextBlock x:Name="LabelText" Text="{Binding Label}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="4,0,4,0"/>
+                                                            <Button Style="{StaticResource ArrowButton}" ToolTip="右へ"
+                                                                    Command="{Binding DataContext.MoveNamePartRightCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                    CommandParameter="{Binding}" AutomationProperties.Name="{Binding Label, StringFormat={}{0} を右へ}">
+                                                                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE76C;" FontSize="10"/>
+                                                            </Button>
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <DataTemplate.Triggers>
+                                                        <DataTrigger Binding="{Binding IsRequired}" Value="True">
+                                                            <Setter TargetName="Toggle" Property="Visibility" Value="Collapsed"/>
+                                                            <Setter TargetName="LabelText" Property="Margin" Value="8,0,4,0"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IsIncluded}" Value="False">
+                                                            <Setter TargetName="LabelText" Property="Foreground" Value="{StaticResource MutedBrush}"/>
+                                                            <Setter TargetName="LabelText" Property="TextDecorations" Value="Strikethrough"/>
+                                                            <Setter TargetName="Chip" Property="Background" Value="Transparent"/>
+                                                        </DataTrigger>
+                                                    </DataTemplate.Triggers>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Text=".mp4" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <TextBlock Style="{StaticResource Hint}"
+                                       Text="部品は「_」でつなぎます。矢印で順番を入れ替え、チェックで入れる・外すを切り替えます（録画名と番号は外せません）。世界戦闘力・勝敗が無い試合は、その部品を省きます。"/>
+                            <m:MaterialCheckBox Content="保存のたびに保存先を確認する（オンにすると、保存のたびにフォルダを選びます）" Margin="0,18,0,0"
+                                                IsChecked="{Binding AskSaveFolderEveryTime}"/>
+                        </StackPanel>
+
+                        <!-- ===== ショートの既定（I06） ===== -->
+                        <StackPanel x:Name="SecShortDefaults" Style="{StaticResource SectionBlock}">
+                            <TextBlock Text="ショートの既定" Style="{StaticResource SectionTitle}"/>
+                            <TextBlock Style="{StaticResource SectionLead}"
+                                       Text="ショートスタジオを開いたときの初期値です。スタジオを閉じると、そのときの設定が次の初期値として残ります。"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="260"/>
+                                    <ColumnDefinition Width="160"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,20,0">
+                                    <TextBlock Text="投稿先（画面の帯の高さ）" Style="{StaticResource FieldLabel}"/>
+                                    <m:MaterialComboBox ItemsSource="{Binding Presets}" SelectedItem="{Binding ShortPreset}" AutomationProperties.Name="投稿先">
+                                        <m:MaterialComboBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis"/>
+                                            </DataTemplate>
+                                        </m:MaterialComboBox.ItemTemplate>
+                                    </m:MaterialComboBox>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Margin="0,0,20,0">
+                                    <TextBlock Text="フレームレート" Style="{StaticResource FieldLabel}"/>
+                                    <m:MaterialComboBox ItemsSource="{Binding FpsOptions}" SelectedItem="{Binding ShortFps}" AutomationProperties.Name="フレームレート">
+                                        <m:MaterialComboBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding StringFormat={}{0} fps}"/>
+                                            </DataTemplate>
+                                        </m:MaterialComboBox.ItemTemplate>
+                                    </m:MaterialComboBox>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" VerticalAlignment="Bottom" Margin="0,0,0,10">
+                                    <m:MaterialCheckBox Content="GPU で書き出す（速い。うまくいかないときはオフに）" IsChecked="{Binding ShortUseGpu}"/>
+                                </StackPanel>
+                            </Grid>
+                            <TextBlock Text="タイトルの既定文" Style="{StaticResource FieldLabel}" Margin="0,20,0,8"/>
+                            <TextBox Text="{Binding ShortTitleText, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" TextWrapping="Wrap"
+                                     MinHeight="64" Padding="10,8" VerticalContentAlignment="Top" AutomationProperties.Name="タイトルの既定文"/>
+                            <TextBlock Style="{StaticResource Hint}" Text="1 行がタイトルの 1 行になります。{相手キャラ} などの差し込みの語も使えます。文字の色・大きさはスタジオで変えます。"/>
+                            <TextBlock Text="BGM の既定" Style="{StaticResource FieldLabel}" Margin="0,20,0,8"/>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE8D6;" VerticalAlignment="Center" Margin="0,0,10,0"
+                                           Foreground="{StaticResource MutedBrush}"/>
+                                <TextBlock Text="{Binding ShortBgmText}" VerticalAlignment="Center" MaxWidth="420" TextTrimming="CharacterEllipsis"/>
+                                <m:MaterialButton Content="選ぶ…" Variant="Outlined" Margin="16,0,0,0" Command="{Binding ChooseBgmCommand}"/>
+                                <m:MaterialButton Content="外す" Variant="Text" Margin="4,0,0,0" Command="{Binding ClearBgmCommand}"
+                                                  Visibility="{Binding HasShortBgm, Converter={StaticResource BoolVis}}"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <!-- ===== YouTube 連携（I07） ===== -->
+                        <StackPanel x:Name="SecYouTube" Style="{StaticResource SectionBlock}">
+                            <TextBlock Text="YouTube 連携" Style="{StaticResource SectionTitle}"/>
+                            <TextBlock Style="{StaticResource SectionLead}"
+                                       Text="③ ショート から YouTube に投稿するための連携と、投稿の下書き（タイトル・説明・タグ）のひな形です。"/>
+                            <Border Style="{StaticResource Panel}">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                                            <m:MaterialButton Content="YouTube と連携する" Variant="Filled" Command="{Binding ConnectYouTubeCommand}"
+                                                              Visibility="{Binding CanConnectYouTube, Converter={StaticResource BoolVis}}"/>
+                                            <m:MaterialButton Content="連携を解除" Variant="Outlined" Command="{Binding DisconnectYouTubeCommand}"
+                                                              Visibility="{Binding IsYouTubeAuthorized, Converter={StaticResource BoolVis}}"/>
+                                            <m:MaterialButton Content="もう一度確認" Variant="Text" Margin="8,0,0,0" Command="{Binding RefreshYouTubeStateCommand}"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="状態" Foreground="{StaticResource MutedBrush}" Margin="0,0,12,0"/>
+                                            <TextBlock Text="{Binding YouTubeStatusText}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <TextBlock Text="ブラウザで Google の画面が開きます。許可したらこの画面に戻ってきます。" Style="{StaticResource Hint}"
+                                               Visibility="{Binding IsConnecting, Converter={StaticResource BoolVis}}"/>
+                                    <TextBlock Text="{Binding ConnectError}" Style="{StaticResource ErrorText}"
+                                               Visibility="{Binding ConnectError, Converter={StaticResource NotNullVis}}"/>
+                                    <StackPanel Margin="0,12,0,0" Visibility="{Binding IsYouTubeConfigured, Converter={StaticResource InverseBoolVis}}">
+                                        <TextBlock TextWrapping="Wrap" FontSize="12"
+                                                   Text="Google Cloud で作った OAuth クライアントの設定ファイル（youtube_client.json）を次の場所に置き、「もう一度確認」を押してください。"/>
+                                        <TextBlock Text="{Binding YouTubeConfigPath}" FontFamily="Consolas, Yu Gothic UI" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                                        <m:MaterialButton Content="フォルダを開く" Variant="Outlined" HorizontalAlignment="Left" Margin="0,8,0,0"
+                                                          Command="{Binding OpenYouTubeConfigFolderCommand}"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock Text="タイトルのひな形" Style="{StaticResource FieldLabel}" Margin="0,20,0,8"/>
+                            <TextBox Text="{Binding TitleTemplate, UpdateSourceTrigger=LostFocus}" Padding="10,8" AutomationProperties.Name="タイトルのひな形"/>
+                            <TextBlock Text="説明のひな形" Style="{StaticResource FieldLabel}" Margin="0,16,0,8"/>
+                            <TextBox Text="{Binding DescriptionTemplate, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" TextWrapping="Wrap"
+                                     MinHeight="72" Padding="10,8" VerticalContentAlignment="Top" AutomationProperties.Name="説明のひな形"/>
+                            <TextBlock Text="いつも付けるタグ（カンマ区切り）" Style="{StaticResource FieldLabel}" Margin="0,16,0,8"/>
+                            <TextBox Text="{Binding FixedTagsText, UpdateSourceTrigger=LostFocus}" Padding="10,8" AutomationProperties.Name="いつも付けるタグ"/>
+                            <TextBlock Style="{StaticResource Hint}" Text="{Binding TokenHelpText}"/>
+                            <TextBlock Style="{StaticResource Hint}" Text="自分キャラ・相手キャラのタグは、投稿のときに自動で足します。"/>
+
+                            <TextBlock Text="公開範囲の既定" Style="{StaticResource FieldLabel}" Margin="0,20,0,8"/>
+                            <m:MaterialSegmentedButton HorizontalAlignment="Left"
+                                                       SelectedIndex="{Binding DefaultPrivacy, Converter={StaticResource EnumToIndex}, Mode=TwoWay}">
+                                <m:MaterialSegment Content="非公開"/>
+                                <m:MaterialSegment Content="限定公開"/>
+                                <m:MaterialSegment Content="公開"/>
+                            </m:MaterialSegmentedButton>
+                            <m:MaterialCheckBox Content="投稿のとき公開範囲を選べるようにする" Margin="0,14,0,0" IsChecked="{Binding PrivacyChoiceAllowed}"/>
+                            <TextBlock Style="{StaticResource Hint}"
+                                       Text="Google の審査を通った OAuth クライアントのときだけオンにしてください。オフの間は、投稿はいつも限定公開になります（審査前のクライアントでは公開範囲の指定が効かないため）。"/>
+                        </StackPanel>
+
+                        <!-- ===== キャラ名の認識（I08） ===== -->
+                        <StackPanel x:Name="SecFighters" Style="{StaticResource SectionBlock}">
+                            <TextBlock Text="キャラ名の認識" Style="{StaticResource SectionTitle}"/>
+                            <TextBlock Style="{StaticResource SectionLead}"
+                                       Text="対戦カード（VS 画面）の文字からキャラ名を読み取るための設定です。読み違えるキャラがあるときに使います。"/>
+                            <StackPanel Orientation="Horizontal">
+                                <m:MaterialButton Content="キャラ名の対応表を編集…" Variant="Outlined" Click="EditFighterMap_Click"/>
+                                <m:MaterialButton Content="OCR 画像を確認…" Variant="Outlined" Margin="12,0,0,0" Click="ShowOcrImages_Click"/>
+                                <TextBlock Text="画像を作っています…" VerticalAlignment="Center" Margin="12,0,0,0" Foreground="{StaticResource MutedBrush}"
+                                           Visibility="{Binding IsBuildingOcr, Converter={StaticResource BoolVis}}"/>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource Hint}"
+                                       Text="対応表は「読み取った文字 → 正しいキャラ名」の組です。OCR 画像の確認では、選んだ試合ファイルの対戦カードをどう読んだかが見られます。"/>
+                            <TextBlock Text="自分キャラの既定" Style="{StaticResource FieldLabel}" Margin="0,20,0,8"/>
+                            <m:MaterialComboBox ItemsSource="{Binding FighterOptions}" SelectedItem="{Binding DefaultMyFighter}" Width="260"
+                                                HorizontalAlignment="Left" AutomationProperties.Name="自分キャラの既定">
+                                <m:MaterialComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding}"/>
+                                    </DataTemplate>
+                                </m:MaterialComboBox.ItemTemplate>
+                            </m:MaterialComboBox>
+                            <TextBlock Style="{StaticResource Hint}" Text="自分キャラを読み取れなかった試合に使います。"/>
+                        </StackPanel>
+
+                        <!-- ===== FFmpeg・その他（I09） ===== -->
+                        <StackPanel x:Name="SecOther" Style="{StaticResource SectionBlock}">
+                            <TextBlock Text="FFmpeg・その他" Style="{StaticResource SectionTitle}"/>
+                            <TextBlock Style="{StaticResource SectionLead}" Text="動画の処理に使う FFmpeg の状態と、困ったときの道具です。"/>
+                            <Border Style="{StaticResource Panel}">
+                                <DockPanel>
+                                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                                        <m:MaterialButton Content="FFmpeg を入手" Variant="Filled" Command="{Binding OpenFFmpegDownloadCommand}"
+                                                          Visibility="{Binding IsFFmpegMissing, Converter={StaticResource BoolVis}}"/>
+                                        <m:MaterialButton Content="もう一度確認" Variant="Text" Margin="8,0,0,0" Command="{Binding RecheckFFmpegCommand}"/>
+                                    </StackPanel>
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="FFmpeg" Foreground="{StaticResource MutedBrush}" Margin="0,0,12,0"/>
+                                            <TextBlock Text="{Binding FFmpegStatusText}" FontWeight="SemiBold"/>
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding FFmpegPathText}" FontFamily="Consolas, Yu Gothic UI" FontSize="12" Margin="0,4,0,0"
+                                                   Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis"
+                                                   Visibility="{Binding FFmpegPathText, Converter={StaticResource NotNullVis}}"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <Grid Margin="0,20,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="240"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <m:MaterialButton Content="ログフォルダを開く" Variant="Outlined" HorizontalAlignment="Left" Command="{Binding OpenLogFolderCommand}"/>
+                                <TextBlock Grid.Column="1" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
+                                           Text="うまく動かないときの技術的な記録（app.log）があります。"/>
+
+                                <m:MaterialButton Grid.Row="1" Content="一時ファイルを掃除" Variant="Outlined" HorizontalAlignment="Left" Margin="0,14,0,0"
+                                                  Command="{Binding CleanTempCommand}"/>
+                                <StackPanel Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Margin="0,14,0,0">
+                                    <TextBlock Text="{Binding CleanTempHint}" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding CleanTempResult}" Margin="0,2,0,0" Foreground="{StaticResource SuccessBrush}"
+                                               Visibility="{Binding CleanTempResult, Converter={StaticResource NotNullVis}}"/>
+                                </StackPanel>
+
+                                <m:MaterialButton Grid.Row="2" Content="試合データを再構築…" Variant="Outlined" HorizontalAlignment="Left" Margin="0,14,0,0"
+                                                  Command="{Binding RebuildCommand}"/>
+                                <TextBlock Grid.Row="2" Grid.Column="1" VerticalAlignment="Center" Margin="0,14,0,0" Foreground="{StaticResource MutedBrush}"
+                                           TextWrapping="Wrap"
+                                           Text="試合の一覧がおかしいときに、保存先のファイル名から作り直します（確認があります）。"/>
+                            </Grid>
+                            <TextBlock Text="{Binding VersionText}" Foreground="{StaticResource MutedBrush}" Margin="0,24,0,0"/>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </DockPanel>
+
+        <!-- 確認（再構築） -->
+        <Grid Background="{StaticResource ScrimBrush}" Visibility="{Binding Prompt, Converter={StaticResource NotNullVis}}">
+            <Border Width="560" HorizontalAlignment="Center" VerticalAlignment="Center" Style="{StaticResource Card}" Padding="28,24">
+                <StackPanel>
+                    <TextBlock Text="{Binding Prompt.Title}" FontSize="19" FontWeight="Bold" TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding Prompt.Message}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,10,0,0" LineHeight="22"/>
+                    <WrapPanel HorizontalAlignment="Right" Margin="0,22,0,0">
+                        <m:MaterialButton Content="取り消す" Variant="Text" Margin="0,6,8,0" Command="{Binding AnswerPromptCommand}"/>
+                        <ItemsControl ItemsSource="{Binding Prompt.Choices}" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:PromptChoice}">
+                                    <m:MaterialButton x:Name="Choice" Variant="Outlined" Margin="0,6,8,0"
+                                                      Command="{Binding DataContext.AnswerPromptCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                      CommandParameter="{Binding Key}">
+                                        <TextBlock Text="{Binding Label}"/>
+                                    </m:MaterialButton>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsPrimary}" Value="True">
+                                            <Setter TargetName="Choice" Property="Variant" Value="Filled"/>
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

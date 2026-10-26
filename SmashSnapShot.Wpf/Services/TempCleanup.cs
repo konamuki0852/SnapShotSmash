@@ -40,4 +40,46 @@ public static class TempCleanup
             // クリーンアップ失敗はアプリ動作に影響させない
         }
     }
+
+    /// <summary>
+    /// 一時ディレクトリの中身をすべて消し、消した大きさ（バイト）を返す（設定の「一時ファイルを掃除」）。
+    /// 使用中で消せないものは残す。処理中のジョブ・確認待ちの録画が無いときに呼ぶ。
+    /// </summary>
+    public static long CleanAll()
+    {
+        var root = AppPaths.TempRoot;
+        if (!Directory.Exists(root))
+        {
+            return 0;
+        }
+
+        long freed = 0;
+        foreach (var file in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
+        {
+            try
+            {
+                var length = new FileInfo(file).Length;
+                File.Delete(file);
+                freed += length;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // 使用中のファイルは残す
+            }
+        }
+
+        foreach (var dir in Directory.GetDirectories(root))
+        {
+            try
+            {
+                Directory.Delete(dir, true);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // 中に残ったファイルがあるフォルダは残す
+            }
+        }
+
+        return freed;
+    }
 }

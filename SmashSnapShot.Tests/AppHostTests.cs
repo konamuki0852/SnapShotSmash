@@ -85,6 +85,29 @@ public sealed class AppHostTests : IDisposable
     }
 
     [Fact]
+    public async Task StartRebuild_sets_an_unreadable_db_aside_and_makes_a_new_one()
+    {
+        File.WriteAllText(DbPath, "これは SQLite のファイルではない");
+        var settings = V2Settings();
+        settings.SaveRoot = _dir;
+        var cut = Path.Combine(_dir, SavePathRule.CutFolderName, "2026", "10", "10");
+        Directory.CreateDirectory(cut);
+        File.WriteAllText(Path.Combine(cut, "2026-10-10 17-17-41_001_16358470_W.mp4"), "");
+        using var host = Start(settings);
+
+        var job = host.StartRebuild();
+        Assert.NotNull(job);
+        await WaitFinishedAsync(host, job);
+
+        Assert.Equal(JobState.Completed, job.State);
+        Assert.Equal(1, Assert.IsType<V1ImportSummary>(job.Result).Matches);
+        Assert.Single(Directory.GetFiles(_dir, "library.db.broken-*"));
+        SqliteConnection.ClearAllPools();
+        using var restarted = Start(settings);
+        Assert.Equal(1, restarted.Matches!.Count());
+    }
+
+    [Fact]
     public void StartV1ImportIfNeeded_does_nothing_without_v1_entries()
     {
         using var host = Start(V2Settings());

@@ -169,18 +169,8 @@
         <DataTemplate DataType="{x:Type vm:ShortsPageViewModel}">
             <views:ShortsPageView/>
         </DataTemplate>
-
-        <!-- まだ作っていないページ（フェーズ C で各ページに置き換える） -->
-        <DataTemplate DataType="{x:Type vm:PlaceholderPageViewModel}">
-            <DockPanel>
-                <Border DockPanel.Dock="Top" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="40,26,40,22">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="{Binding Title}" Style="{StaticResource PageTitleText}"/>
-                        <TextBlock Text="{Binding Description}" Style="{StaticResource PageSubtitleText}" Margin="16,0,0,0"/>
-                    </StackPanel>
-                </Border>
-                <TextBlock Text="このページは準備中です。" Foreground="{StaticResource MutedBrush}" Margin="40,32"/>
-            </DockPanel>
+        <DataTemplate DataType="{x:Type vm:SettingsPageViewModel}">
+            <views:SettingsPageView/>
         </DataTemplate>
 
         <!-- ジョブパネルの進行中・待機中の行（SCR-20-I01・I02） -->

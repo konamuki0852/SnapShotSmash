@@ -52,7 +52,7 @@ public sealed class ShellViewModelTests : IDisposable
     {
         var shell = CreateShell();
         shell.NavigateCommand.Execute(ShellPage.Shorts);
-        shell.DetailPage = new PlaceholderPageViewModel("詳細", "");
+        shell.DetailPage = new object(); // 中身は問わない（下の階層があること）
 
         shell.NavigateCommand.Execute(ShellPage.Shorts);
 

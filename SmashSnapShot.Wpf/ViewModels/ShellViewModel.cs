@@ -50,7 +50,7 @@ public partial class ShellViewModel : ObservableObject
             [ShellPage.Import] = ImportPage,
             [ShellPage.Library] = LibraryPage = new LibraryPageViewModel(host, this),
             [ShellPage.Shorts] = ShortsPage = new ShortsPageViewModel(host, this),
-            [ShellPage.Settings] = new PlaceholderPageViewModel("設定", "検出・保存先・YouTube 連携"),
+            [ShellPage.Settings] = SettingsPage = new SettingsPageViewModel(host, this),
         };
         notifyOnJobComplete = host.Settings.NotifyOnJobComplete;
         if (host.DbError is { } dbError)
@@ -104,6 +104,9 @@ public partial class ShellViewModel : ObservableObject
     /// <summary>③ ショート。</summary>
     public ShortsPageViewModel ShortsPage { get; }
 
+    /// <summary>設定。</summary>
+    public SettingsPageViewModel SettingsPage { get; }
+
     /// <summary>ページへ移る。いま表示中のページなら、開いている下の階層（確認画面など）を閉じて戻る。</summary>
     [RelayCommand]
     private void Navigate(ShellPage page)
@@ -139,6 +142,10 @@ public partial class ShellViewModel : ObservableObject
         else if (page == ShellPage.Shorts)
         {
             ShortsPage.OnShown();
+        }
+        else if (page == ShellPage.Settings)
+        {
+            SettingsPage.OnShown();
         }
     }
 

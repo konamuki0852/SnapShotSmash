@@ -16,11 +16,13 @@ public sealed class AppHost : IDisposable
     public const string V1ImportJobKey = "v1-import";
 
     private readonly Action _saveSettings;
+    private readonly string _dbPath;
 
-    private AppHost(AppSettings settings, Action saveSettings, LibraryDb? db, Exception? dbError, JobQueue jobs)
+    private AppHost(AppSettings settings, Action saveSettings, string dbPath, LibraryDb? db, Exception? dbError, JobQueue jobs)
     {
         Settings = settings;
         _saveSettings = saveSettings;
+        _dbPath = dbPath;
         Db = db;
         DbError = dbError;
         Jobs = jobs;
@@ -81,7 +83,7 @@ public sealed class AppHost : IDisposable
             error = ex;
         }
 
-        return new AppHost(settings, saveSettings, db, error, new JobQueue(uiContext));
+        return new AppHost(settings, saveSettings, dbPath, db, error, new JobQueue(uiContext));
     }
 
     /// <summary>
@@ -105,6 +107,54 @@ public sealed class AppHost : IDisposable
         catch (JobConflictException)
         {
             return null;
+        }
+    }
+
+    /// <summary>
+    /// 試合データの再構築ジョブを投入して返す（設定 SCR-19 の「試合データを再構築」・PRC-20）。先に DB を
+    /// <c>library.db.bak-rebuild-{日時}</c> に複製し、v1.x の登録情報と保存ルート配下の動画から組み立て直す。
+    /// 起動時に DB を開けなかったときは、その DB を <c>library.db.broken-{日時}</c> に改名して新しく作る
+    /// （この起動中は試合データを使えないまま。再起動で使える）。取り込みか再構築がもう進んでいるときは null。
+    /// </summary>
+    public Job? StartRebuild()
+    {
+        var importer = Importer;
+        var entries = Settings.ManagedFiles.ToList();
+        var saveRoot = Settings.SaveRoot;
+        try
+        {
+            return Jobs.Enqueue(JobKind.Import, "試合データの再構築", "保存ルートと v1.x の記録から", [V1ImportJobKey], _ =>
+            {
+                var now = DateTime.Now;
+                var cuts = VideosUnder(saveRoot, SavePathRule.CutFolderName);
+                var shorts = VideosUnder(saveRoot, SavePathRule.ShortFolderName);
+                var backup = $"{_dbPath}.bak-rebuild-{now:yyyyMMdd-HHmmss}";
+                if (importer is not null)
+                {
+                    return Task.FromResult<object?>(importer.Rebuild(entries, cuts, shorts, LastWriteTimeOrNull, ExistingThumbnailOrNull, now, backup));
+                }
+
+                SetBrokenDbAside(now);
+                using var fresh = LibraryDb.OpenFile(_dbPath);
+                return Task.FromResult<object?>(new V1Importer(fresh).Rebuild(entries, cuts, shorts, LastWriteTimeOrNull, ExistingThumbnailOrNull, now, backup));
+            });
+        }
+        catch (JobConflictException)
+        {
+            return null;
+        }
+    }
+
+    // 開けなかった DB（と WAL・共有メモリのファイル）を別名で残す
+    private void SetBrokenDbAside(DateTime now)
+    {
+        foreach (var suffix in (string[])["", "-wal", "-shm"])
+        {
+            var path = _dbPath + suffix;
+            if (File.Exists(path))
+            {
+                File.Move(path, $"{_dbPath}.broken-{now:yyyyMMdd-HHmmss}{suffix}");
+            }
         }
     }
 
@@ -142,6 +192,20 @@ public sealed class AppHost : IDisposable
     }
 
     private static DateTime? LastWriteTimeOrNull(string path) => File.Exists(path) ? File.GetLastWriteTime(path) : null;
+
+    // 保存ルートの「カット」「ショート」配下の動画（フォルダが無ければ空）
+    private static List<string> VideosUnder(string? saveRoot, string folderName)
+    {
+        if (string.IsNullOrWhiteSpace(saveRoot))
+        {
+            return [];
+        }
+
+        var folder = Path.Combine(saveRoot, folderName);
+        return Directory.Exists(folder)
+            ? [.. Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Where(VideoFileTypes.IsAllowed)]
+            : [];
+    }
 
     private static string? ExistingThumbnailOrNull(string path)
     {
