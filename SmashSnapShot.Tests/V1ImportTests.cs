@@ -1,5 +1,4 @@
 using System.IO;
-using Microsoft.Data.Sqlite;
 using SmashSnapShot.Wpf.Data;
 using SmashSnapShot.Wpf.Models;
 
@@ -17,8 +16,7 @@ public sealed class V1ImportTests : IDisposable
 
     public void Dispose()
     {
-        SqliteConnection.ClearAllPools();
-        Directory.Delete(_dir, recursive: true);
+        TestFolders.Delete(_dir);
     }
 
     // ---- 名前の解析（TC-20a） ----

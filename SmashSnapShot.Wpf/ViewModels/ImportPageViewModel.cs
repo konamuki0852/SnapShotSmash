@@ -47,7 +47,7 @@ public sealed partial class ImportPageViewModel : ObservableObject
     {
         _host = host;
         _shell = shell;
-        CreateAnalysis = path => new AnalyzeRecordingJob(path, _host.Settings.EffectiveDetection, _host.Settings.DefaultMyFighter).RunAsync;
+        CreateAnalysis = (path, parameters) => new AnalyzeRecordingJob(path, parameters, _host.Settings.DefaultMyFighter).RunAsync;
         host.Jobs.JobFinished += (_, job) =>
         {
             if (job.Kind is JobKind.Save or JobKind.Import or JobKind.Rejudge)
@@ -65,8 +65,8 @@ public sealed partial class ImportPageViewModel : ObservableObject
         RefreshSaved();
     }
 
-    /// <summary>解析ジョブの本体を作る（テストでは偽の本体に差し替える）。</summary>
-    internal Func<string, Func<JobContext, Task<object?>>> CreateAnalysis { get; set; }
+    /// <summary>解析ジョブの本体を作る（録画のパスと検出パラメータから。テストでは偽の本体に差し替える）。</summary>
+    internal Func<string, DetectionParameters, Func<JobContext, Task<object?>>> CreateAnalysis { get; set; }
 
     /// <summary>最近の取り込み（今回の起動中の取り込み→保存済みの録画、それぞれ新しい順）。</summary>
     public ObservableCollection<ImportItemViewModel> Items { get; } = [];
@@ -337,11 +337,18 @@ public sealed partial class ImportPageViewModel : ObservableObject
         }
     }
 
-    private void StartAnalysis(ImportItemViewModel item)
+    /// <summary>確認画面の「検出の調整」: 選んだ検出パラメータで、この録画だけ解析し直す。</summary>
+    public void Reanalyze(ImportItemViewModel item, DetectionParameters parameters) => StartAnalysis(item, parameters);
+
+    /// <summary>ジョブの対象の取り込み行（通知の「確認する」で確認画面を開く）。</summary>
+    public ImportItemViewModel? FindByJob(Job job) => _session.FirstOrDefault(i => i.Job == job);
+
+    private void StartAnalysis(ImportItemViewModel item, DetectionParameters? parameters = null)
     {
         try
         {
-            var job = _host.Jobs.Enqueue(JobKind.Analyze, "解析", item.FileName, [item.Path], CreateAnalysis(item.Path));
+            var job = _host.Jobs.Enqueue(JobKind.Analyze, "解析", item.FileName, [item.Path],
+                CreateAnalysis(item.Path, parameters ?? _host.Settings.EffectiveDetection));
             item.PropertyChanged -= OnItemChanged;
             item.PropertyChanged += OnItemChanged;
             item.AttachAnalysis(job);

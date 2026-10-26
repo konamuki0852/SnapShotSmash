@@ -1,5 +1,4 @@
 using System.IO;
-using Microsoft.Data.Sqlite;
 using SmashSnapShot.Wpf.Data;
 using SmashSnapShot.Wpf.Jobs;
 using SmashSnapShot.Wpf.Models;
@@ -27,8 +26,7 @@ public sealed class ShellViewModelTests : IDisposable
     public void Dispose()
     {
         _host.Dispose();
-        SqliteConnection.ClearAllPools();
-        Directory.Delete(_dir, recursive: true);
+        TestFolders.Delete(_dir);
     }
 
     private ShellViewModel CreateShell(bool ffmpeg = true) => new(_host, () => Task.FromResult(ffmpeg));

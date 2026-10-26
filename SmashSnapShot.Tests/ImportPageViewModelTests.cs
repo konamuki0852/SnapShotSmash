@@ -1,5 +1,4 @@
 using System.IO;
-using Microsoft.Data.Sqlite;
 using SmashSnapShot.Wpf.Data;
 using SmashSnapShot.Wpf.Jobs;
 using SmashSnapShot.Wpf.Models;
@@ -28,15 +27,14 @@ public sealed class ImportPageViewModelTests : IDisposable
     public void Dispose()
     {
         _host.Dispose();
-        SqliteConnection.ClearAllPools();
-        Directory.Delete(_dir, recursive: true);
+        TestFolders.Delete(_dir);
     }
 
     // 解析ジョブの本体は偽物にする（勝ち 2・負け 1 の 3 試合と、試合以外 1 区間）
     private (ShellViewModel Shell, ImportPageViewModel Page) Create(bool ffmpeg = true, Func<string, object?>? analyze = null)
     {
         var shell = new ShellViewModel(_host, () => Task.FromResult(ffmpeg));
-        shell.ImportPage.CreateAnalysis = path => _ =>
+        shell.ImportPage.CreateAnalysis = (path, _) => _ =>
         {
             Interlocked.Increment(ref _analyses);
             return Task.FromResult(analyze is null ? FakeAnalysis(path) : analyze(path));
@@ -140,7 +138,7 @@ public sealed class ImportPageViewModelTests : IDisposable
         Assert.NotNull(page.DuplicatePrompt);
         page.ResolveDuplicateCommand.Execute(DuplicateChoice.OpenExisting);
         await adding.WaitAsync(Timeout);
-        Assert.IsType<PlaceholderPageViewModel>(shell.DetailPage);
+        Assert.Same(item.Review, Assert.IsType<ReviewPageViewModel>(shell.DetailPage));
         Assert.Equal(1, _analyses);
 
         adding = page.AddFilesAsync([video]);
@@ -206,7 +204,7 @@ public sealed class ImportPageViewModelTests : IDisposable
     {
         var started = new TaskCompletionSource();
         var (_, page) = Create();
-        page.CreateAnalysis = _ => async context =>
+        page.CreateAnalysis = (_, _) => async context =>
         {
             started.SetResult();
             await Task.Delay(Timeout, context.Token);

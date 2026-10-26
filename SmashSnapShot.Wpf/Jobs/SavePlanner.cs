@@ -84,6 +84,18 @@ public static class SavePlanner
         return plan with { Items = items, Conflicts = [] };
     }
 
+    /// <summary>
+    /// 保存する区間に番号を付ける（PRC-03）。試合は録画内の番号のまま、試合以外の区間は録画内の最大の試合番号の後ろから
+    /// 時刻順に振る（試合 DB の番号は録画内で一意・1 以上のため）。並びは <paramref name="chosen"/> のまま。
+    /// </summary>
+    public static IReadOnlyList<AnalyzedSegment> WithSaveNumbers(AnalysisResult analysis, IEnumerable<AnalyzedSegment> chosen)
+    {
+        var list = chosen.ToList();
+        var next = analysis.Matches.Select(m => m.MatchNo ?? 0).DefaultIfEmpty(0).Max();
+        var extra = list.Where(s => s.MatchNo is null).OrderBy(s => s.StartSec).ToDictionary(s => s.Index, _ => ++next);
+        return [.. list.Select(s => s.MatchNo is null ? s with { MatchNo = extra[s.Index] } : s)];
+    }
+
     /// <summary>必要な容量の見積もり＝Σ（録画サイズ × 試合の長さ ÷ 録画の長さ）× 余裕。分からなければ 0。</summary>
     public static long EstimateBytes(long? recordingSize, double? recordingDuration, IEnumerable<double> durations)
     {

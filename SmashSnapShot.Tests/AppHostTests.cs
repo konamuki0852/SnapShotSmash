@@ -17,8 +17,7 @@ public sealed class AppHostTests : IDisposable
 
     public void Dispose()
     {
-        SqliteConnection.ClearAllPools();
-        Directory.Delete(_dir, recursive: true);
+        TestFolders.Delete(_dir);
     }
 
     private string DbPath => Path.Combine(_dir, "library.db");

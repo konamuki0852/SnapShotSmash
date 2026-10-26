@@ -107,11 +107,18 @@ public partial class ShellViewModel : ObservableObject
         }
     }
 
-    /// <summary>録画の取り込み結果の確認（SCR-15）を開く。</summary>
+    /// <summary>録画の取り込み結果の確認（SCR-15）を開く。確認中の内容は取り込み行が持ち続ける。</summary>
     public void OpenReview(ImportItemViewModel item)
     {
+        if (item.Analysis is null)
+        {
+            return;
+        }
+
+        item.Review ??= new ReviewPageViewModel(_host, this, item);
+        item.Review.OnShown();
         CurrentPage = ShellPage.Import;
-        DetailPage = new PlaceholderPageViewModel("取り込み結果の確認", item.FileName);
+        DetailPage = item.Review;
     }
 
     /// <summary>試合ライブラリ（SCR-16）を開く。録画を指定するとその録画の試合に絞る。</summary>
@@ -270,6 +277,12 @@ public partial class ShellViewModel : ObservableObject
     private void OpenJobResult(Job job)
     {
         IsJobPanelOpen = false;
+        if (job.Kind == JobKind.Analyze && ImportPage.FindByJob(job) is { CanReview: true } item)
+        {
+            OpenReview(item);
+            return;
+        }
+
         Navigate(job.Kind switch
         {
             JobKind.Analyze => ShellPage.Import,

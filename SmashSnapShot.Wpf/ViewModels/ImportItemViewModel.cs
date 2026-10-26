@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
+using SmashSnapShot.Wpf.Data;
 using SmashSnapShot.Wpf.Jobs;
 using SmashSnapShot.Wpf.Models;
 using SmashSnapShot.Wpf.Services;
@@ -25,7 +26,10 @@ public enum ImportState
 /// </summary>
 public sealed partial class ImportItemViewModel : ObservableObject
 {
+    private readonly List<SaveItem> _saved = [];
     private Job? _job;
+    private IReadOnlyList<SaveItem> _saving = [];
+    private MatchRepository? _matches;
 
     /// <summary>今回の起動中に取り込む録画の行。</summary>
     public ImportItemViewModel(string path, long? sizeBytes)
@@ -95,6 +99,12 @@ public sealed partial class ImportItemViewModel : ObservableObject
     /// <summary>この行の進行中のジョブ。</summary>
     public Job? Job => _job;
 
+    /// <summary>この起動中に保存し終えた区間（<see cref="AnalyzedSegment.Index"/>）。確認画面で「保存済み」にする。</summary>
+    public IReadOnlySet<int> SavedSegmentIndices => _saved.Select(s => s.Segment.Index).ToHashSet();
+
+    /// <summary>確認画面（確認中の修正を、画面を離れても保つ）。解析し直すと捨てる。</summary>
+    public ReviewPageViewModel? Review { get; set; }
+
     public string StateLabel => State switch
     {
         ImportState.Waiting => "解析待ち",
@@ -123,6 +133,8 @@ public sealed partial class ImportItemViewModel : ObservableObject
     {
         DetachJob();
         DiscardAnalysis();
+        _saved.Clear();
+        Review = null;
         _job = job;
         State = ImportState.Waiting;
         Progress = 0;
@@ -139,12 +151,127 @@ public sealed partial class ImportItemViewModel : ObservableObject
         Analysis = null;
     }
 
+    /// <summary>保存ジョブを結びつける（PRC-05）。終わったら保存できた試合を記録し、全部保存できたら「保存済み」にする。</summary>
+    internal void AttachSave(Job job, IReadOnlyList<SaveItem> items, MatchRepository? matches)
+    {
+        DetachJob();
+        _job = job;
+        _saving = items;
+        _matches = matches;
+        State = ImportState.Saving;
+        Progress = 0;
+        SummaryText = null;
+        ProgressText = "保存の順番を待っています";
+        job.PropertyChanged += OnSaveJobChanged;
+        SyncSave(job);
+    }
+
     private void DetachJob()
     {
         if (_job is not null)
         {
             _job.PropertyChanged -= OnAnalysisJobChanged;
+            _job.PropertyChanged -= OnSaveJobChanged;
             _job = null;
+        }
+    }
+
+    private void OnSaveJobChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (sender is Job job && job == _job && e.PropertyName is nameof(Job.State) or nameof(Job.Progress))
+        {
+            SyncSave(job);
+        }
+    }
+
+    private void SyncSave(Job job)
+    {
+        switch (job.State)
+        {
+            case JobState.Running:
+                Progress = job.Progress?.Fraction ?? 0;
+                ProgressText = job.Progress is { Current: int current, Total: int total }
+                    ? $"{current} / {total} 試合 ・ 保存中も他の作業を続けられます"
+                    : "保存中も他の作業を続けられます";
+                break;
+            case JobState.Completed when job.Result is SaveOutcome outcome:
+                var failed = outcome.Failures.Select(f => f.TargetPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                RecordSaved(_saving.Where(i => !failed.Contains(i.TargetPath)));
+                if (RecordingId is null && outcome.SavedMatchIds.Count > 0)
+                {
+                    RecordingId = TryGetRecordingId(outcome.SavedMatchIds[0]);
+                }
+
+                if (outcome.Failures.Count == 0)
+                {
+                    FinishSaved();
+                }
+                else
+                {
+                    ReturnToReview($"{outcome.SavedMatchIds.Count} 試合を保存しました。{outcome.Failures.Count} 試合は保存できませんでした（{outcome.Failures[0].Message}）。確認してもう一度保存できます。");
+                }
+
+                break;
+            case JobState.Canceled:
+                RecordSaved(_saving.Where(IsInLibrary));
+                ReturnToReview($"保存を中止しました（保存し終えた {_saved.Count} 試合は残ります）。");
+                break;
+            case JobState.Failed:
+                RecordSaved(_saving.Where(IsInLibrary));
+                var (summary, hint, _) = job.Error is null ? ("保存できませんでした。", "", "") : FriendlyError.Describe(job.Error);
+                ReturnToReview($"{summary} {hint}".Trim());
+                break;
+        }
+    }
+
+    private void RecordSaved(IEnumerable<SaveItem> items)
+    {
+        foreach (var item in items.Where(i => !_saved.Any(s => s.Segment.Index == i.Segment.Index)).ToList())
+        {
+            _saved.Add(item);
+        }
+    }
+
+    private void FinishSaved()
+    {
+        ProgressText = null;
+        SummaryText = ImportDisplay.SavedSummary(_saved.Count,
+            _saved.Count(s => s.Info.Outcome == MatchOutcome.Win), _saved.Count(s => s.Info.Outcome == MatchOutcome.Lose));
+        DiscardAnalysis();
+        Review = null;
+        State = ImportState.Saved;
+    }
+
+    private void ReturnToReview(string message)
+    {
+        ProgressText = null;
+        SummaryText = message;
+        State = ImportState.PendingReview;
+    }
+
+    private bool IsInLibrary(SaveItem item)
+    {
+        try
+        {
+            return _matches?.FindByClipPath(item.TargetPath) is not null;
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            AppLog.Error("Import.IsInLibrary", ex);
+            return false;
+        }
+    }
+
+    private long? TryGetRecordingId(long matchId)
+    {
+        try
+        {
+            return _matches?.Get(matchId)?.RecordingId;
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            AppLog.Error("Import.RecordingId", ex);
+            return null;
         }
     }
 
