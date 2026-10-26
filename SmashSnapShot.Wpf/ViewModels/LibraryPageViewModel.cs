@@ -48,8 +48,13 @@ public sealed record MatchShortItem(long Id, string FileName, bool Uploaded)
 /// </summary>
 public sealed partial class LibraryPageViewModel : ObservableObject
 {
-    /// <summary>カード格子の列数。</summary>
-    public const int Columns = 4;
+    /// <summary>カード 1 枚の目安の幅（一覧の幅から列数を決める）。</summary>
+    public const double CardWidth = 220;
+
+    /// <summary>列数の範囲。</summary>
+    public const int MinColumns = 2;
+
+    public const int MaxColumns = 6;
 
     /// <summary>v1.x 取り込みの案内を出し終えたことを記録する管理情報のキー。</summary>
     public const string ImportNoticeShownKey = "v1_import_notice_shown_at";
@@ -157,6 +162,33 @@ public sealed partial class LibraryPageViewModel : ObservableObject
         }
     }
 
+    /// <summary>絞り込みの丸ボタンの表示（現在の選択）。</summary>
+    public string PeriodText => SelectedPeriod.Label;
+
+    public string ShortFilterText => ShortFilter switch
+    {
+        ShortFilter.Made => "ショート作成済み",
+        ShortFilter.NotMade => "ショート未作成",
+        _ => "ショート",
+    };
+
+    public string SortText => Sort switch
+    {
+        MatchSort.OldestFirst => "古い順",
+        MatchSort.GspHighFirst => "世界戦闘力の高い順",
+        MatchSort.GspLowFirst => "世界戦闘力の低い順",
+        _ => "新しい順",
+    };
+
+    [RelayCommand]
+    private void SelectPeriod(PeriodOption option) => SelectedPeriod = option;
+
+    [RelayCommand]
+    private void SetShortFilter(ShortFilter value) => ShortFilter = value;
+
+    [RelayCommand]
+    private void SetSort(MatchSort value) => Sort = value;
+
     public bool HasFilters => Outcome != OutcomeFilter.All || ShortFilter != ShortFilter.All || OpponentOptions.Any(o => o.IsChecked)
         || !string.IsNullOrWhiteSpace(Search) || HasRecordingFilter;
 
@@ -255,6 +287,11 @@ public sealed partial class LibraryPageViewModel : ObservableObject
     [RelayCommand]
     private void FilterByOpponent(string name)
     {
+        if (name == StatsQuery.UnknownFighterLabel)
+        {
+            return; // キャラの分からない試合は相手キャラでは絞れない
+        }
+
         _suspendRefresh = true;
         foreach (var option in OpponentOptions)
         {
@@ -326,6 +363,32 @@ public sealed partial class LibraryPageViewModel : ObservableObject
 
     // ---- 一覧（SCR-16-I12・I13・I19） ----
 
+    /// <summary>カード格子の列数（一覧の幅から決める。既定 4）。</summary>
+    [ObservableProperty]
+    private int columns = 4;
+
+    /// <summary>一覧の幅が変わった: 列数を変え、行を組み直す（DB は読み直さない）。</summary>
+    public void SetColumns(int value)
+    {
+        value = Math.Clamp(value, MinColumns, MaxColumns);
+        if (value == Columns)
+        {
+            return;
+        }
+
+        Columns = value;
+        RebuildRows();
+    }
+
+    private void RebuildRows()
+    {
+        Rows.Clear();
+        foreach (var row in LibraryDisplay.BuildRows(_list, Sort is MatchSort.NewestFirst or MatchSort.OldestFirst, Columns))
+        {
+            Rows.Add(row);
+        }
+    }
+
     /// <summary>一覧の行（録画の見出しとカードの並び）。</summary>
     public ObservableCollection<LibraryRow> Rows { get; } = [];
 
@@ -339,6 +402,25 @@ public sealed partial class LibraryPageViewModel : ObservableObject
     /// <summary>絞り込みの結果が 0 件。</summary>
     [ObservableProperty]
     private bool isFilteredEmpty;
+
+    /// <summary>0 件のときの案内（絞り込みがあれば「条件に合う…」、期間だけなら「{期間}の試合はありません」）。</summary>
+    public string EmptyMessage => HasFilters ? "条件に合う試合がありません" : $"{LibraryDisplay.PeriodLabel(SelectedPeriod.Period)}の試合はありません";
+
+    public string EmptyActionText => HasFilters ? "絞り込みを解除" : "すべての期間を表示";
+
+    /// <summary>0 件の案内のボタン: 絞り込みを解除する、または期間を「すべて」にする。</summary>
+    [RelayCommand]
+    private void ResolveEmpty()
+    {
+        if (HasFilters)
+        {
+            ClearFilters();
+        }
+        else
+        {
+            SelectedPeriod = PeriodOptions.First(p => p.Period == StatsPeriod.All);
+        }
+    }
 
     /// <summary>一覧の件数（「128 試合」）。</summary>
     public string CountText => $"{_list.Count:N0} 試合";
@@ -628,9 +710,8 @@ public sealed partial class LibraryPageViewModel : ObservableObject
                 return;
             }
 
-            var notImported = summary.Missing + summary.Skipped;
-            ImportNotice = $"v1.x の試合 {summary.Matches} 件を取り込みました" +
-                (notImported > 0 ? $"（ファイルが見つからず取り込めなかったもの {notImported} 件）。" : "。") +
+            ImportNotice = $"v1.x の試合 {summary.Matches} 件" + (summary.Shorts > 0 ? $"とショート {summary.Shorts} 件" : "") + "を取り込みました" +
+                (summary.Missing > 0 ? $"（ファイルが見つからず取り込めなかったもの {summary.Missing} 件）。" : "。") +
                 "勝敗が分からない試合は「判定し直す」で判定できます。";
         }
         catch (Exception ex) when (ex is DbException or JsonException)
@@ -691,12 +772,7 @@ public sealed partial class LibraryPageViewModel : ObservableObject
                 _anchor = _cards.GetValueOrDefault(_anchor.Record.Id);
             }
 
-            Rows.Clear();
-            foreach (var row in LibraryDisplay.BuildRows(_list, Sort is MatchSort.NewestFirst or MatchSort.OldestFirst, Columns))
-            {
-                Rows.Add(row);
-            }
-
+            RebuildRows();
             RecordingFilterText = RecordingFilter is not null && records.Count > 0
                 ? $"{LibraryDisplay.RecordingHeader(records[0].RecordedAt)}の試合だけを表示しています"
                 : RecordingFilter is not null ? "この録画の試合だけを表示しています" : null;
@@ -714,7 +790,12 @@ public sealed partial class LibraryPageViewModel : ObservableObject
         OnPropertyChanged(nameof(Matches));
         OnPropertyChanged(nameof(CountText));
         OnPropertyChanged(nameof(HasFilters));
+        OnPropertyChanged(nameof(EmptyMessage));
+        OnPropertyChanged(nameof(EmptyActionText));
         OnPropertyChanged(nameof(OpponentFilterText));
+        OnPropertyChanged(nameof(PeriodText));
+        OnPropertyChanged(nameof(ShortFilterText));
+        OnPropertyChanged(nameof(SortText));
         NotifySelection();
     }
 

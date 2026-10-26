@@ -47,6 +47,20 @@ public sealed class ShellViewModelTests : IDisposable
         Assert.Same(import, shell.CurrentPageViewModel);
     }
 
+    [Fact]
+    public void Navigating_closes_the_detail_page_even_to_the_same_page()
+    {
+        var shell = CreateShell();
+        var match = new MatchRecord(1, 1, "rec", null, DateTime.Today, 1, 0, 60, 60, DateTime.Today, @"C:\clip.mp4", null, MatchInfo.Empty, false, DateTime.Today);
+
+        shell.OpenStudio(match);
+        Assert.Equal(ShellPage.Shorts, shell.CurrentPage);
+        Assert.NotNull(shell.DetailPage);
+
+        shell.NavigateCommand.Execute(ShellPage.Shorts);
+        Assert.Null(shell.DetailPage);
+    }
+
     // ---- バッジ・準備状況 ----
 
     [Fact]

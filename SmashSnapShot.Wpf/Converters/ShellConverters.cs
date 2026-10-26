@@ -20,6 +20,16 @@ public class EnumEqualsConverter : IValueConverter
         value is true && parameter is string name ? Enum.Parse(targetType, name) : Binding.DoNothing;
 }
 
+/// <summary>列挙値 ⇔ セグメント・選択欄の番号（列挙値の数値をそのまま番号にする）。</summary>
+public class EnumToIndexConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+        value is Enum e ? System.Convert.ToInt32(e, CultureInfo.InvariantCulture) : -1;
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        value is int index && index >= 0 ? Enum.ToObject(targetType, index) : Binding.DoNothing;
+}
+
 /// <summary>bool ⇔ 2 択のセグメントの番号（false=0・true=1）。</summary>
 public class BoolToIndexConverter : IValueConverter
 {
@@ -28,11 +38,21 @@ public class BoolToIndexConverter : IValueConverter
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => value is 1;
 }
 
-/// <summary>正の数なら Visible（0 件のバッジを隠す）。</summary>
+/// <summary>正の数なら Visible（0 件のバッジを隠す）。パラメータ "Invert" で 0 件のときだけ Visible（空の案内）。</summary>
 public class PositiveToVisibilityConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
-        value is int n && n > 0 ? Visibility.Visible : Visibility.Collapsed;
+        (value is int n && n > 0) != parameter is "Invert" ? Visibility.Visible : Visibility.Collapsed;
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>列挙値がパラメータ（名前）と一致すれば Visible。</summary>
+public class EnumToVisibilityConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+        value is Enum e && parameter is string name && e.ToString() == name ? Visibility.Visible : Visibility.Collapsed;
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
         throw new NotSupportedException();

@@ -1,0 +1,805 @@
+<UserControl x:Class="SmashSnapShot.Wpf.Views.LibraryPageView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="clr-namespace:MaterialControls;assembly=MaterialControls"
+             xmlns:vm="clr-namespace:SmashSnapShot.Wpf.ViewModels"
+             xmlns:models="clr-namespace:SmashSnapShot.Wpf.Models"
+             xmlns:controls="clr-namespace:SmashSnapShot.Wpf.Controls"
+             Foreground="{StaticResource TextBrush}">
+    <UserControl.Resources>
+        <SolidColorBrush x:Key="PillWinBgBrush" Color="#16301D"/>
+        <SolidColorBrush x:Key="PillLoseBgBrush" Color="#2B2F38"/>
+        <SolidColorBrush x:Key="GspBrush" Color="#F2C14E"/>
+
+        <Style x:Key="LinkText" TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.4"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="AccentLinkText" TargetType="Button" BasedOn="{StaticResource LinkText}">
+            <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
+        </Style>
+        <Style x:Key="Tile" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Padding" Value="20,14"/>
+            <Setter Property="Margin" Value="0,0,12,0"/>
+        </Style>
+        <Style x:Key="TileTitle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+        <Style x:Key="TileValue" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="28"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Margin" Value="0,4,0,0"/>
+        </Style>
+        <Style x:Key="DetailLabel" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="DetailValue" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+        <Style x:Key="PanelButton" TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" Background="Transparent" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+                                CornerRadius="18" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{StaticResource Surface2Brush}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="FilterToggle" TargetType="ToggleButton">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="bd" Background="Transparent" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+                                CornerRadius="18" Padding="16,8">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{StaticResource Surface2Brush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 絞り込みの選択肢のポップアップ -->
+        <Style x:Key="PopupPanel" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="6"/>
+            <Setter Property="Margin" Value="0,4,0,0"/>
+            <Setter Property="MinWidth" Value="160"/>
+        </Style>
+        <Style x:Key="PopupOption" TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" Background="Transparent" CornerRadius="6" Padding="12,7">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{StaticResource Surface2Brush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- カードを押せる（Enter/Space・支援技術でも選べる）ようにする入れ物 -->
+        <Style x:Key="CardButton" TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <ContentPresenter/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 試合カード（SCR-16-I13） -->
+        <DataTemplate x:Key="MatchCard" DataType="{x:Type vm:LibraryMatchViewModel}">
+            <Button Style="{StaticResource CardButton}" Click="Card_Click" AutomationProperties.Name="{Binding AutomationName}"
+                    ToolTip="クリックで選ぶ（Ctrl で追加・Shift で範囲）">
+            <Border x:Name="Card" Margin="6" CornerRadius="12" Background="{StaticResource SurfaceBrush}"
+                    BorderBrush="{StaticResource LineBrush}" BorderThickness="2" ClipToBounds="True">
+                <StackPanel>
+                    <Grid Height="128">
+                        <Border Background="Black">
+                            <Image Source="{Binding Record.ThumbPath, Converter={StaticResource PathToThumb}}" Stretch="UniformToFill"/>
+                        </Border>
+                        <Border x:Name="Pill" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10" CornerRadius="10"
+                                Padding="9,2,9,3" Background="#CC14161A" BorderThickness="1" BorderBrush="Transparent">
+                            <TextBlock x:Name="PillText" Text="{Binding OutcomeLabel}" FontSize="12" FontWeight="Bold"/>
+                        </Border>
+                        <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10" CornerRadius="8" Padding="7,1,7,2" Background="#CC14161A">
+                            <TextBlock Text="{Binding NumberText}" FontSize="12" FontWeight="Bold"/>
+                        </Border>
+                        <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10" CornerRadius="8" Padding="7,1,7,2"
+                                Background="{StaticResource WarnBgBrush}" BorderBrush="{StaticResource WarnBrush}" BorderThickness="1"
+                                Visibility="{Binding IsFileMissing, Converter={StaticResource BoolVis}}">
+                            <TextBlock Text="ファイルなし" FontSize="11" Foreground="{StaticResource WarnBrush}"/>
+                        </Border>
+                    </Grid>
+                    <Grid Margin="14,10,12,2">
+                        <TextBlock Text="{Binding OpponentLabel}" FontSize="15" FontWeight="Bold" TextTrimming="CharacterEllipsis" Margin="0,0,48,0"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE8EA;" FontSize="13" Foreground="#6EA8FE" ToolTip="ショート作成済み"
+                                       Visibility="{Binding HasShort, Converter={StaticResource BoolVis}}"/>
+                            <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE714;" FontSize="13" Foreground="{StaticResource AccentBrush}"
+                                       Margin="8,0,0,0" ToolTip="YouTube に投稿済み" Visibility="{Binding IsUploaded, Converter={StaticResource BoolVis}}"/>
+                        </StackPanel>
+                    </Grid>
+                    <Grid Margin="14,2,14,12">
+                        <TextBlock Text="{Binding MetaText}" FontSize="12" Foreground="{StaticResource MutedBrush}"/>
+                        <TextBlock HorizontalAlignment="Right" FontSize="13">
+                            <Run Text="GSP " Foreground="{StaticResource MutedBrush}"/><Run Text="{Binding GspLabel, Mode=OneWay}" Foreground="{StaticResource GspBrush}" FontWeight="SemiBold"/>
+                        </TextBlock>
+                    </Grid>
+                </StackPanel>
+            </Border>
+            </Button>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                    <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Outcome}" Value="{x:Static models:MatchOutcome.Win}">
+                    <Setter TargetName="Pill" Property="Background" Value="{StaticResource PillWinBgBrush}"/>
+                    <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource SuccessBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Outcome}" Value="{x:Static models:MatchOutcome.Lose}">
+                    <Setter TargetName="Pill" Property="Background" Value="{StaticResource PillLoseBgBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Outcome}" Value="{x:Static models:MatchOutcome.Unknown}">
+                    <Setter TargetName="Pill" Property="BorderBrush" Value="{StaticResource MutedBrush}"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- 一覧の行（録画の見出し・カードの並び） -->
+        <DataTemplate DataType="{x:Type vm:LibraryHeaderRow}">
+            <StackPanel Orientation="Horizontal" Margin="0,14,0,4">
+                <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="Bold"/>
+                <TextBlock Text="{Binding Summary}" FontSize="13" Foreground="{StaticResource MutedBrush}" Margin="12,0,0,0" VerticalAlignment="Bottom"/>
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:LibraryCardRow}">
+            <ItemsControl ItemsSource="{Binding Cards}" ItemTemplate="{StaticResource MatchCard}" Focusable="False" Margin="-6,0">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Columns="{Binding DataContext.Columns, RelativeSource={RelativeSource AncestorType=UserControl}}" Rows="1"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+            </ItemsControl>
+        </DataTemplate>
+
+        <!-- 戦績の表の行 -->
+        <DataTemplate x:Key="FighterRow" DataType="{x:Type models:FighterStat}">
+            <Grid Margin="0,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="70"/>
+                    <ColumnDefinition Width="90"/>
+                    <ColumnDefinition Width="150"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Name}" FontSize="14" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Grid.Column="1" FontSize="14" HorizontalAlignment="Right">
+                    <Run Text="{Binding Matches, Mode=OneWay}"/><Run Text=" 試合" Foreground="{StaticResource MutedBrush}"/>
+                </TextBlock>
+                <TextBlock Grid.Column="2" FontSize="14" HorizontalAlignment="Right" Foreground="{StaticResource MutedBrush}">
+                    <Run Text="{Binding Wins, Mode=OneWay}"/><Run Text=" 勝 "/><Run Text="{Binding Losses, Mode=OneWay}"/><Run Text=" 敗"/>
+                </TextBlock>
+                <Grid Grid.Column="3" Margin="16,0,0,0">
+                    <ProgressBar Style="{StaticResource MainProgressBar}" Height="6" Maximum="1" Value="{Binding WinRate, Mode=OneWay, TargetNullValue=0}"
+                                 Foreground="{StaticResource SuccessBrush}" Margin="0,0,46,0" VerticalAlignment="Center"/>
+                    <TextBlock HorizontalAlignment="Right" FontSize="13" Text="{Binding WinRate, StringFormat={}{0:P0}, TargetNullValue=—}"/>
+                </Grid>
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid>
+        <DockPanel>
+            <!-- 見出しと検索（I01） -->
+            <Border DockPanel.Dock="Top" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="40,18,32,14">
+                <Grid>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="② 試合" Style="{StaticResource PageTitleText}"/>
+                        <TextBlock Text="保存した試合のライブラリと戦績" Style="{StaticResource PageSubtitleText}" Margin="16,0,0,0"/>
+                    </StackPanel>
+                    <m:MaterialTextField HorizontalAlignment="Right" Width="340" Variant="Outlined" Label="相手キャラ・日付などで検索"
+                                         LeadingIcon="&#xE721;" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}"/>
+                </Grid>
+            </Border>
+
+            <!-- v1.x 取り込みの案内・録画での絞り込み -->
+            <Border DockPanel.Dock="Top" Background="{StaticResource WarnBgBrush}" Padding="40,10,32,10"
+                    Visibility="{Binding ImportNotice, Converter={StaticResource NotNullVis}}">
+                <Grid>
+                    <TextBlock Text="{Binding ImportNotice}" TextWrapping="Wrap" Margin="0,0,80,0" VerticalAlignment="Center"/>
+                    <Button Style="{StaticResource LinkText}" HorizontalAlignment="Right" Command="{Binding DismissImportNoticeCommand}">
+                        <TextBlock Text="閉じる"/>
+                    </Button>
+                </Grid>
+            </Border>
+
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Margin="40,20,32,0">
+                    <!-- 統計タイル（I02〜I05） -->
+                    <Grid DockPanel.Dock="Top">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="1.25*"/>
+                            <ColumnDefinition Width="1.6*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource Tile}">
+                            <StackPanel>
+                                <TextBlock Text="{Binding MatchesTileTitle}" Style="{StaticResource TileTitle}"/>
+                                <TextBlock Text="{Binding Summary.Matches, StringFormat={}{0:N0}}" Style="{StaticResource TileValue}"/>
+                                <TextBlock Text="{Binding SessionsText}" Style="{StaticResource TileTitle}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="1" Style="{StaticResource Tile}">
+                            <StackPanel>
+                                <TextBlock Text="勝率" Style="{StaticResource TileTitle}"/>
+                                <Grid>
+                                    <TextBlock Text="{Binding WinRateText}" Style="{StaticResource TileValue}"/>
+                                    <ProgressBar Style="{StaticResource MainProgressBar}" Height="6" Maximum="1" Value="{Binding WinRateValue, Mode=OneWay}"
+                                                 Foreground="{StaticResource SuccessBrush}" Margin="92,8,0,0" VerticalAlignment="Center"/>
+                                </Grid>
+                                <TextBlock Text="{Binding RecordText}" Style="{StaticResource TileTitle}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="2" Style="{StaticResource Tile}">
+                            <StackPanel>
+                                <TextBlock Text="世界戦闘力" Style="{StaticResource TileTitle}"/>
+                                <Grid>
+                                    <TextBlock Text="{Binding GspLatestText}" Style="{StaticResource TileValue}"/>
+                                    <controls:Sparkline Values="{Binding TrendValues}" Stroke="{StaticResource GspBrush}" Height="34" Margin="170,6,0,0"/>
+                                </Grid>
+                                <TextBlock x:Name="GspChange" Text="{Binding GspChangeText}" FontSize="13">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{StaticResource SuccessBrush}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsGspDown}" Value="True">
+                                                    <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="3" Style="{StaticResource Tile}" Margin="0">
+                            <StackPanel>
+                                <TextBlock Text="ショート候補" Style="{StaticResource TileTitle}"/>
+                                <TextBlock Text="{Binding ShortCandidatesText}" Style="{StaticResource TileValue}"/>
+                                <Button Style="{StaticResource AccentLinkText}" HorizontalAlignment="Left" Command="{Binding ShowShortCandidatesCommand}">
+                                    <TextBlock Text="未作成の勝ち試合 ›" FontSize="13"/>
+                                </Button>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <!-- 表示の切替と絞り込み（I06〜I11） -->
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,16,0,6" Orientation="Horizontal">
+                        <m:MaterialSegmentedButton SelectedIndex="{Binding View, Converter={StaticResource EnumToIndex}, Mode=TwoWay}" Margin="0,0,16,8">
+                            <m:MaterialSegment Content="試合一覧"/>
+                            <m:MaterialSegment Content="戦績"/>
+                        </m:MaterialSegmentedButton>
+                        <Grid Margin="0,0,8,8" ToolTip="統計と一覧の期間">
+                            <ToggleButton x:Name="PeriodToggle" Style="{StaticResource FilterToggle}" AutomationProperties.Name="期間を選ぶ">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding PeriodText}"/>
+                                    <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE70D;" FontSize="10" Margin="8,2,0,0"/>
+                                </StackPanel>
+                            </ToggleButton>
+                            <Popup IsOpen="{Binding IsChecked, ElementName=PeriodToggle}" StaysOpen="False" PlacementTarget="{Binding ElementName=PeriodToggle}"
+                                   Placement="Bottom" AllowsTransparency="True">
+                                <Border Style="{StaticResource PopupPanel}" ButtonBase.Click="PopupOption_Click" Tag="{Binding ElementName=PeriodToggle}">
+                                    <ItemsControl ItemsSource="{Binding PeriodOptions}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type vm:PeriodOption}">
+                                                <Button Style="{StaticResource PopupOption}" Content="{Binding Label}"
+                                                        Command="{Binding DataContext.SelectPeriodCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}"/>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,12,8" Visibility="{Binding IsCustomPeriod, Converter={StaticResource BoolVis}}">
+                            <DatePicker SelectedDate="{Binding CustomFrom}" Width="130"/>
+                            <TextBlock Text="〜" VerticalAlignment="Center" Margin="6,0"/>
+                            <DatePicker SelectedDate="{Binding CustomTo}" Width="130"/>
+                        </StackPanel>
+                        <m:MaterialSegmentedButton SelectedIndex="{Binding Outcome, Converter={StaticResource EnumToIndex}, Mode=TwoWay}" Margin="0,0,8,8">
+                            <m:MaterialSegment Content="すべて"/>
+                            <m:MaterialSegment Content="勝ち"/>
+                            <m:MaterialSegment Content="負け"/>
+                            <m:MaterialSegment Content="判定不可"/>
+                        </m:MaterialSegmentedButton>
+                        <Grid Margin="0,0,8,8">
+                            <ToggleButton x:Name="OpponentToggle" Style="{StaticResource FilterToggle}" AutomationProperties.Name="相手キャラで絞る">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding OpponentFilterText}" MaxWidth="160" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE70D;" FontSize="10" Margin="8,2,0,0"/>
+                                </StackPanel>
+                            </ToggleButton>
+                            <Popup IsOpen="{Binding IsChecked, ElementName=OpponentToggle}" StaysOpen="False" PlacementTarget="{Binding ElementName=OpponentToggle}"
+                                   Placement="Bottom" AllowsTransparency="True">
+                                <Border Style="{StaticResource PopupPanel}" MinWidth="220">
+                                    <StackPanel>
+                                        <TextBlock Text="期間内に試合のある相手（複数選べます）" Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,0,0,6"/>
+                                        <TextBlock Text="まだ試合がありません" Foreground="{StaticResource MutedBrush}"
+                                                   Visibility="{Binding OpponentOptions.Count, Converter={StaticResource PositiveVis}, ConverterParameter=Invert}"/>
+                                        <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto">
+                                            <ItemsControl ItemsSource="{Binding OpponentOptions}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate DataType="{x:Type vm:OpponentOption}">
+                                                        <m:MaterialCheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked}" Margin="0,2"
+                                                                            Command="{Binding DataContext.OpponentsChangedCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </ScrollViewer>
+                                    </StackPanel>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <Grid Margin="0,0,8,8" ToolTip="ショートを作ったか">
+                            <ToggleButton x:Name="ShortToggle" Style="{StaticResource FilterToggle}" AutomationProperties.Name="ショートで絞る">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding ShortFilterText}"/>
+                                    <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE70D;" FontSize="10" Margin="8,2,0,0"/>
+                                </StackPanel>
+                            </ToggleButton>
+                            <Popup IsOpen="{Binding IsChecked, ElementName=ShortToggle}" StaysOpen="False" PlacementTarget="{Binding ElementName=ShortToggle}"
+                                   Placement="Bottom" AllowsTransparency="True">
+                                <Border Style="{StaticResource PopupPanel}" ButtonBase.Click="PopupOption_Click" Tag="{Binding ElementName=ShortToggle}">
+                                    <StackPanel>
+                                        <Button Style="{StaticResource PopupOption}" Content="すべて" Command="{Binding SetShortFilterCommand}"
+                                                CommandParameter="{x:Static models:ShortFilter.All}"/>
+                                        <Button Style="{StaticResource PopupOption}" Content="ショート作成済み" Command="{Binding SetShortFilterCommand}"
+                                                CommandParameter="{x:Static models:ShortFilter.Made}"/>
+                                        <Button Style="{StaticResource PopupOption}" Content="ショート未作成" Command="{Binding SetShortFilterCommand}"
+                                                CommandParameter="{x:Static models:ShortFilter.NotMade}"/>
+                                    </StackPanel>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <Grid Margin="0,0,8,8">
+                            <ToggleButton x:Name="SortToggle" Style="{StaticResource FilterToggle}" AutomationProperties.Name="並べ替えを選ぶ">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding SortText}"/>
+                                    <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE70D;" FontSize="10" Margin="8,2,0,0"/>
+                                </StackPanel>
+                            </ToggleButton>
+                            <Popup IsOpen="{Binding IsChecked, ElementName=SortToggle}" StaysOpen="False" PlacementTarget="{Binding ElementName=SortToggle}"
+                                   Placement="Bottom" AllowsTransparency="True">
+                                <Border Style="{StaticResource PopupPanel}" ButtonBase.Click="PopupOption_Click" Tag="{Binding ElementName=SortToggle}">
+                                    <StackPanel>
+                                        <Button Style="{StaticResource PopupOption}" Content="新しい順" Command="{Binding SetSortCommand}"
+                                                CommandParameter="{x:Static models:MatchSort.NewestFirst}"/>
+                                        <Button Style="{StaticResource PopupOption}" Content="古い順" Command="{Binding SetSortCommand}"
+                                                CommandParameter="{x:Static models:MatchSort.OldestFirst}"/>
+                                        <Button Style="{StaticResource PopupOption}" Content="世界戦闘力の高い順" Command="{Binding SetSortCommand}"
+                                                CommandParameter="{x:Static models:MatchSort.GspHighFirst}"/>
+                                        <Button Style="{StaticResource PopupOption}" Content="世界戦闘力の低い順" Command="{Binding SetSortCommand}"
+                                                CommandParameter="{x:Static models:MatchSort.GspLowFirst}"/>
+                                    </StackPanel>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <Button Style="{StaticResource AccentLinkText}" Margin="4,0,0,8" Command="{Binding ClearFiltersCommand}"
+                                Visibility="{Binding HasFilters, Converter={StaticResource BoolVis}}">
+                            <TextBlock Text="絞り込みを解除"/>
+                        </Button>
+                    </WrapPanel>
+
+                    <Grid DockPanel.Dock="Top" Margin="0,0,0,4">
+                        <TextBlock Text="{Binding CountText}" Foreground="{StaticResource MutedBrush}" FontSize="13"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Visibility="{Binding HasRecordingFilter, Converter={StaticResource BoolVis}}">
+                            <TextBlock Text="{Binding RecordingFilterText}" FontSize="13" Foreground="{StaticResource WarnBrush}" VerticalAlignment="Center"/>
+                            <Button Style="{StaticResource AccentLinkText}" Margin="12,0,0,0" Command="{Binding ClearRecordingFilterCommand}">
+                                <TextBlock Text="すべての試合を表示" FontSize="13"/>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+
+                </StackPanel>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="400"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid Margin="40,0,16,0">
+                        <!-- 試合一覧（I12・I13。行ごとに仮想化） -->
+                        <ItemsControl x:Name="RowsList" ItemsSource="{Binding Rows}" Focusable="False" SizeChanged="RowsList_SizeChanged"
+                                      VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                                      VirtualizingPanel.ScrollUnit="Pixel" ScrollViewer.CanContentScroll="True"
+                                      Visibility="{Binding View, Converter={StaticResource EnumToVis}, ConverterParameter=Matches}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <VirtualizingStackPanel/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.Template>
+                                <ControlTemplate TargetType="ItemsControl">
+                                    <ScrollViewer CanContentScroll="True" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
+                                                  Padding="0,0,0,24" Focusable="False">
+                                        <ItemsPresenter/>
+                                    </ScrollViewer>
+                                </ControlTemplate>
+                            </ItemsControl.Template>
+                        </ItemsControl>
+
+                        <!-- 空状態（I19） -->
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
+                                    Visibility="{Binding IsLibraryEmpty, Converter={StaticResource BoolVis}}">
+                            <TextBlock Text="まだ試合がありません" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center"/>
+                            <TextBlock Text="録画を取り込んで試合を保存すると、ここに並びます。" Foreground="{StaticResource MutedBrush}" Margin="0,6,0,16"
+                                       HorizontalAlignment="Center"/>
+                            <m:MaterialButton Content="録画を取り込む" Variant="Filled" HorizontalAlignment="Center" Command="{Binding GoImportCommand}"/>
+                        </StackPanel>
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
+                                    Visibility="{Binding IsFilteredEmpty, Converter={StaticResource BoolVis}}">
+                            <TextBlock Text="{Binding EmptyMessage}" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center"/>
+                            <m:MaterialButton Content="{Binding EmptyActionText}" Variant="Outlined" HorizontalAlignment="Center" Margin="0,14,0,0"
+                                              Command="{Binding ResolveEmptyCommand}"/>
+                        </StackPanel>
+
+                        <!-- 戦績（I15〜I17） -->
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding View, Converter={StaticResource EnumToVis}, ConverterParameter=Stats}">
+                            <StackPanel Margin="0,8,0,32">
+                                <Border Style="{StaticResource Tile}" Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <Grid>
+                                            <TextBlock Text="世界戦闘力の推移（試合順）" FontSize="15" FontWeight="Bold"/>
+                                            <TextBlock HorizontalAlignment="Right" Foreground="{StaticResource MutedBrush}">
+                                                <Run Text="最新 "/><Run Text="{Binding GspLatestText, Mode=OneWay}" Foreground="{StaticResource GspBrush}"/>
+                                                <Run Text="  "/><Run Text="{Binding GspChangeText, Mode=OneWay}"/>
+                                            </TextBlock>
+                                        </Grid>
+                                        <controls:Sparkline Values="{Binding TrendValues}" Stroke="{StaticResource GspBrush}" ShowArea="True" Height="160" Margin="0,12,0,0"/>
+                                        <TextBlock Text="世界戦闘力の分かる試合がありません" Foreground="{StaticResource MutedBrush}" Margin="0,8,0,0"
+                                                   Visibility="{Binding TrendValues.Count, Converter={StaticResource PositiveVis}, ConverterParameter=Invert}"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Tile}" Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <TextBlock Text="日ごとの勝率" FontSize="15" FontWeight="Bold" Margin="0,0,0,10"/>
+                                        <ItemsControl ItemsSource="{Binding DailyStats}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="{x:Type models:DailyStat}">
+                                                    <Grid Margin="0,3">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="110"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="160"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Text="{Binding Date, StringFormat={}{0:M/d（ddd）}, ConverterCulture=ja-JP}" FontSize="13"/>
+                                                        <ProgressBar Grid.Column="1" Style="{StaticResource MainProgressBar}" Height="8" Maximum="1"
+                                                                     Value="{Binding WinRate, Mode=OneWay, TargetNullValue=0}" Foreground="{StaticResource SuccessBrush}"
+                                                                     VerticalAlignment="Center"/>
+                                                        <TextBlock Grid.Column="2" HorizontalAlignment="Right" FontSize="13" Foreground="{StaticResource MutedBrush}">
+                                                            <Run Text="{Binding WinRate, Mode=OneWay, StringFormat={}{0:P0}, TargetNullValue=—}" Foreground="{StaticResource TextBrush}"/>
+                                                            <Run Text="（"/><Run Text="{Binding Wins, Mode=OneWay}"/><Run Text=" 勝 "/><Run Text="{Binding Losses, Mode=OneWay}"/><Run Text=" 敗）"/>
+                                                        </TextBlock>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Tile}" Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,8">
+                                            <TextBlock Text="相手キャラ別" FontSize="15" FontWeight="Bold"/>
+                                            <TextBlock Text="行を選ぶとその相手との試合一覧へ" HorizontalAlignment="Right" Foreground="{StaticResource MutedBrush}" FontSize="12"/>
+                                        </Grid>
+                                        <ItemsControl ItemsSource="{Binding OpponentStats}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="{x:Type models:FighterStat}">
+                                                    <Button Style="{StaticResource LinkText}" HorizontalContentAlignment="Stretch" Foreground="{StaticResource TextBrush}"
+                                                            Command="{Binding DataContext.FilterByOpponentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding Name}">
+                                                        <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource FighterRow}"/>
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Tile}" Margin="0">
+                                    <StackPanel>
+                                        <TextBlock Text="自分キャラ別" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
+                                        <ItemsControl ItemsSource="{Binding MyFighterStats}" ItemTemplate="{StaticResource FighterRow}"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+
+                <!-- 詳細パネル（I14・I18） -->
+                <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="8,4,32,32">
+                        <Border Style="{StaticResource Card}" Padding="24,20"
+                                Visibility="{Binding SelectedCount, Converter={StaticResource PositiveVis}, ConverterParameter=Invert}">
+                            <TextBlock Text="試合を選ぶと、ここに詳細が出ます。Ctrl で追加・Shift で範囲を選ぶと、まとめて判定し直したり外したりできます。"
+                                       TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"/>
+                        </Border>
+
+                        <!-- 1 件選択 -->
+                        <Border Style="{StaticResource Card}" Padding="0" ClipToBounds="True"
+                                Visibility="{Binding IsSingleSelection, Converter={StaticResource BoolVis}}">
+                            <StackPanel>
+                                <Grid Height="190">
+                                    <Border Background="Black" CornerRadius="14,14,0,0">
+                                        <Image Source="{Binding SelectedMatch.Record.ThumbPath, Converter={StaticResource PathToThumbLarge}}" Stretch="UniformToFill"/>
+                                    </Border>
+                                    <Button Style="{StaticResource LinkText}" HorizontalAlignment="Center" VerticalAlignment="Center" Command="{Binding PlayCommand}"
+                                            AutomationProperties.Name="試合を再生" ToolTip="既定のアプリで再生">
+                                        <Border Width="64" Height="64" CornerRadius="32" Background="#AA14161A">
+                                            <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE768;" FontSize="24" Foreground="White"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                                        </Border>
+                                    </Button>
+                                    <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="12" CornerRadius="6" Padding="7,1,7,2" Background="#CC14161A">
+                                        <TextBlock Text="{Binding SelectedMatch.MetaText}" FontSize="12"/>
+                                    </Border>
+                                </Grid>
+                                <StackPanel Margin="24,18,24,22">
+                                    <Grid>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding DetailTitle}" FontSize="22" FontWeight="Bold"/>
+                                            <Border CornerRadius="10" Padding="9,2,9,3" Margin="12,0,0,0" VerticalAlignment="Center" Background="{StaticResource Surface2Brush}">
+                                                <TextBlock Text="{Binding SelectedMatch.OutcomeLabel}" FontSize="12" FontWeight="Bold"/>
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding SelectedMatch.NumberText}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                   Foreground="{StaticResource MutedBrush}"/>
+                                    </Grid>
+                                    <Border Background="{StaticResource WarnBgBrush}" CornerRadius="8" Padding="12,8" Margin="0,12,0,0"
+                                            Visibility="{Binding SelectedMatch.IsFileMissing, Converter={StaticResource BoolVis}}">
+                                        <TextBlock Text="試合ファイルが見つかりません（移動・削除、または外付けドライブが外れている可能性）。試合情報と統計には残ります。"
+                                                   TextWrapping="Wrap" Foreground="{StaticResource WarnBrush}" FontSize="12"/>
+                                    </Border>
+                                    <Grid Margin="0,14,0,0">
+                                        <TextBlock Text="世界戦闘力" Style="{StaticResource DetailLabel}"/>
+                                        <TextBlock Text="{Binding SelectedMatch.GspLabel}" Style="{StaticResource DetailValue}" Foreground="{StaticResource GspBrush}"/>
+                                    </Grid>
+                                    <Separator Background="{StaticResource LineBrush}" Margin="0,8"/>
+                                    <Grid>
+                                        <TextBlock Text="日時" Style="{StaticResource DetailLabel}"/>
+                                        <TextBlock Text="{Binding DetailPlayedAt}" Style="{StaticResource DetailValue}"/>
+                                    </Grid>
+                                    <Separator Background="{StaticResource LineBrush}" Margin="0,8"/>
+                                    <Grid>
+                                        <TextBlock Text="自分キャラ" Style="{StaticResource DetailLabel}"/>
+                                        <TextBlock Text="{Binding DetailMyFighter}" Style="{StaticResource DetailValue}"/>
+                                    </Grid>
+                                    <Separator Background="{StaticResource LineBrush}" Margin="0,8"/>
+                                    <Grid>
+                                        <TextBlock Text="元の録画" Style="{StaticResource DetailLabel}"/>
+                                        <TextBlock Text="{Binding DetailRecording}" Style="{StaticResource DetailValue}" Margin="80,0,0,0"
+                                                   TextWrapping="Wrap" TextAlignment="Right"/>
+                                    </Grid>
+                                    <Separator Background="{StaticResource LineBrush}" Margin="0,8"/>
+                                    <Grid>
+                                        <TextBlock Text="ファイル" Style="{StaticResource DetailLabel}"/>
+                                        <TextBlock Text="{Binding DetailFileName}" Style="{StaticResource DetailValue}" FontFamily="Consolas, Yu Gothic UI" FontSize="12"
+                                                   Margin="80,0,0,0" ToolTip="{Binding SelectedMatch.Record.ClipPath}" TextWrapping="Wrap" TextAlignment="Right"/>
+                                    </Grid>
+
+                                    <TextBlock Text="この試合のショート" Style="{StaticResource DetailLabel}" FontSize="13" Margin="0,16,0,6"/>
+                                    <TextBlock Text="まだありません" Foreground="{StaticResource MutedBrush}" FontSize="13"
+                                               Visibility="{Binding SelectedShorts.Count, Converter={StaticResource PositiveVis}, ConverterParameter=Invert}"/>
+                                    <ItemsControl ItemsSource="{Binding SelectedShorts}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type vm:MatchShortItem}">
+                                                <Button Style="{StaticResource LinkText}" HorizontalContentAlignment="Stretch" Margin="0,2"
+                                                        Command="{Binding DataContext.OpenShortCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}">
+                                                    <Border Background="{StaticResource Surface2Brush}" CornerRadius="10" Padding="12,8">
+                                                        <Grid>
+                                                            <TextBlock Text="{Binding FileName}" Foreground="{StaticResource TextBrush}" TextTrimming="CharacterEllipsis" Margin="0,0,70,0"/>
+                                                            <TextBlock Text="{Binding StateLabel}" HorizontalAlignment="Right" Foreground="{StaticResource SuccessBrush}" FontSize="12"/>
+                                                        </Grid>
+                                                    </Border>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <m:MaterialButton Margin="0,18,0,0" Height="50" FontSize="16" Variant="Filled" HorizontalAlignment="Stretch"
+                                                      Command="{Binding CreateShortCommand}" AutomationProperties.Name="この試合でショートを作る">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE8EA;" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                            <TextBlock Text="この試合でショートを作る" FontWeight="Bold" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </m:MaterialButton>
+                                    <UniformGrid Columns="2" Margin="0,10,0,0">
+                                        <Button Style="{StaticResource PanelButton}" Margin="0,0,4,0" Command="{Binding PlayCommand}">
+                                            <TextBlock Text="再生"/>
+                                        </Button>
+                                        <Button Style="{StaticResource PanelButton}" Margin="4,0,0,0" Command="{Binding OpenFolderCommand}">
+                                            <TextBlock Text="フォルダを開く"/>
+                                        </Button>
+                                    </UniformGrid>
+                                    <Button Style="{StaticResource PanelButton}" Margin="0,8,0,0" Command="{Binding BeginEditCommand}">
+                                        <TextBlock Text="試合情報を修正（勝敗・キャラ・世界戦闘力）"/>
+                                    </Button>
+
+                                    <!-- 試合情報の修正（操作 5） -->
+                                    <Border Background="{StaticResource Surface2Brush}" CornerRadius="10" Padding="14,12" Margin="0,12,0,0"
+                                            Visibility="{Binding Editor, Converter={StaticResource NotNullVis}}">
+                                        <StackPanel DataContext="{Binding Editor}">
+                                            <TextBlock Text="勝敗" FontSize="12" Foreground="{StaticResource MutedBrush}"/>
+                                            <StackPanel Orientation="Horizontal" Margin="0,4,0,8">
+                                                <RadioButton Content="勝ち" Foreground="{StaticResource TextBrush}" Margin="0,0,14,0"
+                                                             IsChecked="{Binding Outcome, Converter={StaticResource EnumEquals}, ConverterParameter=Win}"/>
+                                                <RadioButton Content="負け" Foreground="{StaticResource TextBrush}" Margin="0,0,14,0"
+                                                             IsChecked="{Binding Outcome, Converter={StaticResource EnumEquals}, ConverterParameter=Lose}"/>
+                                                <RadioButton Content="判定不可" Foreground="{StaticResource TextBrush}"
+                                                             IsChecked="{Binding Outcome, Converter={StaticResource EnumEquals}, ConverterParameter=Unknown}"/>
+                                            </StackPanel>
+                                            <TextBlock Text="相手キャラ" FontSize="12" Foreground="{StaticResource MutedBrush}"/>
+                                            <ComboBox IsEditable="True" Text="{Binding OpponentFighter, UpdateSourceTrigger=LostFocus}" Margin="0,2,0,8"
+                                                      ItemsSource="{Binding DataContext.FighterChoices, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                                            <TextBlock Text="自分キャラ" FontSize="12" Foreground="{StaticResource MutedBrush}"/>
+                                            <ComboBox IsEditable="True" Text="{Binding MyFighter, UpdateSourceTrigger=LostFocus}" Margin="0,2,0,8"
+                                                      ItemsSource="{Binding DataContext.FighterChoices, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                                            <TextBlock Text="世界戦闘力（7〜8 桁・空欄可）" FontSize="12" Foreground="{StaticResource MutedBrush}"/>
+                                            <TextBox Text="{Binding GspText, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,0"/>
+                                            <TextBlock Text="{Binding GspError}" Foreground="{StaticResource AccentBrush}" FontSize="11" Margin="0,3,0,0"
+                                                       Visibility="{Binding HasGspError, Converter={StaticResource BoolVis}}"/>
+                                            <TextBlock Text="保存するとファイル名の世界戦闘力・勝敗の部分も変わります。" Foreground="{StaticResource MutedBrush}"
+                                                       FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                                                <m:MaterialButton Content="やめる" Variant="Text"
+                                                                  Command="{Binding DataContext.CancelEditCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                                                <m:MaterialButton Content="保存する" Variant="Filled" Margin="8,0,0,0"
+                                                                  Command="{Binding DataContext.SaveEditCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Button Style="{StaticResource LinkText}" HorizontalAlignment="Left" Margin="0,16,0,0" Command="{Binding RejudgeCommand}">
+                                        <TextBlock Text="{Binding RejudgeText}" ToolTip="保存した試合ファイルから、勝敗・世界戦闘力・キャラを読み直します"/>
+                                    </Button>
+                                    <Separator Background="{StaticResource LineBrush}" Margin="0,14,0,10"/>
+                                    <Button Style="{StaticResource AccentLinkText}" HorizontalAlignment="Left" Command="{Binding RemoveCommand}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE74D;" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <TextBlock Text="{Binding RemoveText}"/>
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 複数選択 -->
+                        <Border Style="{StaticResource Card}" Padding="24,20"
+                                Visibility="{Binding IsMultiSelection, Converter={StaticResource BoolVis}}">
+                            <StackPanel>
+                                <TextBlock Text="{Binding MultiSelectionText}" FontSize="20" FontWeight="Bold"/>
+                                <TextBlock Text="選んだ試合をまとめて操作できます（ファイルの無い試合は判定し直せません）。" TextWrapping="Wrap"
+                                           Foreground="{StaticResource MutedBrush}" Margin="0,6,0,16" FontSize="13"/>
+                                <m:MaterialButton Variant="Outlined" HorizontalAlignment="Stretch" Command="{Binding RejudgeCommand}">
+                                    <TextBlock Text="{Binding RejudgeText}"/>
+                                </m:MaterialButton>
+                                <Separator Background="{StaticResource LineBrush}" Margin="0,16,0,10"/>
+                                <Button Style="{StaticResource AccentLinkText}" HorizontalAlignment="Left" Command="{Binding RemoveCommand}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE74D;" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                        <TextBlock Text="{Binding RemoveText}"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+                </Grid>
+            </DockPanel>
+        </DockPanel>
+
+        <!-- 確認（外す） -->
+        <Grid Background="{StaticResource ScrimBrush}" Visibility="{Binding Prompt, Converter={StaticResource NotNullVis}}">
+            <Border Width="560" HorizontalAlignment="Center" VerticalAlignment="Center" Style="{StaticResource Card}" Padding="28,24">
+                <StackPanel>
+                    <TextBlock Text="{Binding Prompt.Title}" FontSize="19" FontWeight="Bold" TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding Prompt.Message}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,10,0,0" LineHeight="22"/>
+                    <m:MaterialCheckBox Content="{Binding Prompt.OptionLabel}" IsChecked="{Binding Prompt.IsOptionChecked}" Margin="0,14,0,0"
+                                        Visibility="{Binding Prompt.OptionLabel, Converter={StaticResource NotNullVis}}"/>
+                    <WrapPanel HorizontalAlignment="Right" Margin="0,22,0,0">
+                        <m:MaterialButton Content="取り消す" Variant="Text" Margin="0,6,8,0" Command="{Binding AnswerPromptCommand}"/>
+                        <ItemsControl ItemsSource="{Binding Prompt.Choices}" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:PromptChoice}">
+                                    <m:MaterialButton x:Name="Choice" Variant="Outlined" Margin="0,6,8,0"
+                                                      Command="{Binding DataContext.AnswerPromptCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                      CommandParameter="{Binding Key}">
+                                        <TextBlock Text="{Binding Label}"/>
+                                    </m:MaterialButton>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsPrimary}" Value="True">
+                                            <Setter TargetName="Choice" Property="Variant" Value="Filled"/>
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

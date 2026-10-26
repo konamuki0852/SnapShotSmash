@@ -100,11 +100,30 @@ public partial class ShellViewModel : ObservableObject
     /// <summary>② 試合。</summary>
     public LibraryPageViewModel LibraryPage { get; }
 
+    /// <summary>ページへ移る。いま表示中のページなら、開いている下の階層（確認画面など）を閉じて戻る。</summary>
     [RelayCommand]
     private void Navigate(ShellPage page)
     {
+        if (CurrentPage != page)
+        {
+            CurrentPage = page; // 下の階層を閉じて表示し直すのは OnCurrentPageChanged
+        }
+        else if (DetailPage is not null)
+        {
+            DetailPage = null;
+            ShowPage(page);
+        }
+    }
+
+    // 左ナビ（クリック・キーボード・支援技術での選択のどれでも）でページが変わった
+    partial void OnCurrentPageChanged(ShellPage value)
+    {
         DetailPage = null;
-        CurrentPage = page;
+        ShowPage(value);
+    }
+
+    private void ShowPage(ShellPage page)
+    {
         if (page == ShellPage.Import)
         {
             ImportPage.OnShown();

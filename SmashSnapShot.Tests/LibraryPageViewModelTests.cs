@@ -170,6 +170,22 @@ public sealed class LibraryPageViewModelTests : IDisposable
     }
 
     [Fact]
+    public void Empty_period_offers_all_periods()
+    {
+        var page = Create();
+        page.SelectedPeriod = page.PeriodOptions.Single(p => p.Period == StatsPeriod.Today);
+        page.Outcome = OutcomeFilter.All;
+        _host.Matches!.Remove([.. page.Matches.Select(m => m.Record.Id)]);
+        page.Refresh();
+
+        Assert.True(page.IsFilteredEmpty);
+        Assert.Equal("今日の試合はありません", page.EmptyMessage);
+        page.ResolveEmptyCommand.Execute(null);
+        Assert.Equal(StatsPeriod.All, page.SelectedPeriod.Period);
+        Assert.Equal(2, page.Matches.Count);
+    }
+
+    [Fact]
     public void Empty_library_invites_to_import()
     {
         var page = Create(seed: false);
@@ -252,9 +268,11 @@ public sealed class LibraryPageViewModelTests : IDisposable
             page.Select(card, toggle: true);
         }
 
+        var finished = new TaskCompletionSource<Job>();
+        _host.Jobs.JobFinished += (_, j) => finished.TrySetResult(j);
+
         page.RejudgeCommand.Execute(null);
-        var job = Assert.Single(_host.Jobs.Active.Concat(_host.Jobs.History));
-        await job.Completion.WaitAsync(Timeout);
+        var job = await finished.Task.WaitAsync(Timeout);
 
         Assert.Equal(JobKind.Rejudge, job.Kind);
         Assert.Equal(3, targets!.Count); // 録画 B の 2 試合はファイルが無い
@@ -301,7 +319,7 @@ public sealed class LibraryPageViewModelTests : IDisposable
         _host.Db!.SetMeta(V1Importer.SummaryKey, JsonSerializer.Serialize(new V1ImportSummary(198, 10, 3, 1, 0)));
         var page = Create(seed: false);
 
-        Assert.StartsWith("v1.x の試合 198 件を取り込みました（ファイルが見つからず取り込めなかったもの 4 件）", page.ImportNotice);
+        Assert.StartsWith("v1.x の試合 198 件とショート 10 件を取り込みました（ファイルが見つからず取り込めなかったもの 3 件）", page.ImportNotice);
         page.DismissImportNoticeCommand.Execute(null);
         Assert.Null(page.ImportNotice);
 

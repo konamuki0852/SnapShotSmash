@@ -38,6 +38,9 @@ public sealed partial class LibraryMatchViewModel(MatchRecord record, bool uploa
     /// <summary>「4:22 ・ 19:46」（長さと試合日時の時刻）。</summary>
     public string MetaText => $"{LibraryDisplay.Duration(Record.DurationSec)} ・ {Record.PlayedAt:HH:mm}";
 
+    /// <summary>支援技術に読ませる名前（「#038 マリオ 勝ち」）。</summary>
+    public string AutomationName => $"{NumberText} {OpponentLabel} {OutcomeLabel}";
+
     /// <summary>試合ファイルがあるか（表示されたカードだけ調べる。外付けドライブを外したとき等は無い）。</summary>
     public bool FileExists => _fileExists ??= File.Exists(Record.ClipPath);
 

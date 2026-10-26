@@ -160,6 +160,9 @@
         <DataTemplate DataType="{x:Type vm:ReviewPageViewModel}">
             <views:ReviewPageView/>
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:LibraryPageViewModel}">
+            <views:LibraryPageView/>
+        </DataTemplate>
 
         <!-- まだ作っていないページ（フェーズ C で各ページに置き換える） -->
         <DataTemplate DataType="{x:Type vm:PlaceholderPageViewModel}">
@@ -303,7 +306,8 @@
                 <!-- ① ② ③（I02〜I04） -->
                 <StackPanel DockPanel.Dock="Top">
                     <RadioButton Style="{StaticResource NavItem}" GroupName="ShellNav" AutomationProperties.Name="① 取り込む"
-                                 IsChecked="{Binding CurrentPage, Converter={StaticResource EnumEquals}, ConverterParameter=Import}">
+                                 IsChecked="{Binding CurrentPage, Converter={StaticResource EnumEquals}, ConverterParameter=Import}"
+                                 Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:ShellPage.Import}">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="34"/>
@@ -322,7 +326,8 @@
                         </Grid>
                     </RadioButton>
                     <RadioButton Style="{StaticResource NavItem}" GroupName="ShellNav" AutomationProperties.Name="② 試合"
-                                 IsChecked="{Binding CurrentPage, Converter={StaticResource EnumEquals}, ConverterParameter=Library}">
+                                 IsChecked="{Binding CurrentPage, Converter={StaticResource EnumEquals}, ConverterParameter=Library}"
+                                 Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:ShellPage.Library}">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="34"/>
@@ -341,7 +346,8 @@
                         </Grid>
                     </RadioButton>
                     <RadioButton Style="{StaticResource NavItem}" GroupName="ShellNav" AutomationProperties.Name="③ ショート"
-                                 IsChecked="{Binding CurrentPage, Converter={StaticResource EnumEquals}, ConverterParameter=Shorts}">
+                                 IsChecked="{Binding CurrentPage, Converter={StaticResource EnumEquals}, ConverterParameter=Shorts}"
+                                 Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:ShellPage.Shorts}">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="34"/>
@@ -416,7 +422,8 @@
                 <!-- 設定・使い方（I05・I06） -->
                 <StackPanel DockPanel.Dock="Bottom" Margin="0,0,0,14">
                     <RadioButton Style="{StaticResource NavItem}" GroupName="ShellNav" AutomationProperties.Name="設定"
-                                 IsChecked="{Binding CurrentPage, Converter={StaticResource EnumEquals}, ConverterParameter=Settings}">
+                                 IsChecked="{Binding CurrentPage, Converter={StaticResource EnumEquals}, ConverterParameter=Settings}"
+                                 Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:ShellPage.Settings}">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="34"/>
