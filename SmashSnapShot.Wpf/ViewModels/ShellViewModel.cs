@@ -1,6 +1,7 @@
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Data.Common;
+using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SmashSnapShot.Wpf.Jobs;
@@ -158,11 +159,37 @@ public partial class ShellViewModel : ObservableObject
         }
     }
 
-    /// <summary>試合でショートスタジオ（SCR-17）を開く。</summary>
+    /// <summary>試合でショートスタジオ（SCR-17）を開く。試合ファイルが無ければ開かず理由を出す。</summary>
     public void OpenStudio(MatchRecord match)
     {
+        if (!File.Exists(match.ClipPath))
+        {
+            ShowToast(new ShellToast("試合ファイルが見つからないため、ショートを作れません（移動・削除された可能性があります）。", null, null, IsError: true));
+            return;
+        }
+
+        ShowStudio(new StudioPageViewModel(_host, this, match, match.ClipPath));
+    }
+
+    /// <summary>ライブラリ外の動画でショートスタジオを開く（試合情報の差し込みは空欄）。</summary>
+    public void OpenStudioForFile(string path) => ShowStudio(new StudioPageViewModel(_host, this, null, path));
+
+    /// <summary>この起動中にショートの書き出しを始めた試合（「続けて次の勝ち試合」の候補から外す）。</summary>
+    public HashSet<long> StudioStarted { get; } = [];
+
+    private void ShowStudio(StudioPageViewModel studio)
+    {
         CurrentPage = ShellPage.Shorts;
-        DetailPage = new PlaceholderPageViewModel("ショートスタジオ", $"#{match.MatchNo:000} {match.Info.OpponentFighter ?? match.RecordingName}");
+        DetailPage = studio;
+    }
+
+    // 下の階層を離れたら後片付け（スタジオは設定を次へ引き継ぐよう保存し、一時画像を消す）
+    partial void OnDetailPageChanged(object? oldValue, object? newValue)
+    {
+        if (oldValue is StudioPageViewModel studio && !ReferenceEquals(oldValue, newValue))
+        {
+            studio.Close();
+        }
     }
 
     /// <summary>準備（FFmpeg・保存ルート）が要る操作をしようとした。取り込み画面の案内帯へ誘導する。</summary>
@@ -487,7 +514,11 @@ public partial class ShellViewModel : ObservableObject
     }
 
     /// <summary>ウィンドウを閉じた: 確認待ちの解析結果など、メモリ上だけの作業ファイルを片付ける。</summary>
-    public void OnClosed() => ImportPage.DiscardPendingAnalyses();
+    public void OnClosed()
+    {
+        ImportPage.DiscardPendingAnalyses();
+        (DetailPage as StudioPageViewModel)?.Close();
+    }
 
     /// <summary>「中止して終了」: すべてのジョブを中止し、後片付けを待ってから閉じる。</summary>
     [RelayCommand]

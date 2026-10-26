@@ -22,10 +22,19 @@ public partial class ShortFormEditorViewModel : ObservableObject
 {
     private readonly VideoCutterService _cutter = new();
     private readonly OcrService _ocr = new();
+    private readonly bool _detectFighters;
 
     public ShortFormEditorViewModel(string filePath)
+        : this(filePath, detectFighters: true)
+    {
+    }
+
+    /// <param name="filePath">編集する動画。</param>
+    /// <param name="detectFighters">対戦カードからキャラ名を推定してタグを作るか（試合情報でキャラが分かっていれば不要）。</param>
+    protected ShortFormEditorViewModel(string filePath, bool detectFighters)
     {
         FilePath = filePath;
+        _detectFighters = detectFighters;
         _toastTimer.Tick += (_, _) => { Toast = ""; _toastTimer.Stop(); };
         RemoveRanges.CollectionChanged += (_, e) =>
         {
@@ -114,7 +123,10 @@ public partial class ShortFormEditorViewModel : ObservableObject
         ThumbnailTime = TotalDuration > 0 ? Math.Min(TotalDuration, 3) : 0;
 
         // 対戦カードからキャラ名を推定してツイート用タグを生成
-        await DetectFightersAsync();
+        if (_detectFighters)
+        {
+            await DetectFightersAsync();
+        }
     }
 
     // ===== 通知トースト（非ブロッキング・数秒で自動的に消える） =====

@@ -8,6 +8,9 @@ namespace SmashSnapShot.Wpf.ViewModels;
 // タイトル行・コメント行（いずれも複数行。行ごとに色/フォント/サイズ/縁取り、帯色は共通）。
 public partial class ShortFormEditorViewModel
 {
+    // ===== 差し込みの値（試合から開いたとき。文字の {相手キャラ} 等をプレビューと書き出しで置き換える） =====
+    [ObservableProperty] private Models.TokenValues? tokens;
+
     // ===== タイトル（複数行。行ごとに色/フォント/サイズ/縁取りを指定可。帯色は共通） =====
     public ObservableCollection<TextLine> TitleLines { get; } = new();
     [ObservableProperty] private string titleBandColor = "000000";

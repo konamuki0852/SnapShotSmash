@@ -51,14 +51,25 @@ public sealed class ShellViewModelTests : IDisposable
     public void Navigating_closes_the_detail_page_even_to_the_same_page()
     {
         var shell = CreateShell();
-        var match = new MatchRecord(1, 1, "rec", null, DateTime.Today, 1, 0, 60, 60, DateTime.Today, @"C:\clip.mp4", null, MatchInfo.Empty, false, DateTime.Today);
-
-        shell.OpenStudio(match);
-        Assert.Equal(ShellPage.Shorts, shell.CurrentPage);
-        Assert.NotNull(shell.DetailPage);
+        shell.NavigateCommand.Execute(ShellPage.Shorts);
+        shell.DetailPage = new PlaceholderPageViewModel("詳細", "");
 
         shell.NavigateCommand.Execute(ShellPage.Shorts);
+
         Assert.Null(shell.DetailPage);
+    }
+
+    [Fact]
+    public void Studio_is_not_opened_when_the_match_file_is_missing()
+    {
+        var shell = CreateShell();
+        var match = new MatchRecord(1, 1, "rec", null, DateTime.Today, 1, 0, 60, 60, DateTime.Today,
+            Path.Combine(_dir, "無い.mp4"), null, MatchInfo.Empty, false, DateTime.Today);
+
+        shell.OpenStudio(match);
+
+        Assert.Null(shell.DetailPage);
+        Assert.True(shell.Toast?.IsError);
     }
 
     // ---- バッジ・準備状況 ----

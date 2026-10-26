@@ -8,7 +8,7 @@ namespace SmashSnapShot.Tests;
 
 /// <summary>
 /// 取り込み結果の確認（SCR-15）の検証: 既定の選択範囲・件数・試合情報の修正・保存の計画（同名・容量）・保存後の状態・
-/// 検出の調整（TC-04b）。
+/// 検出の調整（TC-04c）。
 /// </summary>
 public sealed class ReviewPageViewModelTests : IDisposable
 {

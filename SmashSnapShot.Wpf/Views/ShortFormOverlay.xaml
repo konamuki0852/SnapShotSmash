@@ -8,11 +8,12 @@
         <conv:HexToBrushConverter x:Key="Hex"/>
         <conv:DoubleToGridLengthConverter x:Key="GL"/>
         <conv:BoolToVisibilityConverter x:Key="BoolVis2"/>
+        <conv:TokenTextConverter x:Key="TokenText"/>
 
         <!-- タイトル/コメント1行の共通テンプレート -->
         <DataTemplate x:Key="LineTemplate">
-            <ctl:OutlinedTextBlock Text="{Binding Text}"
-                                   FontFamily="{Binding FontFamily}"
+            <!-- 文字の差し込みの語（{相手キャラ} 等）は、試合から開いたときにその値へ置き換えて描く -->
+            <ctl:OutlinedTextBlock FontFamily="{Binding FontFamily}"
                                    FontSize="{Binding FontSize}"
                                    Fill="{Binding Color, Converter={StaticResource Hex}}"
                                    Stroke="{Binding StrokeColor, Converter={StaticResource Hex}}"
@@ -22,6 +23,12 @@
                                    TextAlignment="Center"
                                    HorizontalAlignment="Stretch"
                                    Margin="48,2">
+                <ctl:OutlinedTextBlock.Text>
+                    <MultiBinding Converter="{StaticResource TokenText}">
+                        <Binding Path="Text"/>
+                        <Binding Path="DataContext.Tokens" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
+                    </MultiBinding>
+                </ctl:OutlinedTextBlock.Text>
                 <ctl:OutlinedTextBlock.RenderTransform>
                     <TranslateTransform X="{Binding OffsetX}" Y="{Binding OffsetY}"/>
                 </ctl:OutlinedTextBlock.RenderTransform>

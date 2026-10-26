@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
 using SmashSnapShot.Wpf.Jobs;
+using SmashSnapShot.Wpf.Models;
 using SmashSnapShot.Wpf.Services;
 using SmashSnapShot.Wpf.ViewModels;
 
@@ -95,6 +96,19 @@ public class JobResultLabelConverter : IValueConverter
         value is JobKind kind ? JobDisplay.ResultActionLabel(kind) : "";
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>文字の差し込みの語を値に置き換える（Text, TokenValues の順の MultiBinding。値が無ければ文字のまま）。</summary>
+public class TokenTextConverter : IMultiValueConverter
+{
+    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+    {
+        var text = values.Length > 0 ? values[0] as string ?? "" : "";
+        return values.Length > 1 && values[1] is TokenValues tokens ? TokenResolver.Resolve(text, tokens) : text;
+    }
+
+    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) =>
         throw new NotSupportedException();
 }
 
