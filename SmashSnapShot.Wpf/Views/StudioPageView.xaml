@@ -1,0 +1,647 @@
+<UserControl x:Class="SmashSnapShot.Wpf.Views.StudioPageView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="clr-namespace:MaterialControls;assembly=MaterialControls"
+             xmlns:vm="clr-namespace:SmashSnapShot.Wpf.ViewModels"
+             xmlns:views="clr-namespace:SmashSnapShot.Wpf.Views"
+             xmlns:ctl="clr-namespace:SmashSnapShot.Wpf.Controls"
+             xmlns:conv="clr-namespace:SmashSnapShot.Wpf.Converters"
+             Foreground="{StaticResource TextBrush}" Focusable="True" PreviewKeyDown="View_PreviewKeyDown">
+    <UserControl.Resources>
+        <conv:DoubleToGridLengthConverter x:Key="GL"/>
+        <SolidColorBrush x:Key="GspBrush" Color="#F2C14E"/>
+        <SolidColorBrush x:Key="InfoBgBrush" Color="#163026"/>
+
+        <Style x:Key="LinkText" TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- 作成の手順（左列）の 1 段 -->
+        <Style x:Key="StepItem" TargetType="RadioButton">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="0,0,0,10"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="bd" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource LineBrush}"
+                                BorderThickness="1" CornerRadius="12" Padding="14,12">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{StaticResource Surface2Brush}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{StaticResource NavSelectedBrush}"/>
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                                <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="StepIcon" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource IconFont}"/>
+            <Setter Property="FontSize" Value="18"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,0,12,0"/>
+        </Style>
+        <Style x:Key="StepTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+        </Style>
+        <Style x:Key="StepSummary" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="Margin" Value="0,3,0,0"/>
+        </Style>
+        <Style x:Key="CardTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="19"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+        <Style x:Key="CardHint" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,4,0,14"/>
+        </Style>
+        <Style x:Key="FieldLabel" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Margin" Value="0,10,0,6"/>
+        </Style>
+        <Style x:Key="TokenChip" TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Margin" Value="0,0,8,6"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="16" Padding="12,5">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{StaticResource Surface2Brush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 文字の行（テキスト入力と削除） -->
+        <DataTemplate x:Key="LineEditor">
+            <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" FontSize="15" Padding="10,8" Tag="LineText"/>
+                <Button Grid.Column="1" Style="{StaticResource LinkText}" Padding="10,6" ToolTip="この行を削除" Click="RemoveLine_Click">
+                    <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE711;" FontSize="12"/>
+                </Button>
+            </Grid>
+        </DataTemplate>
+
+        <!-- 文字の行の体裁（上級者向け） -->
+        <DataTemplate x:Key="LineStyleEditor">
+            <Border Background="{StaticResource Surface2Brush}" CornerRadius="8" Padding="10" Margin="0,0,0,8">
+                <StackPanel>
+                    <TextBlock Text="{Binding Text}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                    <DockPanel Margin="0,8,0,0">
+                        <TextBlock DockPanel.Dock="Left" Text="フォント" Width="70" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
+                        <m:MaterialComboBox SelectedItem="{Binding FontFamily}"
+                                            ItemsSource="{Binding DataContext.FontsView, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                    </DockPanel>
+                    <ctl:LabeledSlider Label="サイズ" LabelWidth="70" Minimum="20" Maximum="140" Value="{Binding FontSize, Mode=TwoWay}" Margin="0,8,0,0"/>
+                    <ctl:LabeledSlider Label="位置X" LabelWidth="70" Minimum="-600" Maximum="600" Value="{Binding OffsetX, Mode=TwoWay}" Margin="0,4,0,0"/>
+                    <ctl:LabeledSlider Label="位置Y" LabelWidth="70" Minimum="-600" Maximum="600" Value="{Binding OffsetY, Mode=TwoWay}" Margin="0,4,0,0"/>
+                    <WrapPanel Margin="0,8,0,0">
+                        <TextBlock Text="文字色" VerticalAlignment="Center" Width="70" Foreground="{StaticResource MutedBrush}"/>
+                        <ctl:ColorPicker Hex="{Binding Color, Mode=TwoWay}"/>
+                        <TextBlock Text="縁1" VerticalAlignment="Center" Margin="14,0,4,0" Foreground="{StaticResource MutedBrush}"/>
+                        <ctl:ColorPicker Hex="{Binding StrokeColor, Mode=TwoWay}"/>
+                        <m:MaterialSlider Width="72" Minimum="0" Maximum="8" Value="{Binding StrokeThickness}" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                        <TextBlock Text="縁2" VerticalAlignment="Center" Margin="10,0,4,0" Foreground="{StaticResource MutedBrush}"/>
+                        <ctl:ColorPicker Hex="{Binding Stroke2Color, Mode=TwoWay}"/>
+                        <m:MaterialSlider Width="72" Minimum="0" Maximum="8" Value="{Binding Stroke2Thickness}" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid>
+        <DockPanel>
+            <!-- 見出し（I01・I02・I12） -->
+            <Border DockPanel.Dock="Top" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="40,16,32,14">
+                <Grid>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Style="{StaticResource LinkText}" Command="{Binding BackToShortsCommand}" AutomationProperties.Name="③ ショート に戻る">
+                            <TextBlock Text="③ ショート" FontSize="17"/>
+                        </Button>
+                        <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE76C;" FontSize="12" Foreground="{StaticResource MutedBrush}"
+                                   VerticalAlignment="Center" Margin="12,2,12,0"/>
+                        <TextBlock Text="{Binding HeaderTitle}" Style="{StaticResource PageTitleText}" MaxWidth="360" TextTrimming="CharacterEllipsis"/>
+                        <Border CornerRadius="10" Padding="9,2,9,3" Margin="12,0,0,0" VerticalAlignment="Center" Background="#16301D"
+                                Visibility="{Binding OutcomeLabel, Converter={StaticResource NotNullVis}}">
+                            <TextBlock Text="{Binding OutcomeLabel}" FontSize="12" FontWeight="Bold" Foreground="{StaticResource SuccessBrush}"/>
+                        </Border>
+                        <TextBlock Text="{Binding GspText}" Foreground="{StaticResource GspBrush}" FontSize="15" FontWeight="SemiBold"
+                                   VerticalAlignment="Center" Margin="12,0,0,0"/>
+                        <Border CornerRadius="10" Padding="9,2,9,3" Margin="12,0,0,0" VerticalAlignment="Center"
+                                Background="{StaticResource WarnBgBrush}" Visibility="{Binding OverLimit, Converter={StaticResource BoolVis}}"
+                                ToolTip="{Binding OverLimitText}">
+                            <TextBlock Text="長さが上限を超えています" FontSize="12" Foreground="{StaticResource WarnBrush}"/>
+                        </Border>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <TextBlock Text="プリセット" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <m:MaterialComboBox ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}" Width="190" VerticalAlignment="Center">
+                            <m:MaterialComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis"/>
+                                </DataTemplate>
+                            </m:MaterialComboBox.ItemTemplate>
+                        </m:MaterialComboBox>
+                        <m:MaterialButton Variant="Filled" Height="44" Margin="14,0,0,0" Command="{Binding ExportCommand}"
+                                          AutomationProperties.Name="書き出す">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE898;" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <TextBlock Text="書き出す" FontWeight="Bold" FontSize="15" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </m:MaterialButton>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Grid Margin="32,18,32,16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="210"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- 作成の手順（I03） -->
+                <StackPanel>
+                    <TextBlock Text="作成の手順" Foreground="{StaticResource MutedBrush}" FontSize="13" Margin="2,0,0,10"/>
+                    <RadioButton Style="{StaticResource StepItem}" GroupName="StudioSteps" AutomationProperties.Name="① 残す範囲"
+                                 IsChecked="{Binding CurrentStep, Converter={StaticResource EnumEquals}, ConverterParameter=Range}">
+                        <DockPanel>
+                            <TextBlock Style="{StaticResource StepIcon}" Text="&#xE8C6;"/>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource StepTitle}" Text="① 残す範囲"/>
+                                <TextBlock Style="{StaticResource StepSummary}" Text="{Binding RangeSummary}"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource StepItem}" GroupName="StudioSteps" AutomationProperties.Name="② テキスト"
+                                 IsChecked="{Binding CurrentStep, Converter={StaticResource EnumEquals}, ConverterParameter=Text}">
+                        <DockPanel>
+                            <TextBlock Style="{StaticResource StepIcon}" Text="&#xE8D2;"/>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource StepTitle}" Text="② テキスト"/>
+                                <TextBlock Style="{StaticResource StepSummary}" Text="{Binding TextSummary}"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource StepItem}" GroupName="StudioSteps" AutomationProperties.Name="③ 対戦カード・サムネ"
+                                 IsChecked="{Binding CurrentStep, Converter={StaticResource EnumEquals}, ConverterParameter=Matchup}">
+                        <DockPanel>
+                            <TextBlock Style="{StaticResource StepIcon}" Text="&#xEB9F;"/>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource StepTitle}" Text="③ 対戦カード・サムネ"/>
+                                <TextBlock Style="{StaticResource StepSummary}" Text="{Binding MatchupSummary}"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource StepItem}" GroupName="StudioSteps" AutomationProperties.Name="④ BGM"
+                                 IsChecked="{Binding CurrentStep, Converter={StaticResource EnumEquals}, ConverterParameter=Bgm}">
+                        <DockPanel>
+                            <TextBlock Style="{StaticResource StepIcon}" Text="&#xE8D6;"/>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource StepTitle}" Text="④ BGM"/>
+                                <TextBlock Style="{StaticResource StepSummary}" Text="{Binding BgmSummary}"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource StepItem}" GroupName="StudioSteps" AutomationProperties.Name="⑤ 書き出し"
+                                 IsChecked="{Binding CurrentStep, Converter={StaticResource EnumEquals}, ConverterParameter=Export}">
+                        <DockPanel>
+                            <TextBlock Style="{StaticResource StepIcon}" Text="&#xE898;"/>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource StepTitle}" Text="⑤ 書き出し"/>
+                                <TextBlock Style="{StaticResource StepSummary}" Text="{Binding ExportSummary}"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </RadioButton>
+                    <TextBlock Text="試合の情報で自動で設定済みです。必要な所だけ変えて「書き出す」。" Foreground="{StaticResource MutedBrush}"
+                               FontSize="12" TextWrapping="Wrap" Margin="2,6,0,0"/>
+                </StackPanel>
+
+                <!-- プレビュー（I04・I05） -->
+                <StackPanel Grid.Column="1" Width="320" Margin="22,0,22,0">
+                    <Border Background="Black" CornerRadius="16" ClipToBounds="True" Height="569">
+                        <Viewbox>
+                            <Grid Width="1080" Height="1920">
+                                <Rectangle Fill="Black"/>
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="{Binding StatusBarH, Converter={StaticResource GL}}"/>
+                                        <RowDefinition Height="{Binding TopControlsH, Converter={StaticResource GL}}"/>
+                                        <RowDefinition Height="{Binding TitleH, Converter={StaticResource GL}}"/>
+                                        <RowDefinition Height="{Binding VideoPixelHeight, Converter={StaticResource GL}}"/>
+                                        <RowDefinition Height="*"/>
+                                        <RowDefinition Height="{Binding BottomControlsH, Converter={StaticResource GL}}"/>
+                                    </Grid.RowDefinitions>
+                                    <MediaElement x:Name="Player" Grid.Row="3" Stretch="Fill"
+                                                  LoadedBehavior="Manual" UnloadedBehavior="Close" ScrubbingEnabled="True"
+                                                  MediaOpened="Player_MediaOpened" MediaEnded="Player_MediaEnded"/>
+                                </Grid>
+                                <views:ShortFormOverlay/>
+                                <Image VerticalAlignment="Bottom" Stretch="Fill" Margin="0,0,0,5"
+                                       Height="{Binding MatchupStripHeight}"
+                                       Visibility="{Binding MatchupEnabled, Converter={StaticResource BoolVis}}"
+                                       Source="{Binding MatchupCardPath, Converter={StaticResource PathToImage}}"/>
+                                <Grid x:Name="SafeAreaLayer" Visibility="Collapsed">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="{Binding StatusBarH, Converter={StaticResource GL}}"/>
+                                        <RowDefinition Height="{Binding TopControlsH, Converter={StaticResource GL}}"/>
+                                        <RowDefinition Height="{Binding TitleH, Converter={StaticResource GL}}"/>
+                                        <RowDefinition Height="{Binding VideoPixelHeight, Converter={StaticResource GL}}"/>
+                                        <RowDefinition Height="*"/>
+                                        <RowDefinition Height="{Binding BottomControlsH, Converter={StaticResource GL}}"/>
+                                    </Grid.RowDefinitions>
+                                    <Rectangle Grid.Row="0" Stroke="#80FF4444" StrokeThickness="3" StrokeDashArray="6 4"/>
+                                    <Rectangle Grid.Row="1" Stroke="#8044AAFF" StrokeThickness="3" StrokeDashArray="6 4"/>
+                                    <Rectangle Grid.Row="5" Stroke="#8044AAFF" StrokeThickness="3" StrokeDashArray="6 4"/>
+                                </Grid>
+                            </Grid>
+                        </Viewbox>
+                    </Border>
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <m:MaterialButton x:Name="PlayBtn" Grid.RowSpan="2" Width="52" Height="52" Padding="0" Variant="Filled" Click="PlayPause_Click"
+                                          Margin="0,0,10,0" ToolTip="再生 / 一時停止（Space）" AutomationProperties.Name="再生">
+                            <TextBlock x:Name="PlayIcon" FontFamily="{StaticResource IconFont}" Text="&#xE768;" FontSize="18"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </m:MaterialButton>
+                        <m:MaterialSlider x:Name="Seek" Grid.Column="1" VerticalAlignment="Center" IsMoveToPointEnabled="True"
+                                          Thumb.DragStarted="Seek_DragStarted" Thumb.DragCompleted="Seek_DragCompleted"
+                                          ValueChanged="Seek_ValueChanged"/>
+                        <TextBlock x:Name="TimeText" Grid.Column="2" Text="0:00.0" VerticalAlignment="Center"
+                                   Foreground="{StaticResource MutedBrush}" Margin="8,0,0,0" MinWidth="44"/>
+                        <ctl:TrimRangeBar x:Name="TrimBar" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,6,0,0"
+                                          Total="{Binding TotalDuration}"
+                                          TrimStart="{Binding TrimStart, Mode=TwoWay}"
+                                          TrimEnd="{Binding TrimEnd, Mode=TwoWay}"
+                                          RemovedRanges="{Binding RemoveRanges}"/>
+                    </Grid>
+                    <TextBlock Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0" TextAlignment="Center">
+                        <Run Text="残す範囲 "/><Run Text="{Binding RangeSummary, Mode=OneWay}"/><Run Text=" ・ 緑の帯の両端をドラッグして調整"/>
+                    </TextBlock>
+                </StackPanel>
+
+                <!-- 選んだ手順の設定（I06〜I11）と書き出しのあと（I13） -->
+                <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <Border Style="{StaticResource Card}" Padding="24,20">
+                            <StackPanel>
+                                <!-- ① 残す範囲 -->
+                                <StackPanel Visibility="{Binding CurrentStep, Converter={StaticResource EnumToVis}, ConverterParameter=Range}">
+                                    <TextBlock Text="① 残す範囲" Style="{StaticResource CardTitle}"/>
+                                    <TextBlock Text="ショートに残す範囲を決めます。下の帯の両端をドラッグするか、フレーム単位で動かします。" Style="{StaticResource CardHint}"/>
+                                    <TextBlock Text="{Binding ResultDurationText}"/>
+                                    <Border Background="{StaticResource WarnBgBrush}" BorderBrush="{StaticResource WarnBrush}" BorderThickness="1"
+                                            CornerRadius="8" Padding="12,8" Margin="0,8,0,0" Visibility="{Binding OverLimit, Converter={StaticResource BoolVis}}">
+                                        <TextBlock Text="{Binding OverLimitText}" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap"/>
+                                    </Border>
+                                    <TextBlock Text="始点・終点をフレーム単位で動かす" Style="{StaticResource FieldLabel}"/>
+                                    <WrapPanel>
+                                        <TextBlock Text="始点" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="0,0,6,0"/>
+                                        <Button Content="-10" Tag="start:-10" Style="{StaticResource SecondaryButton}" Padding="8,3" Click="TrimNudge_Click"/>
+                                        <Button Content="-1" Tag="start:-1" Style="{StaticResource SecondaryButton}" Padding="8,3" Margin="4,0,0,0" Click="TrimNudge_Click"/>
+                                        <Button Content="+1" Tag="start:1" Style="{StaticResource SecondaryButton}" Padding="8,3" Margin="4,0,0,0" Click="TrimNudge_Click"/>
+                                        <Button Content="+10" Tag="start:10" Style="{StaticResource SecondaryButton}" Padding="8,3" Margin="4,0,24,0" Click="TrimNudge_Click"/>
+                                        <TextBlock Text="終点" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="0,0,6,0"/>
+                                        <Button Content="-10" Tag="end:-10" Style="{StaticResource SecondaryButton}" Padding="8,3" Click="TrimNudge_Click"/>
+                                        <Button Content="-1" Tag="end:-1" Style="{StaticResource SecondaryButton}" Padding="8,3" Margin="4,0,0,0" Click="TrimNudge_Click"/>
+                                        <Button Content="+1" Tag="end:1" Style="{StaticResource SecondaryButton}" Padding="8,3" Margin="4,0,0,0" Click="TrimNudge_Click"/>
+                                        <Button Content="+10" Tag="end:10" Style="{StaticResource SecondaryButton}" Padding="8,3" Margin="4,0,0,0" Click="TrimNudge_Click"/>
+                                    </WrapPanel>
+                                    <TextBlock Text="中間カット（不要な区間を除いて詰める）" Style="{StaticResource FieldLabel}"/>
+                                    <WrapPanel>
+                                        <m:MaterialButton Content="削除開始" Variant="Outlined" Click="CutStart_Click" Margin="0,0,8,6"/>
+                                        <m:MaterialButton Content="ここまで削除" Variant="Outlined" Click="CutEnd_Click" Margin="0,0,8,6"/>
+                                        <m:MaterialButton Content="↶ 戻る" Variant="Text" Command="{Binding UndoCommand}" Margin="0,0,4,6"/>
+                                        <m:MaterialButton Content="↷ やり直し" Variant="Text" Command="{Binding RedoCommand}" Margin="0,0,4,6"/>
+                                    </WrapPanel>
+                                    <TextBlock Text="{Binding PendingText}" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap"/>
+                                    <ItemsControl ItemsSource="{Binding RemoveRanges}" Margin="0,6,0,0">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{StaticResource Surface2Brush}" CornerRadius="6" Padding="10,6" Margin="0,3">
+                                                    <Grid>
+                                                        <TextBlock Text="{Binding Label}" VerticalAlignment="Center"/>
+                                                        <Button Content="削除" Style="{StaticResource SecondaryButton}" Padding="8,3" HorizontalAlignment="Right"
+                                                                Command="{Binding DataContext.DeleteRangeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                CommandParameter="{Binding}"/>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+
+                                <!-- ② テキスト -->
+                                <StackPanel x:Name="TextStep" Visibility="{Binding CurrentStep, Converter={StaticResource EnumToVis}, ConverterParameter=Text}"
+                                            PreviewGotKeyboardFocus="TextStep_PreviewGotKeyboardFocus">
+                                    <TextBlock Text="② テキスト" Style="{StaticResource CardTitle}"/>
+                                    <TextBlock Text="上のタイトルと下のコメントです。差し込みのボタンで、試合の値（相手キャラ・世界戦闘力など）が入る語を入れられます。" Style="{StaticResource CardHint}"/>
+                                    <TextBlock Text="タイトル（上）" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                    <ItemsControl x:Name="TitleItems" ItemsSource="{Binding TitleLines}" ItemTemplate="{StaticResource LineEditor}" Tag="Title"/>
+                                    <Button Style="{StaticResource LinkText}" HorizontalAlignment="Left" Command="{Binding AddTitleLineCommand}">
+                                        <TextBlock Text="＋ タイトルの行を足す" FontSize="13"/>
+                                    </Button>
+                                    <Grid Margin="0,12,0,6">
+                                        <TextBlock Text="コメント（下）" Style="{StaticResource FieldLabel}" Margin="0" VerticalAlignment="Center"/>
+                                        <m:MaterialCheckBox Content="コメントを出す" IsChecked="{Binding CommentEnabled}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    </Grid>
+                                    <StackPanel Visibility="{Binding CommentEnabled, Converter={StaticResource BoolVis}}">
+                                        <ItemsControl x:Name="CommentItems" ItemsSource="{Binding CommentLines}" ItemTemplate="{StaticResource LineEditor}" Tag="Comment"/>
+                                        <Button Style="{StaticResource LinkText}" HorizontalAlignment="Left" Command="{Binding AddCommentLineCommand}">
+                                            <TextBlock Text="＋ コメントの行を足す" FontSize="13"/>
+                                        </Button>
+                                    </StackPanel>
+                                    <WrapPanel Margin="0,12,0,0">
+                                        <TextBlock Text="差し込む:" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,8,6"/>
+                                        <ItemsControl ItemsSource="{Binding InsertableTokens}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <WrapPanel/>
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Button Style="{StaticResource TokenChip}" Click="InsertToken_Click" Tag="{Binding}"
+                                                            AutomationProperties.Name="{Binding StringFormat=差し込む {0}}">
+                                                        <TextBlock Text="{Binding StringFormat=＋ {0}}" FontSize="13"/>
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </WrapPanel>
+                                    <Border Background="{StaticResource InfoBgBrush}" CornerRadius="10" Padding="14,10" Margin="0,8,0,0"
+                                            Visibility="{Binding Match, Converter={StaticResource NotNullVis}}">
+                                        <StackPanel>
+                                            <TextBlock Text="試合の情報が自動で入ります" FontWeight="Bold" Foreground="{StaticResource SuccessBrush}"/>
+                                            <TextBlock Text="{Binding ResolvedCommentText, StringFormat={}{0} はこの試合の値です。前の動画の文字は残りません。}"
+                                                       TextWrapping="Wrap" FontSize="12" Margin="0,4,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Expander Style="{StaticResource Section}" Header="文字の色・縁取り・位置の調整（上級者向け）" IsExpanded="False" Margin="0,16,0,0">
+                                        <StackPanel>
+                                            <WrapPanel Margin="0,0,0,8">
+                                                <TextBlock Text="タイトルの帯色" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="0,0,6,0"/>
+                                                <ctl:ColorPicker Hex="{Binding TitleBandColor, Mode=TwoWay}"/>
+                                                <TextBlock Text="コメントの帯色" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="18,0,6,0"/>
+                                                <ctl:ColorPicker Hex="{Binding CommentBandColor, Mode=TwoWay}"/>
+                                            </WrapPanel>
+                                            <m:MaterialTextField Label="フォント絞り込み" Variant="Outlined" Margin="0,0,0,8"
+                                                                 Text="{Binding FontFilter, UpdateSourceTrigger=PropertyChanged}"/>
+                                            <ItemsControl ItemsSource="{Binding TitleLines}" ItemTemplate="{StaticResource LineStyleEditor}"/>
+                                            <ItemsControl ItemsSource="{Binding CommentLines}" ItemTemplate="{StaticResource LineStyleEditor}"/>
+                                        </StackPanel>
+                                    </Expander>
+                                </StackPanel>
+
+                                <!-- ③ 対戦カード・サムネ -->
+                                <StackPanel Visibility="{Binding CurrentStep, Converter={StaticResource EnumToVis}, ConverterParameter=Matchup}">
+                                    <TextBlock Text="③ 対戦カード・サムネ" Style="{StaticResource CardTitle}"/>
+                                    <TextBlock Text="冒頭の対戦カード（VS 画面）を下部に合成し、出力動画のカバー画像（サムネ）を選びます。" Style="{StaticResource CardHint}"/>
+                                    <m:MaterialCheckBox Content="対戦カードを下部に合成" IsChecked="{Binding MatchupEnabled}"/>
+                                    <Grid Margin="0,8,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="12"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="相手キャラ" Style="{StaticResource FieldLabel}"/>
+                                            <ComboBox IsEditable="True" ItemsSource="{Binding FighterChoices}" Text="{Binding OpponentFighter, UpdateSourceTrigger=LostFocus}"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="自分キャラ" Style="{StaticResource FieldLabel}"/>
+                                            <ComboBox IsEditable="True" ItemsSource="{Binding FighterChoices}" Text="{Binding MyFighter, UpdateSourceTrigger=LostFocus}"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Text="直したキャラは文字の差し込みとタグに使います。書き出すときに、試合情報も直すかを確かめます。"
+                                               Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"/>
+
+                                    <TextBlock Text="サムネ（カバー画像）" Style="{StaticResource FieldLabel}" Margin="0,16,0,6"/>
+                                    <Border Background="Black" CornerRadius="8" Height="170" ClipToBounds="True">
+                                        <Image Source="{Binding ThumbnailPreviewPath, Converter={StaticResource PathToImage}}" Stretch="Uniform"/>
+                                    </Border>
+                                    <Grid Margin="0,8,0,0">
+                                        <m:MaterialSlider Minimum="0" Maximum="{Binding TotalDuration}" Value="{Binding ThumbnailTime, Mode=TwoWay}"
+                                                          IsMoveToPointEnabled="True" VerticalAlignment="Center" Margin="0,0,56,0"/>
+                                        <TextBlock Text="{Binding ThumbnailTimeText}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                   Foreground="{StaticResource MutedBrush}"/>
+                                    </Grid>
+                                    <m:MaterialButton Content="再生中の位置をサムネにする" Variant="Outlined" HorizontalAlignment="Left" Margin="0,8,0,0"
+                                                      Click="ThumbFromPlayer_Click"/>
+
+                                    <TextBlock Text="ツイート用タグ" Style="{StaticResource FieldLabel}" Margin="0,16,0,6"/>
+                                    <TextBox Text="{Binding TweetTags, UpdateSourceTrigger=PropertyChanged}" Padding="8,6"/>
+                                    <WrapPanel Margin="0,6,0,0">
+                                        <m:MaterialButton Content="コピー" Variant="Text" Command="{Binding CopyTagsCommand}" Margin="0,0,4,4"/>
+                                        <m:MaterialButton Content="サムネから推定し直す" Variant="Text" Command="{Binding RedetectTagsCommand}" Margin="0,0,4,4"/>
+                                        <m:MaterialButton Content="キャラ名の対応表を編集" Variant="Text" Click="EditFighterMap_Click" Margin="0,0,4,4"/>
+                                        <m:MaterialButton Content="OCR 画像を確認" Variant="Text" Click="ShowOcrImages_Click" Margin="0,0,4,4"/>
+                                    </WrapPanel>
+                                    <TextBlock Text="{Binding TagStatus}" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap"
+                                               Visibility="{Binding TagStatus, Converter={StaticResource NotNullVis}}"/>
+
+                                    <Expander Style="{StaticResource Section}" Header="レイアウト（各行の高さ）" IsExpanded="False" Margin="0,16,0,0">
+                                        <StackPanel>
+                                            <TextBlock Text="通常は変更不要です。プラットフォームの UI（ステータスバー・操作ボタン等）の見え方に合わせて微調整できます。"
+                                                       Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                            <ctl:LabeledSlider Label="ステータスバー" Unit="px" Minimum="0" Maximum="400" Value="{Binding StatusBarH, Mode=TwoWay}" Margin="0,2"/>
+                                            <ctl:LabeledSlider Label="上部コントロール" Unit="px" Minimum="0" Maximum="400" Value="{Binding TopControlsH, Mode=TwoWay}" Margin="0,2"/>
+                                            <ctl:LabeledSlider Label="タイトル行" Unit="px" Minimum="0" Maximum="700" Value="{Binding TitleH, Mode=TwoWay}" Margin="0,2"/>
+                                            <ctl:LabeledSlider Label="下部コントロール" Unit="px" Minimum="0" Maximum="700" Value="{Binding BottomControlsH, Mode=TwoWay}" Margin="0,2"/>
+                                            <TextBlock Text="{Binding CommentH, StringFormat=コメント行（自動）: {0:F0}px}" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0"/>
+                                            <m:MaterialCheckBox Content="セーフエリアを表示（SNS のボタンが重なる領域）" Margin="0,8,0,0"
+                                                                Checked="SafeArea_Toggle" Unchecked="SafeArea_Toggle"/>
+                                            <m:MaterialButton Content="レイアウトを既定に戻す" Variant="Text" HorizontalAlignment="Left" Margin="0,8,0,0"
+                                                              Command="{Binding ResetLayoutCommand}"/>
+                                        </StackPanel>
+                                    </Expander>
+                                </StackPanel>
+
+                                <!-- ④ BGM -->
+                                <StackPanel Visibility="{Binding CurrentStep, Converter={StaticResource EnumToVis}, ConverterParameter=Bgm}">
+                                    <TextBlock Text="④ BGM" Style="{StaticResource CardTitle}"/>
+                                    <TextBlock Text="BGM を重ねます（任意）。元の音声の音量も変えられます。" Style="{StaticResource CardHint}"/>
+                                    <WrapPanel>
+                                        <m:MaterialButton Content="BGM のファイルを選ぶ" Variant="Outlined" Command="{Binding SelectBgmCommand}"/>
+                                        <m:MaterialButton Content="BGM を外す" Variant="Text" Margin="8,0,0,0" Command="{Binding ClearBgmCommand}"
+                                                          Visibility="{Binding BgmEnabled, Converter={StaticResource BoolVis}}"/>
+                                        <TextBlock Text="{Binding BgmFileName}" VerticalAlignment="Center" Margin="12,0,0,0" Foreground="{StaticResource MutedBrush}"/>
+                                    </WrapPanel>
+                                    <StackPanel Visibility="{Binding BgmEnabled, Converter={StaticResource BoolVis}}" Margin="0,10,0,0">
+                                        <DockPanel Margin="0,2">
+                                            <TextBlock DockPanel.Dock="Left" Text="開始（IN）" Width="100" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding BgmInSec, StringFormat={}{0:F1}s}" Width="50" TextAlignment="Right"/>
+                                            <m:MaterialSlider Minimum="0" Maximum="{Binding BgmDuration}" Value="{Binding BgmInSec}" VerticalAlignment="Center"/>
+                                        </DockPanel>
+                                        <DockPanel Margin="0,2">
+                                            <TextBlock DockPanel.Dock="Left" Text="終了（OUT）" Width="100" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding BgmOutSec, StringFormat={}{0:F1}s}" Width="50" TextAlignment="Right"/>
+                                            <m:MaterialSlider Minimum="0" Maximum="{Binding BgmDuration}" Value="{Binding BgmOutSec}" VerticalAlignment="Center"/>
+                                        </DockPanel>
+                                        <ctl:LabeledSlider Label="BGM の音量" LabelWidth="100" Unit="%" IsPercent="True" Minimum="0" Maximum="1.5"
+                                                           Value="{Binding BgmVolume, Mode=TwoWay}" Margin="0,2"/>
+                                        <DockPanel Margin="0,2">
+                                            <TextBlock DockPanel.Dock="Left" Text="フェードアウト" Width="100" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding BgmFadeOut, StringFormat={}{0:F1}s}" Width="50" TextAlignment="Right"/>
+                                            <m:MaterialSlider Minimum="0" Maximum="5" Value="{Binding BgmFadeOut}" VerticalAlignment="Center"/>
+                                        </DockPanel>
+                                        <m:MaterialCheckBox Content="BGM が短いときはくり返す" IsChecked="{Binding BgmLoop}" Margin="0,6,0,0"/>
+                                    </StackPanel>
+                                    <ctl:LabeledSlider Label="元の音声の音量" LabelWidth="100" Unit="%" IsPercent="True" Minimum="0" Maximum="1.5"
+                                                       Value="{Binding OrigVolume, Mode=TwoWay}" Margin="0,12,0,0"/>
+                                </StackPanel>
+
+                                <!-- ⑤ 書き出し -->
+                                <StackPanel Visibility="{Binding CurrentStep, Converter={StaticResource EnumToVis}, ConverterParameter=Export}">
+                                    <TextBlock Text="⑤ 書き出し" Style="{StaticResource CardTitle}"/>
+                                    <TextBlock Text="1080×1920（9:16）で書き出します。出力先は録画日のフォルダに自動で振り分けます。" Style="{StaticResource CardHint}"/>
+                                    <TextBlock Text="ファイル名" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                    <TextBox Text="{Binding OutputFileName, UpdateSourceTrigger=LostFocus}" Padding="8,6"/>
+                                    <TextBlock Text="出力先" Style="{StaticResource FieldLabel}"/>
+                                    <TextBlock Text="{Binding OutputFolder}" TextWrapping="Wrap" FontSize="13"/>
+                                    <WrapPanel Margin="0,14,0,0">
+                                        <TextBlock Text="fps" VerticalAlignment="Center" Width="40" Foreground="{StaticResource MutedBrush}"
+                                                   ToolTip="60 は滑らかですがファイルが大きく、書き出しも遅くなります。迷ったら 30。"/>
+                                        <m:MaterialComboBox Width="80" ItemsSource="{Binding FpsOptions}" SelectedItem="{Binding Fps}"/>
+                                        <m:MaterialCheckBox Content="GPU で書き出す（速い。使えなければ自動で CPU）" IsChecked="{Binding UseGpu}" Margin="20,0,0,0"
+                                                            VerticalAlignment="Center"/>
+                                    </WrapPanel>
+                                    <TextBlock Text="設定（文字・色・レイアウト・BGM・出力）をファイルに保存／読み込み" Style="{StaticResource FieldLabel}" Margin="0,16,0,6"/>
+                                    <WrapPanel>
+                                        <m:MaterialButton Content="設定を保存…" Variant="Outlined" Command="{Binding SavePresetCommand}" Margin="0,0,8,6"/>
+                                        <m:MaterialButton Content="設定を読み込む…" Variant="Outlined" Command="{Binding LoadPresetCommand}" Margin="0,0,8,6"/>
+                                        <m:MaterialButton Content="出力の設定を既定に戻す" Variant="Text" Command="{Binding ResetOutputCommand}" Margin="0,0,8,6"/>
+                                    </WrapPanel>
+                                </StackPanel>
+
+                                <Grid Margin="0,20,0,0">
+                                    <m:MaterialButton Content="‹ 前の手順" Variant="Outlined" HorizontalAlignment="Left" Command="{Binding PreviousStepCommand}"/>
+                                    <m:MaterialButton Content="次の手順 ›" Variant="Outlined" HorizontalAlignment="Right" Command="{Binding NextStepCommand}"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 書き出しのあと（I13） -->
+                        <Border Style="{StaticResource Card}" Padding="24,18" Margin="0,16,0,0">
+                            <StackPanel>
+                                <TextBlock Text="書き出しのあと" FontSize="16" FontWeight="Bold"/>
+                                <TextBlock Text="書き出しはジョブとして裏で進みます。終わるのを待たずに次を作れます。" Style="{StaticResource CardHint}" Margin="0,4,0,10"/>
+                                <Button Style="{StaticResource LinkText}" HorizontalContentAlignment="Stretch" Command="{Binding ContinueNextCommand}"
+                                        Visibility="{Binding HasNext, Converter={StaticResource BoolVis}}" AutomationProperties.Name="続けて次の勝ち試合のショートを作る">
+                                    <Border Background="{StaticResource Surface2Brush}" CornerRadius="10" Padding="14,10">
+                                        <Grid>
+                                            <StackPanel Margin="0,0,24,0">
+                                                <TextBlock Text="続けて次の勝ち試合のショートを作る" FontWeight="Bold" Foreground="{StaticResource TextBrush}"/>
+                                                <TextBlock Text="{Binding NextText}" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,3,0,0"
+                                                           TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                            <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE76C;" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                       Foreground="{StaticResource TextBrush}"/>
+                                        </Grid>
+                                    </Border>
+                                </Button>
+                                <m:MaterialButton Content="ライブラリに戻る" Variant="Outlined" HorizontalAlignment="Left" Command="{Binding BackToLibraryCommand}"
+                                                  Visibility="{Binding HasNext, Converter={StaticResource InverseBoolVis}}"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </DockPanel>
+
+        <!-- 編集画面の一時的なお知らせ（プリセットの保存など） -->
+        <Border VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,24" Padding="18,10" CornerRadius="20" IsHitTestVisible="False"
+                Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1"
+                Visibility="{Binding Toast, Converter={StaticResource NotNullVis}}">
+            <TextBlock Text="{Binding Toast}" FontWeight="SemiBold"/>
+        </Border>
+
+        <!-- 確認 -->
+        <Grid Background="{StaticResource ScrimBrush}" Visibility="{Binding Prompt, Converter={StaticResource NotNullVis}}">
+            <Border Width="560" HorizontalAlignment="Center" VerticalAlignment="Center" Style="{StaticResource Card}" Padding="28,24">
+                <StackPanel>
+                    <TextBlock Text="{Binding Prompt.Title}" FontSize="19" FontWeight="Bold" TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding Prompt.Message}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,10,0,0" LineHeight="22"/>
+                    <WrapPanel HorizontalAlignment="Right" Margin="0,22,0,0">
+                        <m:MaterialButton Content="取り消す" Variant="Text" Margin="0,6,8,0" Command="{Binding AnswerPromptCommand}"/>
+                        <ItemsControl ItemsSource="{Binding Prompt.Choices}" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:PromptChoice}">
+                                    <m:MaterialButton x:Name="Choice" Variant="Outlined" Margin="0,6,8,0"
+                                                      Command="{Binding DataContext.AnswerPromptCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                      CommandParameter="{Binding Key}">
+                                        <TextBlock Text="{Binding Label}"/>
+                                    </m:MaterialButton>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsPrimary}" Value="True">
+                                            <Setter TargetName="Choice" Property="Variant" Value="Filled"/>
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

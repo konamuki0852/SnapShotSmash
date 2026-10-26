@@ -59,7 +59,8 @@ public sealed partial class StudioPageViewModel : ShortFormEditorViewModel
 
         PropertyChanged += OnOwnPropertyChanged;
         TitleLines.CollectionChanged += OnLinesChanged;
-        foreach (var line in TitleLines)
+        CommentLines.CollectionChanged += OnLinesChanged;
+        foreach (var line in TitleLines.Concat(CommentLines))
         {
             line.PropertyChanged += OnLineChanged;
         }
@@ -108,6 +109,11 @@ public sealed partial class StudioPageViewModel : ShortFormEditorViewModel
             return first ?? "タイトル・コメント";
         }
     }
+
+    /// <summary>試合の値が入ったコメント（「シーク戦 ・ 世界戦闘力: 16,240,037」。② の案内に出す）。</summary>
+    public string ResolvedCommentText => string.Join(" ・ ", CommentLines
+        .Select(l => TokenResolver.Resolve(l.Text, Tokens ?? new TokenValues()))
+        .Where(t => !string.IsNullOrWhiteSpace(t)));
 
     public string MatchupSummary => MatchupEnabled ? $"あり（{OpponentFighter ?? "相手不明"}）" : "なし";
 
@@ -408,6 +414,7 @@ public sealed partial class StudioPageViewModel : ShortFormEditorViewModel
                 break;
             case nameof(Tokens):
                 OnPropertyChanged(nameof(TextSummary));
+                OnPropertyChanged(nameof(ResolvedCommentText));
                 break;
             case nameof(ExportFileNamePreview):
                 OnPropertyChanged(nameof(OutputFileName));
@@ -423,6 +430,7 @@ public sealed partial class StudioPageViewModel : ShortFormEditorViewModel
         }
 
         OnPropertyChanged(nameof(TextSummary));
+        OnPropertyChanged(nameof(ResolvedCommentText));
     }
 
     private void OnLineChanged(object? sender, PropertyChangedEventArgs e)
@@ -430,6 +438,7 @@ public sealed partial class StudioPageViewModel : ShortFormEditorViewModel
         if (e.PropertyName == nameof(TextLine.Text))
         {
             OnPropertyChanged(nameof(TextSummary));
+            OnPropertyChanged(nameof(ResolvedCommentText));
         }
     }
 
