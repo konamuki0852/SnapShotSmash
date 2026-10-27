@@ -90,6 +90,15 @@ public sealed partial class LibraryPageViewModel : ObservableObject
         RecycleFile = path => Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(path,
             Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs, Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
         LoadImportNotice();
+
+        // 試合の中身が変わるジョブ（判定し直す・保存・取り込み/再構築・ショートの書き出し）が終わったら読み直す
+        host.Jobs.JobFinished += (_, job) =>
+        {
+            if (job.Kind is JobKind.Rejudge or JobKind.Save or JobKind.Import or JobKind.Render)
+            {
+                Refresh();
+            }
+        };
     }
 
     /// <summary>再判定ジョブの対象キーと本体を作る（テストでは差し替える）。</summary>

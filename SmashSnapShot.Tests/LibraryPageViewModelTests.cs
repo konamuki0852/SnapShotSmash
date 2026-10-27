@@ -279,6 +279,28 @@ public sealed class LibraryPageViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Rejudge_result_is_shown_without_reopening_the_page()
+    {
+        var page = Create();
+        var unknown = page.Matches.Single(m => m.Outcome == MatchOutcome.Unknown);
+        page.Select(unknown);
+        page.CreateRejudge = t => (["k"], _ =>
+        {
+            _host.Matches!.UpdateInfo(t[0].Id, t[0].ClipPath, t[0].Info with { Outcome = MatchOutcome.Lose, OutcomeSource = InfoSource.Auto },
+                DateTime.Now);
+            return Task.FromResult<object?>(null);
+        });
+        var finished = new TaskCompletionSource();
+        _host.Jobs.JobFinished += (_, _) => finished.TrySetResult();
+
+        page.RejudgeCommand.Execute(null);
+        await finished.Task.WaitAsync(Timeout);
+
+        Assert.Equal(MatchOutcome.Lose, page.Matches.Single(m => m.Record.Id == unknown.Record.Id).Outcome);
+        Assert.Equal(MatchOutcome.Lose, page.SelectedMatch?.Outcome);
+    }
+
+    [Fact]
     public async Task Remove_asks_and_can_move_files_to_the_recycle_bin()
     {
         var page = Create();
