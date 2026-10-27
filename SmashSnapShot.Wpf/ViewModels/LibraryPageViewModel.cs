@@ -21,7 +21,11 @@ public enum LibraryView
 }
 
 /// <summary>期間の選択肢（Period が null は「期間を指定」）。</summary>
-public sealed record PeriodOption(string Label, StatsPeriod? Period);
+public sealed record PeriodOption(string Label, StatsPeriod? Period)
+{
+    /// <summary>支援技術に読ませる名前（一覧の項目名になる）。</summary>
+    public override string ToString() => Label;
+}
 
 /// <summary>相手キャラの絞り込みの選択肢（試合のあるキャラだけ・件数つき）。</summary>
 public sealed partial class OpponentOption(string name, int count) : ObservableObject
@@ -34,6 +38,9 @@ public sealed partial class OpponentOption(string name, int count) : ObservableO
 
     [ObservableProperty]
     private bool isChecked;
+
+    /// <summary>支援技術に読ませる名前（一覧の項目名になる）。</summary>
+    public override string ToString() => Label;
 }
 
 /// <summary>この試合のショート（詳細パネル）。</summary>

@@ -19,7 +19,11 @@ public record PresetDefinition(
     double TopControlsH,    // アプリ上部コントロール（戻るボタン等。予約・黒）
     double TitleH,          // タイトル行
     double BottomControlsH, // アプリ下部コントロール（予約・黒）
-    double MaxDurationSec);  // 残す範囲の最長尺。double.PositiveInfinity は長さ無制限
+    double MaxDurationSec)  // 残す範囲の最長尺。double.PositiveInfinity は長さ無制限
+{
+    /// <summary>支援技術に読ませる名前（選択肢の項目名になる）。</summary>
+    public override string ToString() => DisplayName;
+}
 
 /// <summary>プラットフォーム別の既定レイアウト（<see cref="PresetDefinition"/>）の一覧と取得。キャンバスは1080x1920固定。</summary>
 public static class PresetCatalog
