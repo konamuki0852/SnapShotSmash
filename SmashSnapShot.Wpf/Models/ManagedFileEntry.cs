@@ -8,7 +8,8 @@ public static class ManagedFileKinds
 }
 
 /// <summary>
-/// 作成動画ファイルの登録情報（ENT-06）。settings.json に永続化し、ファイル管理画面（SCR-08）で一覧する。
+/// v1.x の作成動画ファイルの登録情報（ENT-06）。v2.0 は settings.json から読むだけで書き込まない
+/// （試合 DB への取り込み・再構築の元。PRC-20）。
 /// アップロード状態（<see cref="Uploaded"/>）は種別が <see cref="ManagedFileKinds.Short"/> のときのみ意味を持つ。
 /// </summary>
 public sealed class ManagedFileEntry

@@ -6,7 +6,7 @@ using SmashSnapShot.Wpf.Services;
 
 namespace SmashSnapShot.Wpf.ViewModels;
 
-// 出力設定（fps/GPU）・書き出しファイル名の組み立て・保存先選択・キュー投入用ジョブの生成。
+// 出力設定（fps/GPU）・書き出しファイル名の組み立て・書き出しジョブに渡すスナップショットの生成。
 public partial class ShortFormEditorViewModel
 {
     // ===== 出力 =====
@@ -30,42 +30,12 @@ public partial class ShortFormEditorViewModel
     private string BuildExportFileName() =>
         ExportFileName.Build(Path.GetFileNameWithoutExtension(FilePath), SelectedPreset.Preset, TweetTags);
 
-    /// <summary>保存先を選ぶ（残る区間の検証＋ダイアログ）。キャンセル/不正なら null。</summary>
-    public string? PrepareExportPath()
-    {
-        var keep = ComputeKeepRanges();
-        if (keep.Sum(r => r.Item2 - r.Item1) <= 0.1)
-        {
-            System.Windows.MessageBox.Show("残る区間がありません。トリミング範囲や中間カットを見直してください。",
-                "ショート動画化", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
-            return null;
-        }
-
-        var dialog = new Microsoft.Win32.SaveFileDialog
-        {
-            Title = "ショート動画の保存先",
-            Filter = "MP4動画|*.mp4",
-            FileName = BuildExportFileName(),
-            InitialDirectory = AppSettings.ExistingOrNull(AppSettings.Instance.LastShortOutputFolder)
-                               ?? Path.GetDirectoryName(FilePath) ?? ""
-        };
-        if (dialog.ShowDialog() != true) return null;
-
-        var outDir = Path.GetDirectoryName(dialog.FileName);
-        if (!string.IsNullOrEmpty(outDir))
-        {
-            AppSettings.Instance.LastShortOutputFolder = outDir;
-            AppSettings.Instance.Save();
-        }
-        return dialog.FileName;
-    }
-
     /// <summary>
-    /// 現在の編集内容のスナップショットから書き出しジョブを作る（キュー投入用）。
+    /// 現在の編集内容のスナップショットを書き出しジョブ用に作る。
     /// オーバーレイPNGを生成し、対戦カードはジョブ専用にコピーして、エディタの寿命から独立させる。
     /// 失敗時は null（トーストで通知）。**UIスレッドから呼ぶこと**（オーバーレイ描画のため）。
     /// </summary>
-    public ShortFormRenderJob? BuildRenderJob(string outputPath)
+    public ShortFormRenderInput? BuildRenderInput(string outputPath)
     {
         string overlayPng;
         try
@@ -101,6 +71,6 @@ public partial class ShortFormEditorViewModel
         var request = new ShortFormRenderRequest(
             FilePath, overlayPng, ComputeKeepRanges(), VideoY, OrigVolume, bgm, Fps, UseGpu, outputPath, matchup);
 
-        return new ShortFormRenderJob(request, ThumbnailTime, Path.GetFileName(outputPath), owned);
+        return new ShortFormRenderInput(request, ThumbnailTime, owned);
     }
 }

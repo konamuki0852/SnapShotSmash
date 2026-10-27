@@ -42,7 +42,6 @@
         <SolidColorBrush x:Key="InputBgBrush" Color="#D9DDE3"/>
         <SolidColorBrush x:Key="InputFgBrush" Color="#15171A"/>
 
-        <conv:PhaseToVisibilityConverter x:Key="PhaseVis"/>
         <conv:PathToImageConverter x:Key="PathToImage"/>
         <!-- 多数（数百）のサムネイル用に小さく展開してメモリ削減 -->
         <conv:PathToImageConverter x:Key="PathToThumb" DecodePixelWidth="240"/>
@@ -131,38 +130,6 @@
             </Setter>
         </Style>
 
-        <!-- YouTube 連携ボタン（気づきやすい赤背景・白文字）。
-             商標・著作権への配慮: YouTube/Google のロゴ・再生ボタンアイコン・ワードマーク等の
-             ブランド資産は使用しない（利用にはブランドガイドラインの許諾条件が伴うため）。
-             表示は通常フォントの文字「YouTube」のみ＝アップロード先サービスを示す記述的（指名的）使用。
-             赤は本アプリが独自に選んだ汎用色であり、特定ブランド配色の再現を意図しない。 -->
-        <Style x:Key="YouTubeButton" TargetType="Button">
-            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
-            <Setter Property="Background" Value="#CC0000"/>
-            <Setter Property="Foreground" Value="White"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="FontSize" Value="13"/>
-            <Setter Property="Padding" Value="16,9"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="#E52D2D"/>
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter Property="Opacity" Value="0.4"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
         <!-- カード（角丸パネル） -->
         <Style x:Key="Card" TargetType="Border">
             <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
@@ -170,74 +137,6 @@
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="14"/>
             <Setter Property="Padding" Value="28"/>
-        </Style>
-
-        <!-- シーン選択カード（CheckBoxを丸ごとカード化） -->
-        <Style x:Key="SceneCard" TargetType="CheckBox">
-            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Margin" Value="6"/>
-            <!-- ホバーでサムネを拡大表示し内容を確認できる（選択はクリックのまま） -->
-            <Setter Property="ToolTipService.InitialShowDelay" Value="350"/>
-            <Setter Property="ToolTipService.ShowDuration" Value="30000"/>
-            <Setter Property="ToolTip">
-                <Setter.Value>
-                    <ToolTip Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource LineBrush}"
-                             BorderThickness="1" Foreground="{StaticResource TextBrush}" Padding="8">
-                        <StackPanel MaxWidth="500">
-                            <Border Background="Black" CornerRadius="6" ClipToBounds="True">
-                                <Image Source="{Binding Info.ThumbPath, Converter={StaticResource PathToThumbLarge}}"
-                                       Stretch="Uniform" MaxHeight="280"/>
-                            </Border>
-                            <TextBlock Text="{Binding Title}" FontWeight="Bold" Margin="2,6,0,0"/>
-                            <TextBlock Text="{Binding DurationText}" Foreground="{StaticResource MutedBrush}" Margin="2,0,0,0"/>
-                            <TextBlock Text="{Binding SourceName}" Foreground="{StaticResource MutedBrush}" FontSize="11"
-                                       Margin="2,2,0,0" TextTrimming="CharacterEllipsis"/>
-                        </StackPanel>
-                    </ToolTip>
-                </Setter.Value>
-            </Setter>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="CheckBox">
-                        <Border x:Name="bd" Width="200" Background="{StaticResource Surface2Brush}"
-                                BorderBrush="{StaticResource LineBrush}" BorderThickness="2" CornerRadius="10"
-                                Opacity="0.55">
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                </Grid.RowDefinitions>
-                                <Border Grid.Row="0" CornerRadius="8,8,0,0" Background="Black" Height="112">
-                                    <Image Source="{Binding Info.ThumbPath, Converter={StaticResource PathToThumb}}"
-                                           Stretch="UniformToFill"/>
-                                </Border>
-                                <Border x:Name="checkMark" Grid.Row="0" Width="22" Height="22" CornerRadius="4"
-                                        Background="{StaticResource AccentBrush}" HorizontalAlignment="Left" VerticalAlignment="Top"
-                                        Margin="8" Visibility="Collapsed">
-                                    <TextBlock Text="✔" Foreground="White" FontSize="13" FontWeight="Bold"
-                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                </Border>
-                                <Grid Grid.Row="1" Margin="10,7,10,0">
-                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" HorizontalAlignment="Left"/>
-                                    <TextBlock Text="{Binding DurationText}" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Right"/>
-                                </Grid>
-                                <TextBlock Grid.Row="2" Text="{Binding SourceName}" Margin="10,1,10,7"
-                                           FontSize="11" Foreground="{StaticResource MutedBrush}"
-                                           TextTrimming="CharacterEllipsis"/>
-                            </Grid>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
-                                <Setter TargetName="bd" Property="Opacity" Value="1"/>
-                                <Setter TargetName="checkMark" Property="Visibility" Value="Visible"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
         </Style>
 
         <!-- プログレスバー -->

@@ -3,7 +3,7 @@ using System.IO;
 namespace SmashSnapShot.Wpf.Services;
 
 /// <summary>
-/// 作成動画ファイル管理（ファイル管理画面）向けの軽量サムネイルの保存先を、管理対象ファイルのパスから
+/// 試合・ショートの一覧に出す軽量サムネイルの保存先を、動画ファイルのパスから
 /// 一意に決める（副作用なし）。実体の生成・複製は <see cref="TryPersist"/> や呼び出し側が行う。
 /// </summary>
 public static class ManagedThumbnailPaths
@@ -14,8 +14,8 @@ public static class ManagedThumbnailPaths
 
     /// <summary>
     /// 動画作成時に既に生成済みの画像（カットのサムネ、ショートのカバー画像等）を、
-    /// ファイル管理用の永続サムネとして複製保存する。失敗しても致命的ではないため無視する
-    /// （ファイル管理画面側が表示時に必要なら都度生成する）。
+    /// 一覧用の永続サムネとして複製保存する。失敗しても致命的ではないため無視する
+    /// （一覧ではサムネイルなしとして表示する）。
     /// </summary>
     public static void TryPersist(string managedFilePath, string sourceImagePath)
     {

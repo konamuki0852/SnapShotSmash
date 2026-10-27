@@ -16,14 +16,8 @@ public class AppSettings
     public string? LastBgmFolder { get; set; }
     public string? LastShortPresetFolder { get; set; }
 
-    /// <summary>（v1.x）直近の保存先。v2.0 では保存ルートの候補にだけ使う（v1.x 画面の削除とともに廃止）。</summary>
+    /// <summary>（v1.x）直近の保存先。v2.0 は書き込まず、初回ガイドの保存ルートの候補にだけ使う。</summary>
     public string? LastSaveFolder { get; set; }
-
-    /// <summary>（v1.x）直近のクリップ保存先（v1.x 画面の削除とともに廃止）。</summary>
-    public string? LastClipFolder { get; set; }
-
-    /// <summary>（v1.x）直近のショート出力先（v1.x 画面の削除とともに廃止。v2.0 は保存ルート配下に振り分ける）。</summary>
-    public string? LastShortOutputFolder { get; set; }
 
     /// <summary>保存ルート。配下に カット\{年}\{月}\{日}・ショート\{年}\{月}\{日} を作る（REQ-21）。未設定は null。</summary>
     public string? SaveRoot { get; set; }
@@ -102,7 +96,7 @@ public class AppSettings
     /// <summary>ショート編集の保持パラメータ（時間トリミングを除く）</summary>
     public ShortFormSettings ShortForm { get; set; } = new();
 
-    /// <summary>ウィンドウごとの位置・サイズ記憶（キー: "Main" / "ShortEditor" など）</summary>
+    /// <summary>ウィンドウごとの位置・サイズ記憶（キー: "Shell"。v1.x の "Main" などは読まずに残る）</summary>
     public Dictionary<string, WindowPlacement>? WindowPlacements { get; set; }
 
     public WindowPlacement? GetWindowPlacement(string key) =>
@@ -120,54 +114,8 @@ public class AppSettings
     /// </summary>
     public Dictionary<string, string>? FighterNameOverrides { get; set; }
 
-    /// <summary>カット/ショートで作成した動画の登録（ENT-06）。ファイル管理画面で一覧する。</summary>
+    /// <summary>（v1.x）作成した動画の登録（ENT-06）。v2.0 は書き込まず消しもしない（試合 DB への取り込みと再構築の元）。</summary>
     public List<ManagedFileEntry> ManagedFiles { get; set; } = [];
-
-    /// <summary>作成ファイルを登録（同一パスは種別更新・重複しない）し、保存する。</summary>
-    public void RegisterManagedFile(string path, string kind)
-    {
-        ManagedFileRegistry.Upsert(ManagedFiles, path, kind);
-        Save();
-    }
-
-    /// <summary>登録済みファイルのアップロード状態を更新し、保存する。未登録なら何もしない。</summary>
-    public void SetUploaded(string path, bool uploaded)
-    {
-        var entry = ManagedFiles.FirstOrDefault(e => string.Equals(e.Path, path, StringComparison.OrdinalIgnoreCase));
-        if (entry is null)
-        {
-            return;
-        }
-
-        entry.Uploaded = uploaded;
-        Save();
-    }
-
-    /// <summary>
-    /// 指定パスの登録（カット動画）に「ショート化済み」を立てて保存する。ショート書き出し完了時に呼ぶ。
-    /// 入力がショート化された元動画として登録されていなければ何もしない。
-    /// </summary>
-    public void MarkShorted(string path)
-    {
-        var entry = ManagedFiles.FirstOrDefault(e => string.Equals(e.Path, path, StringComparison.OrdinalIgnoreCase));
-        if (entry is null || entry.Shorted)
-        {
-            return;
-        }
-
-        entry.Shorted = true;
-        Save();
-    }
-
-    /// <summary>
-    /// GSP 抽出（FN-21）のリネームに合わせて登録パスと GSP 値を更新し、保存する。
-    /// アップロード済み／ショート化済みフラグは維持される。
-    /// </summary>
-    public void RenameManagedFile(string oldPath, string newPath, long? gsp = null, string? winLose = null)
-    {
-        ManagedFileRegistry.Rename(ManagedFiles, oldPath, newPath, gsp, winLose);
-        Save();
-    }
 
     private static AppSettings? _instance;
     public static AppSettings Instance => _instance ??= Load();
@@ -205,8 +153,4 @@ public class AppSettings
     public static string? ExistingOrNull(string? folder) =>
         !string.IsNullOrEmpty(folder) && Directory.Exists(folder) ? folder : null;
 
-    /// <summary>保存済み動画を選ぶ初期フォルダ（試合の保存先→読み込み元の順）。
-    /// ホームの「ショート動画化」動画選択と、編集後の「次の動画を選ぶ」で共通使用。</summary>
-    public static string SavedVideoInitialDir() =>
-        ExistingOrNull(Instance.LastSaveFolder) ?? ExistingOrNull(Instance.LastOpenFolder) ?? "";
 }

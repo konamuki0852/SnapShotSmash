@@ -7,26 +7,8 @@ namespace SmashSnapShot.Wpf.Services;
 public record ProcessingProgress(string Stage, int? Percent, int? Current, int? Total, string? Message);
 
 /// <summary>
-/// 保存時にカットする1区間のジョブ（入力・出力名・区間・世界戦闘力・勝敗）。
-/// <c>Gsp</c> は出力名に付ける世界戦闘力（分割時に非試合シーンから検出・流用。未検出は null）。
-/// <c>WinLose</c> は勝敗トークン（win/lose/unknown。未判定は null。勝ち/負けは出力名に `_W`/`_L` を付与）。
-/// </summary>
-public record CutJob(string InputPath, string BaseName, int MatchNumber, double StartSec, double EndSec, long? Gsp = null, string? WinLose = null);
-
-/// <summary>保存された1クリップ（出力パス・サムネイル・勝敗トークン）。</summary>
-public record SavedClip(string FilePath, string ThumbPath, string? WinLose = null);
-
-/// <summary>
-/// 保存（カット）フェーズの進捗。今どのクリップで何をしているか（<paramref name="Step"/>・
-/// <paramref name="CurrentName"/>）と、次に何を処理するか（<paramref name="NextName"/>）を伝える。
-/// </summary>
-public record CutProgress(int Current, int Total, string CurrentName, string Step, string? NextName);
-
-/// <summary>
-/// 分割パイプラインのオーケストレータ。**新フロー**:
-///   解析（暗転検出＋各区間のサムネイル生成・カットはしない） → ユーザー選択
-///   → 選択区間の統合 → 保存時にその区間だけをカット。
-/// これにより、非対戦区間を含む全区間を毎回カットせず、選択分のみカットするため処理が軽くなる。
+/// 録画の解析（切れ目の検出と各区間のレビュー用サムネイル）を行う（PRC-02・03）。カットはしない
+/// （保存ジョブ PRC-05 が、選ばれた区間だけを切り出す）。
 /// </summary>
 public class VideoProcessingService
 {
@@ -154,60 +136,6 @@ public class VideoProcessingService
         return segments;
     }
 
-    /// <summary>
-    /// 選択・統合済みの区間（<paramref name="jobs"/>）を保存先へカットする（無劣化 -c copy）。
-    /// 各クリップにはサムネイルを生成して埋め込む（エクスプローラーのプレビュー用）。
-    /// </summary>
-    public async Task<List<SavedClip>> CutRangesAsync(
-        IReadOnlyList<CutJob> jobs,
-        string destDir,
-        IProgress<CutProgress>? progress = null,
-        CancellationToken ct = default)
-    {
-        var thumbDir = AppPaths.NewWorkDir();
-        Directory.CreateDirectory(thumbDir);
-        _workDirs.Add(thumbDir);
-
-        var saved = new List<SavedClip>();
-
-        // 出力ファイル名: {元ファイル名}_{インデックス番号}[_{世界戦闘力}][_{W|L}].mp4
-        // 世界戦闘力が未検出なら _{gsp} を付けない。勝敗は末尾（GSP の後）に勝ち=_W／負け=_L（判定不可は付けない）。
-        static string WinLoseSuffix(string? token) =>
-            WinLoseParsing.FromToken(token) is MatchOutcome o ? WinLoseParsing.FileSuffix(o) : "";
-        static string FileName(CutJob j) =>
-            $"{j.BaseName}_{j.MatchNumber:D3}{(j.Gsp is long g ? $"_{g}" : "")}{WinLoseSuffix(j.WinLose)}.mp4";
-        static string Name(CutJob j) => $"{j.BaseName} #{j.MatchNumber}（{Fmt(j.StartSec)}〜{Fmt(j.EndSec)}）";
-
-        for (int i = 0; i < jobs.Count; i++)
-        {
-            ct.ThrowIfCancellationRequested();
-            var job = jobs[i];
-            var next = i + 1 < jobs.Count ? Name(jobs[i + 1]) : null;
-            var outFile = Path.Combine(destDir, FileName(job));
-
-            progress?.Report(new CutProgress(i + 1, jobs.Count, Name(job), "カット中", next));
-            await _cutter.CutClipAsync(job.InputPath, outFile, job.StartSec, job.EndSec);
-
-            // サムネイル生成＋mp4へ埋め込み（失敗しても保存自体は成功扱い）
-            var thumb = "";
-            try
-            {
-                progress?.Report(new CutProgress(i + 1, jobs.Count, Name(job), "サムネイル生成中", next));
-                var thumbPath = Path.Combine(thumbDir, $"saved_{i}.jpg");
-                await _cutter.CreateThumbnailAsync(outFile, thumbPath, ct);
-                await _cutter.EmbedThumbnailAsync(outFile, thumbPath, ct);
-                if (File.Exists(thumbPath)) thumb = thumbPath;
-            }
-            catch (OperationCanceledException) { throw; }
-            catch { /* サムネはスキップ */ }
-
-            saved.Add(new SavedClip(outFile, thumb, job.WinLose));
-        }
-        return saved;
-    }
-
-    // 秒を m:ss 表記に（進捗表示用）
-    private static string Fmt(double sec) => $"{(int)sec / 60}:{(int)sec % 60:00}";
 
     /// <summary>全作業ディレクトリを削除する（保存完了後・やり直し時）</summary>
     public void CleanupWorkDir()

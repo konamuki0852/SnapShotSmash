@@ -6,9 +6,6 @@ using SmashSnapShot.Wpf.Models;
 
 namespace SmashSnapShot.Wpf.Services;
 
-/// <summary>1 クリップ分の勝敗判定結果（成功＝判定が完了。手動時は新パス）。</summary>
-public record WinLoseResult(string InputPath, bool Success, MatchOutcome Outcome, string? NewPath, string Message);
-
 /// <summary>
 /// 試合の勝敗（1P 視点）を映像から判定する（PRC-14/FN-22）。試合末尾の「白地に勝者のマーク」の色
 /// （赤=勝ち／青=負け）を数えて多数決で決める。末尾 30 秒だけを 10fps・192×108・生 RGB で取り出すため速い。
@@ -65,70 +62,6 @@ public class WinLoseDetectorService
         return await RunAndDecideAsync(psi, ct);
     }
 
-    /// <summary>1 クリップを判定し、勝ち/負けならファイル名に `_W`/`_L` を付与（既存は置換）、登録（ENT-06）を更新する。</summary>
-    public async Task<WinLoseResult> DetectAndRenameAsync(string clipPath, CancellationToken ct = default)
-    {
-        MatchOutcome outcome;
-        try
-        {
-            outcome = await DetectOutcomeAsync(clipPath, ct);
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            AppLog.Error("WinLose.Detect", ex);
-            return new(clipPath, false, MatchOutcome.Unknown, null, "判定中にエラーが発生しました（技術詳細はログ参照）。");
-        }
-
-        var token = WinLoseParsing.ToToken(outcome);
-        var newPath = WinLoseParsing.ApplyToFileName(clipPath, outcome);
-
-        // ファイル名が変わらない（判定不可で元々サフィックス無し／同じ結果）場合は登録の勝敗だけ最新化する。
-        if (string.Equals(newPath, clipPath, StringComparison.OrdinalIgnoreCase))
-        {
-            AppSettings.Instance.RenameManagedFile(clipPath, clipPath, winLose: token);
-            return new(clipPath, true, outcome, clipPath, Describe(outcome));
-        }
-
-        if (File.Exists(newPath))
-        {
-            return new(clipPath, false, outcome, null, "同名のファイルが既に存在するため変更できませんでした。"); // ERR-11
-        }
-
-        try
-        {
-            File.Move(clipPath, newPath);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            AppLog.Error("WinLose.Rename", ex);
-            return new(clipPath, false, outcome, null, "ファイル名を変更できませんでした（他アプリで使用中の可能性）。"); // ERR-11
-        }
-
-        // 永続サムネはパス由来のキーなので旧→新へ移す（失敗しても次回表示時に再生成される）。
-        try
-        {
-            var oldThumb = ManagedThumbnailPaths.For(clipPath);
-            if (File.Exists(oldThumb))
-            {
-                File.Move(oldThumb, ManagedThumbnailPaths.For(newPath), overwrite: true);
-            }
-        }
-        catch { /* サムネ追従の失敗は致命的でないため無視 */ }
-
-        AppSettings.Instance.RenameManagedFile(clipPath, newPath, winLose: token);
-        return new(clipPath, true, outcome, newPath, Describe(outcome));
-    }
-
-    private static string Describe(MatchOutcome outcome) => outcome switch
-    {
-        MatchOutcome.Win => "勝ち",
-        MatchOutcome.Lose => "負け",
-        _ => "判定不可",
-    };
 
     private static ProcessStartInfo BuildFfmpeg() => new(FFmpegLocator.FFmpegPath)
     {

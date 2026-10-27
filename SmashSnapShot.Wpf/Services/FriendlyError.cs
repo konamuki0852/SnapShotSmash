@@ -49,7 +49,7 @@ public static class FriendlyError
         if (ex is System.ComponentModel.Win32Exception
             || lower.Contains("起動に失敗") || lower.Contains("cannot find") || lower.Contains("no such file"))
             return ("FFmpeg を起動できませんでした。",
-                    "ホーム画面の案内に従って ffmpeg.exe / ffprobe.exe を導入し、アプリを再起動してください。", raw);
+                    "初回ガイドまたは「設定 › FFmpeg・その他」の案内に従って ffmpeg.exe / ffprobe.exe を置き、「もう一度確認」を押してください。", raw);
 
         // 読み込めない/壊れた動画
         if (lower.Contains("動画として読み込め") || lower.Contains("invalid data")
@@ -61,7 +61,7 @@ public static class FriendlyError
         if (lower.Contains("no space") || lower.Contains("空き容量") || lower.Contains("disk full")
             || lower.Contains("not enough space") || lower.Contains("stream was too long"))
             return ("ディスクの空き容量が不足している可能性があります。",
-                    "一時フォルダ（%TEMP%）と保存先の空きを確保してください。分割は入力の数倍の容量を使うことがあります。", raw);
+                    "保存先（保存ルート）のドライブと一時フォルダ（%TEMP%）の空きを確保してください。", raw);
 
         // タイムアウト
         if (lower.Contains("タイムアウト") || lower.Contains("完了しなかった"))
@@ -71,7 +71,7 @@ public static class FriendlyError
         // ショート書き出しの失敗
         if (lower.Contains("書き出し") || lower.Contains("オーバーレイ"))
             return ("動画の書き出しに失敗しました。",
-                    "設定やファイルを確認してもう一度お試しください。出力設定で GPUエンコードのオン/オフを切り替えると改善する場合があります。", raw);
+                    "設定やファイルを確認してもう一度お試しください。スタジオの「⑤ 書き出し」で GPU のオン/オフを切り替えると改善する場合があります。", raw);
 
         // FFmpeg一般エラー
         if (lower.Contains("ffmpeg"))

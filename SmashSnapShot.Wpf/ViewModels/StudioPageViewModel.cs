@@ -199,7 +199,7 @@ public sealed partial class StudioPageViewModel : ShortFormEditorViewModel
 
         var path = SavePathRule.Unique(Path.Combine(OutputFolder, StudioRules.NormalizeFileName(OutputFileName)),
             p => File.Exists(p) || _host.Jobs.IsBusy(p));
-        var render = BuildRenderJob(path);
+        var render = BuildRenderInput(path);
         if (render is null)
         {
             return; // オーバーレイを作れなかった（トーストで通知済み）

@@ -22,7 +22,7 @@ public static class SafeAsync
     /// ログに記録し、アプリを落とさない（握りつぶす）。
     /// </summary>
     /// <param name="body">イベントハンドラの本体（await するとよい）。</param>
-    /// <param name="context">ログに残す発生箇所（例 "MainWindow.FmKind_SelectionChanged"）。</param>
+    /// <param name="context">ログに残す発生箇所（例 "SettingsPageView.ShowOcrImages_Click"）。</param>
     public static async void Run(Func<Task> body, string context)
     {
         ArgumentNullException.ThrowIfNull(body);

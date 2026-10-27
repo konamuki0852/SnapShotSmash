@@ -14,66 +14,6 @@ public class VideoCutterService
     private static readonly TimeSpan ThumbnailTimeout = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(60);
 
-    public async Task<List<string>> CutAsync(
-        string inputPath,
-        List<TimeSpan> cutPoints,
-        string outputDir,
-        string baseFileName,
-        IProgress<(int current, int total)>? progress = null,
-        CancellationToken ct = default)
-    {
-        var segments = BuildSegments(cutPoints);
-        var timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
-        var outputFiles = new List<string>();
-
-        for (int i = 0; i < segments.Count; i++)
-        {
-            ct.ThrowIfCancellationRequested();
-            progress?.Report((i + 1, segments.Count));
-            var (start, end) = segments[i];
-            var matchNumber = (i + 1).ToString("D3");
-            var outFile = Path.Combine(outputDir, $"{timestamp}_{baseFileName}_match_{matchNumber}.mp4");
-
-            var args = new List<string>
-            {
-                "-hide_banner", "-nostdin",
-                "-protocol_whitelist", "file,pipe",
-                "-i", inputPath,
-                "-ss", start.TotalSeconds.ToString("F3"),
-            };
-            if (end.HasValue)
-            {
-                args.Add("-to");
-                args.Add(end.Value.TotalSeconds.ToString("F3"));
-            }
-            args.AddRange(["-c", "copy", "-avoid_negative_ts", "make_zero", "-y", outFile]);
-
-            await RunFFmpegAsync(args, CutTimeout, ct: ct);
-            outputFiles.Add(outFile);
-        }
-
-        return outputFiles;
-    }
-
-    private static List<(TimeSpan Start, TimeSpan? End)> BuildSegments(List<TimeSpan> cutPoints)
-    {
-        var segments = new List<(TimeSpan, TimeSpan?)>();
-        var sorted = cutPoints.OrderBy(t => t).ToList();
-
-        if (sorted.Count == 0)
-        {
-            segments.Add((TimeSpan.Zero, null));
-            return segments;
-        }
-
-        segments.Add((TimeSpan.Zero, sorted[0]));
-        for (int i = 0; i < sorted.Count - 1; i++)
-            segments.Add((sorted[i], sorted[i + 1]));
-        segments.Add((sorted[^1], null));
-
-        return segments;
-    }
-
     // 試合冒頭で対戦キャラが大きく映る（VS画面＝対戦カード）のは各シーン開始から3秒後で固定
     public const double ThumbnailAtSeconds = 3.0;
 

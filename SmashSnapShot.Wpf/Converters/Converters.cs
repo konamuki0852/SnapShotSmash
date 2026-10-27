@@ -3,21 +3,8 @@ using System.IO;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Media.Imaging;
-using SmashSnapShot.Wpf.ViewModels;
 
 namespace SmashSnapShot.Wpf.Converters;
-
-/// <summary>AppPhaseがパラメータと一致する時だけVisible</summary>
-public class PhaseToVisibilityConverter : IValueConverter
-{
-    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
-        value is AppPhase phase && parameter is string name && phase.ToString() == name
-            ? Visibility.Visible
-            : Visibility.Collapsed;
-
-    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
-        throw new NotSupportedException();
-}
 
 /// <summary>
 /// 画像パス→BitmapImage。OnLoadで即読み込みファイルロックを残さない
