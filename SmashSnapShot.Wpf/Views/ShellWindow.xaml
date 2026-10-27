@@ -160,9 +160,10 @@
             <Setter Property="Margin" Value="0,6,0,0"/>
             <Setter Property="Background" Value="Transparent"/>
             <Style.Triggers>
-                <Trigger Property="Tag" Value="True">
+                <!-- Tag は object なので、文字列 "True" と比べられる DataTrigger で見る -->
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
                     <Setter Property="Background" Value="{StaticResource NavSelectedBrush}"/>
-                </Trigger>
+                </DataTrigger>
             </Style.Triggers>
         </Style>
         <Style x:Key="GuideMark" TargetType="Grid">
