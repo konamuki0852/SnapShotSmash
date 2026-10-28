@@ -54,12 +54,17 @@ public sealed class FirstRunGuideViewModelTests : IDisposable
         Assert.Equal(FirstRunStep.FFmpeg, guide.CurrentStep);
         Assert.False(guide.NextCommand.CanExecute(null));
 
+        await guide.RecheckFFmpegCommand.ExecuteAsync(null);
+        Assert.StartsWith("見つかりませんでした（", guide.FFmpegNotFoundText); // 確かめたことが分かる
+
         _ffmpeg = true;
         await guide.RecheckFFmpegCommand.ExecuteAsync(null);
+        Assert.Null(guide.FFmpegNotFoundText);
         Assert.True(guide.NextCommand.CanExecute(null));
         await guide.NextCommand.ExecuteAsync(null);
         Assert.Equal(FirstRunStep.SaveRoot, guide.CurrentStep);
         Assert.False(guide.NextCommand.CanExecute(null));
+        Assert.Equal((true, false), (guide.ShowChooseSaveRoot, guide.ShowRechooseSaveRoot));
 
         var file = Path.Combine(_dir, "ファイル");
         File.WriteAllText(file, "");
@@ -70,6 +75,7 @@ public sealed class FirstRunGuideViewModelTests : IDisposable
 
         guide.PickFolder = _ => Path.Combine(_dir, "保存先");
         guide.ChooseSaveRootCommand.Execute(null);
+        Assert.Equal((false, true), (guide.ShowChooseSaveRoot, guide.ShowRechooseSaveRoot)); // 決めた後は控えめな「選び直す…」
         await guide.NextCommand.ExecuteAsync(null);
         Assert.Equal((FirstRunStep.TryImport, "取り込み画面へ"), (guide.CurrentStep, guide.NextLabel));
 

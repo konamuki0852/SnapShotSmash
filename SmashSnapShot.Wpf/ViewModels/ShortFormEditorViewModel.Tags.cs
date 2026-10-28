@@ -125,15 +125,15 @@ public partial class ShortFormEditorViewModel
     private async Task RedetectTags() => await DetectFightersAsync();
 
     /// <summary>
-    /// OCRの前処理（名前バンドの元画像・白文字2値化後）を一時生成して、確認用の画像一覧を返す。
+    /// OCRの前処理（名前バンドの元画像・白文字2値化後）を一時生成して、読み取った文字と確認用の画像一覧を返す。
     /// 前処理・OCR自体は重いため、DetectFightersAsync同様 Task.Run でUIスレッドを塞がないようにする。
     /// </summary>
-    public Task<IReadOnlyList<OcrDebugImage>> BuildOcrDebugAsync() => Task.Run(BuildOcrDebugCoreAsync);
+    public Task<OcrCheckReport> BuildOcrDebugAsync() => Task.Run(BuildOcrDebugCoreAsync);
 
-    private async Task<IReadOnlyList<OcrDebugImage>> BuildOcrDebugCoreAsync()
+    private async Task<OcrCheckReport> BuildOcrDebugCoreAsync()
     {
         if (string.IsNullOrEmpty(FilePath) || !File.Exists(FilePath) || !OcrService.IsAvailable)
-            return Array.Empty<OcrDebugImage>();
+            return OcrCheckReport.Empty;
 
         var dur = TotalDuration > 0 ? TotalDuration : await _cutter.GetDurationAsync(FilePath);
         var baseT = Math.Clamp(ThumbnailTime, 0, Math.Max(0, dur));
@@ -141,10 +141,10 @@ public partial class ShortFormEditorViewModel
         Directory.CreateDirectory(dir);
         var frame = Path.Combine(dir, "frame.jpg");
         try { await _cutter.ExtractFrameAsync(FilePath, baseT, frame, width: 0); }
-        catch { return Array.Empty<OcrDebugImage>(); }
+        catch { return OcrCheckReport.Empty; }
 
-        var (_, _, _, debug) = await _ocr.DetectFightersAsync(frame, dir);
-        return debug;
+        var (left, right, _, debug) = await _ocr.DetectFightersAsync(frame, dir);
+        return new OcrCheckReport(left, right, debug);
     }
 
     [RelayCommand]

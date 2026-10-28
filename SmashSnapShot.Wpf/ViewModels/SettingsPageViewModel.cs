@@ -47,8 +47,6 @@ public sealed partial class FileNamePartViewModel(string token, bool isIncluded,
 /// </summary>
 public sealed partial class SettingsPageViewModel : ObservableObject
 {
-    private const string FFmpegDownloadUrl = "https://ffmpeg.org/download.html";
-
     private readonly AppHost _host;
     private readonly ShellViewModel _shell;
 
@@ -94,7 +92,7 @@ public sealed partial class SettingsPageViewModel : ObservableObject
     internal Func<long> CleanTempFiles { get; set; }
 
     /// <summary>試合ファイルから OCR の確認画像を作る。</summary>
-    internal Func<string, Task<IReadOnlyList<OcrDebugImage>>> BuildOcrImages { get; set; }
+    internal Func<string, Task<OcrCheckReport>> BuildOcrImages { get; set; }
 
     /// <summary>フォルダ・URL を既定のアプリで開く。</summary>
     internal Action<string> OpenPath { get; set; }
@@ -470,7 +468,7 @@ public sealed partial class SettingsPageViewModel : ObservableObject
     {
         switch (e.PropertyName)
         {
-            case nameof(ShellViewModel.IsFFmpegAvailable):
+            case nameof(ShellViewModel.IsFFmpegAvailable) or nameof(ShellViewModel.FFmpegNotFoundText):
                 NotifyFFmpeg();
                 break;
             case nameof(ShellViewModel.ActiveJobs) or nameof(ShellViewModel.PendingReviewCount):

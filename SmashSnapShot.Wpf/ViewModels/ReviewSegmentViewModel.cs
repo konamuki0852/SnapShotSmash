@@ -65,11 +65,11 @@ public sealed partial class ReviewSegmentViewModel : ObservableObject
     private MatchOutcome? outcome;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(OpponentLabel), nameof(IsFighterManual), nameof(Info))]
+    [NotifyPropertyChangedFor(nameof(OpponentLabel), nameof(FightersLabel), nameof(IsFighterManual), nameof(Info))]
     private string? opponentFighter;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsFighterManual), nameof(Info))]
+    [NotifyPropertyChangedFor(nameof(FightersLabel), nameof(IsFighterManual), nameof(Info))]
     private string? myFighter;
 
     /// <summary>世界戦闘力の入力（3 桁区切り可。空は「読めなかった」）。</summary>
@@ -91,6 +91,11 @@ public sealed partial class ReviewSegmentViewModel : ObservableObject
     };
 
     public string OpponentLabel => string.IsNullOrWhiteSpace(OpponentFighter) ? "—" : OpponentFighter!;
+
+    /// <summary>カードの見出し「自分キャラ vs 相手キャラ」（分からない側は ？）。どちらのキャラかを取り違えないように並べて出す。</summary>
+    public string FightersLabel => $"{FighterOrUnknown(MyFighter)} vs {FighterOrUnknown(OpponentFighter)}";
+
+    private static string FighterOrUnknown(string? name) => string.IsNullOrWhiteSpace(name) ? "？" : name;
 
     public string GspLabel => ParsedGsp is long gsp ? GspParsing.Format(gsp) : "—";
 

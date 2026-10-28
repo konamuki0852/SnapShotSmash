@@ -37,6 +37,9 @@ public sealed class LibraryPageViewModelTests : IDisposable
     }
 
     // 今日の録画 A（勝ち マリオ・負け カービィ・判定不可 マリオ。#1 は投稿済みのショートあり）と、40 日前の録画 B（勝ち 2 つ クッパ）
+    // 最後に作ったシェル（通知を確かめる）
+    private ShellViewModel? _shell;
+
     private LibraryPageViewModel Create(bool seed = true)
     {
         if (seed)
@@ -55,6 +58,7 @@ public sealed class LibraryPageViewModelTests : IDisposable
         }
 
         var shell = new ShellViewModel(_host, () => Task.FromResult(true));
+        _shell = shell;
         var page = shell.LibraryPage;
         page.SearchDelay = TimeSpan.Zero;
         page.OnShown();
@@ -270,12 +274,21 @@ public sealed class LibraryPageViewModelTests : IDisposable
 
         var finished = new TaskCompletionSource<Job>();
         _host.Jobs.JobFinished += (_, j) => finished.TrySetResult(j);
+        var toasts = new List<string>();
+        _shell!.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ShellViewModel.Toast) && _shell.Toast is { } toast)
+            {
+                toasts.Add(toast.Message);
+            }
+        };
 
         page.RejudgeCommand.Execute(null);
         var job = await finished.Task.WaitAsync(Timeout);
 
         Assert.Equal(JobKind.Rejudge, job.Kind);
         Assert.Equal(3, targets!.Count); // 録画 B の 2 試合はファイルが無い
+        Assert.StartsWith("判定し直しを始めました（3 試合）", toasts[0]); // 始めたことが分かる
     }
 
     [Fact]

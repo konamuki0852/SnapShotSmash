@@ -15,9 +15,6 @@ namespace SmashSnapShot.Wpf.ViewModels;
 /// </summary>
 public sealed partial class ReviewPageViewModel : ObservableObject
 {
-    /// <summary>開いたときに選択範囲へ入れる末尾の試合数。</summary>
-    public const int DefaultRangeMatches = 12;
-
     /// <summary>ズームの最小の表示範囲（秒）。</summary>
     public const double MinViewSeconds = 60;
 
@@ -39,8 +36,7 @@ public sealed partial class ReviewPageViewModel : ObservableObject
 
         TotalSeconds = Math.Max(Analysis.Recording.DurationSec ?? 0, Segments.Count > 0 ? Segments[^1].Segment.EndSec : 0);
         viewEnd = TotalSeconds;
-        var matches = Segments.Where(s => s.IsMatch).ToList();
-        selectionStart = matches.Count > DefaultRangeMatches ? matches[^DefaultRangeMatches].Segment.StartSec : 0;
+        selectionStart = 0; // 開いたときは録画全体の試合を見せる（前の方の試合を見落とさない）
         selectionEnd = TotalSeconds;
         FreeSpace = DefaultFreeSpace;
         PickFolder = DefaultPickFolder;
@@ -184,7 +180,7 @@ public sealed partial class ReviewPageViewModel : ObservableObject
         }
     }
 
-    public string SelectAllText => $"すべて選択（{SelectableSegments.Count()}）";
+    public string SelectAllText => $"すべてチェック（{SelectableSegments.Count()}）";
 
     /// <summary>キャラ名の候補（正式名）。</summary>
     public IReadOnlyList<string> FighterChoices => _fighterChoices ??=
@@ -283,23 +279,29 @@ public sealed partial class ReviewPageViewModel : ObservableObject
         }
     }
 
-    private int GspMissing => Chosen.Count(s => s.IsMatch && s.GspLabel == "—");
+    private List<ReviewSegmentViewModel> GspMissing => [.. Chosen.Where(s => s.IsMatch && s.GspLabel == "—")];
 
-    private int OutcomeMissing => Chosen.Count(s => s.IsMatch && s.Outcome is null or MatchOutcome.Unknown);
+    private List<ReviewSegmentViewModel> OutcomeMissing => [.. Chosen.Where(s => s.IsMatch && s.Outcome is null or MatchOutcome.Unknown)];
 
-    private int OpponentMissing => Chosen.Count(s => s.IsMatch && s.OpponentLabel == "—");
+    private List<ReviewSegmentViewModel> OpponentMissing => [.. Chosen.Where(s => s.IsMatch && s.OpponentLabel == "—")];
+
+    private List<ReviewSegmentViewModel> MyFighterMissing => [.. Chosen.Where(s => s.IsMatch && string.IsNullOrWhiteSpace(s.MyFighter))];
 
     public string GspStatusText => Status(GspMissing, "自動で付与 ✓", "読めず");
 
-    public bool IsGspComplete => GspMissing == 0;
+    public bool IsGspComplete => GspMissing.Count == 0;
 
     public string OutcomeStatusText => Status(OutcomeMissing, "自動で付与 ✓", "判定できず");
 
-    public bool IsOutcomeComplete => OutcomeMissing == 0;
+    public bool IsOutcomeComplete => OutcomeMissing.Count == 0;
 
     public string OpponentStatusText => Status(OpponentMissing, "自動で判定 ✓", "判定できず");
 
-    public bool IsOpponentComplete => OpponentMissing == 0;
+    public bool IsOpponentComplete => OpponentMissing.Count == 0;
+
+    public string MyFighterStatusText => Status(MyFighterMissing, "自動で判定 ✓", "判定できず");
+
+    public bool IsMyFighterComplete => MyFighterMissing.Count == 0;
 
     /// <summary>ファイル名の例（最初に保存する試合）。</summary>
     public string FileNameExample
@@ -318,7 +320,10 @@ public sealed partial class ReviewPageViewModel : ObservableObject
         }
     }
 
-    private static string Status(int missing, string ok, string ng) => missing == 0 ? ok : $"{missing} 試合は{ng}";
+    // 「n 試合は判定できず（#002・#005 ほか）」。どの試合を直せばよいか分かるよう番号を 3 件まで添える
+    private static string Status(IReadOnlyList<ReviewSegmentViewModel> missing, string ok, string ng) => missing.Count == 0
+        ? ok
+        : $"{missing.Count} 試合は{ng}（{string.Join("・", missing.Take(3).Select(s => s.NumberText))}{(missing.Count > 3 ? " ほか" : "")}）";
 
     private void OnSegmentChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -329,7 +334,7 @@ public sealed partial class ReviewPageViewModel : ObservableObject
 
         if (e.PropertyName is nameof(ReviewSegmentViewModel.IsSelected) or nameof(ReviewSegmentViewModel.Outcome)
             or nameof(ReviewSegmentViewModel.GspText) or nameof(ReviewSegmentViewModel.OpponentFighter)
-            or nameof(ReviewSegmentViewModel.IsSaved))
+            or nameof(ReviewSegmentViewModel.MyFighter) or nameof(ReviewSegmentViewModel.IsSaved))
         {
             RefreshSummary();
         }
@@ -343,6 +348,7 @@ public sealed partial class ReviewPageViewModel : ObservableObject
             nameof(SaveButtonText), nameof(CanSave), nameof(GspStatusText), nameof(OutcomeStatusText), nameof(OpponentStatusText),
             nameof(FileNameExample), nameof(SaveFolderText), nameof(SaveFolderShortText), nameof(SelectAllText),
             nameof(IsGspComplete), nameof(IsOutcomeComplete), nameof(IsOpponentComplete),
+            nameof(MyFighterStatusText), nameof(IsMyFighterComplete),
         })
         {
             OnPropertyChanged(name);

@@ -281,8 +281,16 @@ public partial class ShellViewModel : ObservableObject
 
     /// <summary>FFmpeg を使えるか（null は確認中）。</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(NeedsSetup))]
+    [NotifyPropertyChangedFor(nameof(NeedsSetup), nameof(FFmpegNotFoundText))]
     private bool? isFFmpegAvailable;
+
+    /// <summary>最後に FFmpeg を確かめた時刻。</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FFmpegNotFoundText))]
+    private DateTime? lastFFmpegCheck;
+
+    /// <summary>確かめても見つからなかったときの一文（時刻つき）。見つかった・まだ確かめていないときは null。</summary>
+    public string? FFmpegNotFoundText => IsFFmpegAvailable == false ? SetupTexts.FFmpegNotFound(LastFFmpegCheck) : null;
 
     /// <summary>準備が済んでいない（FFmpeg が無い・保存ルートが無い）。設定に注意マークを出す。</summary>
     public bool NeedsSetup => IsFFmpegAvailable == false || _host.NeedsSaveRoot;
@@ -308,6 +316,7 @@ public partial class ShellViewModel : ObservableObject
     public async Task RefreshSetupStateAsync()
     {
         IsFFmpegAvailable = await _checkFFmpeg();
+        LastFFmpegCheck = DateTime.Now;
         OnPropertyChanged(nameof(NeedsSetup));
     }
 

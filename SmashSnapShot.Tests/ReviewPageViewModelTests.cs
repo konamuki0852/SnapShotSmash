@@ -83,18 +83,36 @@ public sealed class ReviewPageViewModelTests : IDisposable
     // ---- 開いたとき・件数 ----
 
     [Fact]
-    public async Task Opens_with_the_last_matches_in_range_and_all_matches_selected()
+    public async Task Opens_with_every_match_in_range_and_selected()
     {
         var (_, review) = await OpenAsync();
 
-        Assert.Equal(ReviewPageViewModel.DefaultRangeMatches, review.VisibleSegments.Count);
+        Assert.Equal(MatchCount, review.VisibleSegments.Count); // 前の方の試合も見落とさない
         Assert.All(review.VisibleSegments, s => Assert.True(s.IsMatch));
-        Assert.StartsWith("#005〜#016", review.RangeText);
+        Assert.StartsWith("#001〜#016", review.RangeText);
+        Assert.Equal("プリン vs マリオ", review.VisibleSegments[0].FightersLabel);
         Assert.Equal(MatchCount, review.SelectedCount);
         Assert.Equal("16 試合を保存", review.SaveButtonText);
         Assert.Equal((7, 8, 1), (review.SelectedWins, review.SelectedLosses, review.SelectedUnknown));
         Assert.Equal(Path.Combine(_settings.SaveRoot!, "カット", "2026", "10", "11"), review.SaveFolderText);
         Assert.Equal("2026-10-11 20-37-45_001_16000000_W.mp4", review.FileNameExample);
+    }
+
+    [Fact]
+    public async Task Summary_names_the_matches_that_could_not_be_judged()
+    {
+        var (_, review) = await OpenAsync();
+        Assert.Equal("1 試合は判定できず（#005）", review.OutcomeStatusText);
+        Assert.Equal("自動で判定 ✓", review.MyFighterStatusText);
+
+        foreach (var segment in review.Segments.Where(s => s.IsMatch).Take(4))
+        {
+            segment.MyFighter = null;
+        }
+
+        Assert.Equal("4 試合は判定できず（#001・#002・#003 ほか）", review.MyFighterStatusText);
+        Assert.False(review.IsMyFighterComplete);
+        Assert.Equal("？ vs マリオ", review.Segments.First(s => s.IsMatch).FightersLabel);
     }
 
     [Fact]

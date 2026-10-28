@@ -345,14 +345,14 @@ public partial class StudioPageView : UserControl
 
         SafeAsync.Run(async () =>
         {
-            var images = await vm.BuildOcrDebugAsync();
-            if (images.Count == 0)
+            var report = await vm.BuildOcrDebugAsync();
+            if (report.Images.Count == 0)
             {
                 vm.ShowToast("OCR 画像を作れませんでした（OCR の言語が入っていないか、対戦カードがありません）。");
                 return;
             }
 
-            new OcrDebugWindow(images) { Owner = Window.GetWindow(this) }.Show();
+            new OcrDebugWindow(report) { Owner = Window.GetWindow(this) }.Show();
         }, "StudioPageView.ShowOcrImages_Click");
     }
 }

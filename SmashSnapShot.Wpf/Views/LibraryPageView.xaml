@@ -191,7 +191,7 @@
                     <Grid Margin="14,2,14,12">
                         <TextBlock Text="{Binding MetaText}" FontSize="12" Foreground="{StaticResource MutedBrush}"/>
                         <TextBlock HorizontalAlignment="Right" FontSize="13">
-                            <Run Text="GSP " Foreground="{StaticResource MutedBrush}"/><Run Text="{Binding GspLabel, Mode=OneWay}" Foreground="{StaticResource GspBrush}" FontWeight="SemiBold"/>
+                            <Run Text="世界戦闘力 " Foreground="{StaticResource MutedBrush}"/><Run Text="{Binding GspLabel, Mode=OneWay}" Foreground="{StaticResource GspBrush}" FontWeight="SemiBold"/>
                         </TextBlock>
                     </Grid>
                 </StackPanel>
@@ -374,13 +374,15 @@
                             <TextBlock Text="〜" VerticalAlignment="Center" Margin="6,0"/>
                             <DatePicker SelectedDate="{Binding CustomTo}" Width="130"/>
                         </StackPanel>
-                        <m:MaterialSegmentedButton SelectedIndex="{Binding Outcome, Converter={StaticResource EnumToIndex}, Mode=TwoWay}" Margin="0,0,8,8">
+                        <!-- 勝敗・相手キャラ・ショート・並べ替えは試合一覧だけに効く（戦績は期間だけで集計する）ので、戦績の表示では隠す -->
+                        <m:MaterialSegmentedButton SelectedIndex="{Binding Outcome, Converter={StaticResource EnumToIndex}, Mode=TwoWay}" Margin="0,0,8,8"
+                                                   Visibility="{Binding View, Converter={StaticResource EnumToVis}, ConverterParameter=Matches}">
                             <m:MaterialSegment Content="すべて"/>
                             <m:MaterialSegment Content="勝ち"/>
                             <m:MaterialSegment Content="負け"/>
                             <m:MaterialSegment Content="判定不可"/>
                         </m:MaterialSegmentedButton>
-                        <Grid Margin="0,0,8,8">
+                        <Grid Margin="0,0,8,8" Visibility="{Binding View, Converter={StaticResource EnumToVis}, ConverterParameter=Matches}">
                             <ToggleButton x:Name="OpponentToggle" Style="{StaticResource FilterToggle}" AutomationProperties.Name="相手キャラで絞る">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="{Binding OpponentFilterText}" MaxWidth="160" TextTrimming="CharacterEllipsis"/>
@@ -408,7 +410,7 @@
                                 </Border>
                             </Popup>
                         </Grid>
-                        <Grid Margin="0,0,8,8" ToolTip="ショートを作ったか">
+                        <Grid Margin="0,0,8,8" ToolTip="ショートを作ったか" Visibility="{Binding View, Converter={StaticResource EnumToVis}, ConverterParameter=Matches}">
                             <ToggleButton x:Name="ShortToggle" Style="{StaticResource FilterToggle}" AutomationProperties.Name="ショートで絞る">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="{Binding ShortFilterText}"/>
@@ -429,7 +431,7 @@
                                 </Border>
                             </Popup>
                         </Grid>
-                        <Grid Margin="0,0,8,8">
+                        <Grid Margin="0,0,8,8" Visibility="{Binding View, Converter={StaticResource EnumToVis}, ConverterParameter=Matches}">
                             <ToggleButton x:Name="SortToggle" Style="{StaticResource FilterToggle}" AutomationProperties.Name="並べ替えを選ぶ">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="{Binding SortText}"/>
@@ -728,7 +730,7 @@
                                     </Border>
 
                                     <Button Style="{StaticResource LinkText}" HorizontalAlignment="Left" Margin="0,16,0,0" Command="{Binding RejudgeCommand}">
-                                        <TextBlock Text="{Binding RejudgeText}" ToolTip="保存した試合ファイルから、勝敗・世界戦闘力・キャラを読み直します"/>
+                                        <TextBlock Text="{Binding RejudgeText}" ToolTip="選んだ試合の動画から、勝敗・世界戦闘力・キャラを読み直します。手で直した値も、読み直せた項目は置き換わります。"/>
                                     </Button>
                                     <Separator Background="{StaticResource LineBrush}" Margin="0,14,0,10"/>
                                     <Button Style="{StaticResource AccentLinkText}" HorizontalAlignment="Left" Command="{Binding RemoveCommand}">
@@ -747,7 +749,9 @@
                             <StackPanel>
                                 <TextBlock Text="{Binding MultiSelectionText}" FontSize="20" FontWeight="Bold"/>
                                 <TextBlock Text="選んだ試合をまとめて操作できます（ファイルの無い試合は判定し直せません）。" TextWrapping="Wrap"
-                                           Foreground="{StaticResource MutedBrush}" Margin="0,6,0,16" FontSize="13"/>
+                                           Foreground="{StaticResource MutedBrush}" Margin="0,6,0,6" FontSize="13"/>
+                                <TextBlock Text="「判定し直す」は、選んだ試合の動画から、勝敗・世界戦闘力・キャラを読み直します。手で直した値も、読み直せた項目は置き換わります。" TextWrapping="Wrap"
+                                           Foreground="{StaticResource MutedBrush}" Margin="0,0,0,16" FontSize="12"/>
                                 <m:MaterialButton Variant="Outlined" HorizontalAlignment="Stretch" Command="{Binding RejudgeCommand}">
                                     <TextBlock Text="{Binding RejudgeText}"/>
                                 </m:MaterialButton>

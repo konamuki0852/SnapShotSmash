@@ -218,7 +218,8 @@
                         <Run Text="{Binding Title, Mode=OneWay}" FontWeight="Bold"/>
                         <Run Text="{Binding Target, Mode=OneWay}" Foreground="{StaticResource MutedBrush}"/>
                     </TextBlock>
-                    <Button Grid.Column="1" Style="{StaticResource IconLinkButton}" Content="&#xE711;"
+                    <!-- × は閉じる操作だけに使い、中止は文字で示す -->
+                    <Button Grid.Column="1" Style="{StaticResource AccentLinkButton}" Content="中止"
                             ToolTip="中止する（終わった分は残ります）" AutomationProperties.Name="中止"
                             Command="{Binding DataContext.CancelJobCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                             CommandParameter="{Binding}"/>
@@ -581,14 +582,17 @@
                                            VerticalAlignment="Center" Visibility="{Binding IsFFmpegDone, Converter={StaticResource BoolVis}}"/>
                                 <Ellipse StrokeThickness="2.5" Visibility="{Binding IsFFmpegDone, Converter={StaticResource InverseBoolVis}}"/>
                             </Grid>
-                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
-                                        Visibility="{Binding IsFFmpegDone, Converter={StaticResource InverseBoolVis}}">
-                                <m:MaterialButton Content="FFmpeg を入手" Variant="Filled" Command="{Binding OpenFFmpegDownloadCommand}"/>
-                                <m:MaterialButton Content="もう一度確認" Variant="Outlined" Margin="8,0,0,0" Command="{Binding RecheckFFmpegCommand}"/>
-                            </StackPanel>
                             <StackPanel Margin="16,0,16,0" VerticalAlignment="Center">
                                 <TextBlock Text="① FFmpeg を確認" FontSize="17" FontWeight="Bold"/>
                                 <TextBlock Text="{Binding FFmpegText}" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                <!-- 見つからないとき: 入手 → 置き場所を開く → 確かめる、の順に並べる -->
+                                <WrapPanel Margin="0,10,0,0" Visibility="{Binding IsFFmpegDone, Converter={StaticResource InverseBoolVis}}">
+                                    <m:MaterialButton Content="FFmpeg を入手" Variant="Filled" Margin="0,0,8,0" Command="{Binding OpenFFmpegDownloadCommand}"/>
+                                    <m:MaterialButton Content="アプリのフォルダを開く" Variant="Outlined" Margin="0,0,8,0" Command="{Binding OpenAppFolderCommand}"/>
+                                    <m:MaterialButton Content="もう一度確認" Variant="Outlined" Command="{Binding RecheckFFmpegCommand}"/>
+                                </WrapPanel>
+                                <TextBlock Text="{Binding FFmpegNotFoundText}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" FontSize="12"
+                                           Margin="0,8,0,0" Visibility="{Binding FFmpegNotFoundText, Converter={StaticResource NotNullVis}}"/>
                             </StackPanel>
                         </DockPanel>
                     </Border>
@@ -602,9 +606,13 @@
                                            VerticalAlignment="Center" Visibility="{Binding IsSaveRootDone, Converter={StaticResource BoolVis}}"/>
                                 <Ellipse StrokeThickness="2.5" Visibility="{Binding IsSaveRootDone, Converter={StaticResource InverseBoolVis}}"/>
                             </Grid>
-                            <m:MaterialButton DockPanel.Dock="Right" VerticalAlignment="Center" Command="{Binding ChooseSaveRootCommand}"
-                                              Content="フォルダを選ぶ…" Variant="Filled"
-                                              Visibility="{Binding IsSaveRootCurrent, Converter={StaticResource BoolVis}}"/>
+                            <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+                                <m:MaterialButton Command="{Binding ChooseSaveRootCommand}" Content="フォルダを選ぶ…" Variant="Filled"
+                                                  Visibility="{Binding ShowChooseSaveRoot, Converter={StaticResource BoolVis}}"/>
+                                <!-- 決めた後は控えめに（まだ足りないと思わせない） -->
+                                <m:MaterialButton Command="{Binding ChooseSaveRootCommand}" Content="選び直す…" Variant="Text"
+                                                  Visibility="{Binding ShowRechooseSaveRoot, Converter={StaticResource BoolVis}}"/>
+                            </StackPanel>
                             <StackPanel Margin="16,0,16,0" VerticalAlignment="Center">
                                 <TextBlock Text="② 試合の保存先を決める" FontSize="17" FontWeight="Bold"/>
                                 <TextBlock Text="{Binding SaveRootText}" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0"/>

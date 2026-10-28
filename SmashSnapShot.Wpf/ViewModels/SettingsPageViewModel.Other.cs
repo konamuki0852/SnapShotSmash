@@ -186,7 +186,7 @@ public sealed partial class SettingsPageViewModel
     /// 「OCR 画像を確認」（SCR-06）: 試合ファイルを選び、対戦カードの切り出しと認識結果の画像を作る。
     /// やめた・作れなかったときは null（作れなかった理由は通知する）。
     /// </summary>
-    public async Task<IReadOnlyList<OcrDebugImage>?> BuildOcrCheckAsync()
+    public async Task<OcrCheckReport?> BuildOcrCheckAsync()
     {
         if (IsBuildingOcr)
         {
@@ -203,10 +203,10 @@ public sealed partial class SettingsPageViewModel
         IsBuildingOcr = true;
         try
         {
-            var images = await BuildOcrImages(path);
-            if (images.Count > 0)
+            var report = await BuildOcrImages(path);
+            if (report.Images.Count > 0)
             {
-                return images;
+                return report;
             }
         }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or System.ComponentModel.Win32Exception)
@@ -235,11 +235,17 @@ public sealed partial class SettingsPageViewModel
 
     public bool IsFFmpegMissing => _shell.IsFFmpegAvailable == false;
 
+    public string FFmpegInstallHint => SetupTexts.FFmpegInstallHint;
+
+    /// <summary>確かめても見つからなかったときの一文（時刻つき）。</summary>
+    public string? FFmpegNotFoundText => _shell.FFmpegNotFoundText;
+
     private void NotifyFFmpeg()
     {
         OnPropertyChanged(nameof(FFmpegStatusText));
         OnPropertyChanged(nameof(FFmpegPathText));
         OnPropertyChanged(nameof(IsFFmpegMissing));
+        OnPropertyChanged(nameof(FFmpegNotFoundText));
     }
 
     [RelayCommand]
@@ -250,7 +256,11 @@ public sealed partial class SettingsPageViewModel
     }
 
     [RelayCommand]
-    private void OpenFFmpegDownload() => OpenPath(FFmpegDownloadUrl);
+    private void OpenFFmpegDownload() => OpenPath(SetupTexts.FFmpegDownloadUrl);
+
+    /// <summary>ffmpeg.exe を置くフォルダ（アプリのフォルダ）を開く。</summary>
+    [RelayCommand]
+    private void OpenAppFolder() => OpenPath(SetupTexts.AppFolder);
 
     [RelayCommand]
     private void OpenLogFolder()

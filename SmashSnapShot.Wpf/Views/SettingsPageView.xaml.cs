@@ -115,9 +115,9 @@ public partial class SettingsPageView : UserControl
 
         SafeAsync.Run(async () =>
         {
-            if (await vm.BuildOcrCheckAsync() is { } images)
+            if (await vm.BuildOcrCheckAsync() is { } report)
             {
-                new OcrDebugWindow(images) { Owner = Window.GetWindow(this) }.Show();
+                new OcrDebugWindow(report) { Owner = Window.GetWindow(this) }.Show();
             }
         }, "SettingsPageView.ShowOcrImages_Click");
     }

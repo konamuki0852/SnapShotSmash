@@ -24,8 +24,8 @@ public static class LibraryDisplay
         return gsps.Count switch
         {
             0 => text,
-            1 => $"{text} ・ GSP {GspParsing.Format(gsps[0])}",
-            _ => $"{text} ・ GSP {GspParsing.Format(gsps[0])} → {GspParsing.Format(gsps[^1])}",
+            1 => $"{text} ・ 世界戦闘力 {GspParsing.Format(gsps[0])}",
+            _ => $"{text} ・ 世界戦闘力 {GspParsing.Format(gsps[0])} → {GspParsing.Format(gsps[^1])}",
         };
     }
 

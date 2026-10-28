@@ -23,8 +23,6 @@ public enum FirstRunStep
 /// </summary>
 public sealed partial class FirstRunGuideViewModel : ObservableObject
 {
-    private const string FFmpegDownloadUrl = "https://ffmpeg.org/download.html";
-
     private readonly AppHost _host;
     private readonly ShellViewModel _shell;
 
@@ -73,7 +71,8 @@ public sealed partial class FirstRunGuideViewModel : ObservableObject
 
     /// <summary>いまの手順（その手順の操作が主ボタンになる）。</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsFFmpegCurrent), nameof(IsSaveRootCurrent), nameof(IsTryImportCurrent), nameof(IsCurrentDone), nameof(NextLabel))]
+    [NotifyPropertyChangedFor(nameof(IsFFmpegCurrent), nameof(IsSaveRootCurrent), nameof(IsTryImportCurrent), nameof(IsCurrentDone), nameof(NextLabel),
+        nameof(ShowChooseSaveRoot), nameof(ShowRechooseSaveRoot))]
     [NotifyCanExecuteChangedFor(nameof(NextCommand))]
     private FirstRunStep currentStep;
 
@@ -102,12 +101,19 @@ public sealed partial class FirstRunGuideViewModel : ObservableObject
     public string FFmpegText => _shell.IsFFmpegAvailable switch
     {
         true => FFmpegLocator.ResolveFFmpegFullPath() is { } path ? $"見つかりました（{path}）" : "見つかりました",
-        false => "動画の処理に使う無料のソフトです。入手した ffmpeg.exe と ffprobe.exe をこのアプリと同じフォルダ（または PATH の通った場所）に置き、「もう一度確認」を押してください。",
+        false => "動画の処理に使う無料のソフトです。" + SetupTexts.FFmpegInstallHint,
         null => "確認しています…",
     };
 
+    /// <summary>確かめても見つからなかったときの一文（時刻つき）。</summary>
+    public string? FFmpegNotFoundText => _shell.FFmpegNotFoundText;
+
     [RelayCommand]
-    private void OpenFFmpegDownload() => OpenPath(FFmpegDownloadUrl);
+    private void OpenFFmpegDownload() => OpenPath(SetupTexts.FFmpegDownloadUrl);
+
+    /// <summary>ffmpeg.exe を置くフォルダ（アプリのフォルダ）を開く。</summary>
+    [RelayCommand]
+    private void OpenAppFolder() => OpenPath(SetupTexts.AppFolder);
 
     [RelayCommand]
     private async Task RecheckFFmpegAsync() => await _shell.RefreshSetupStateAsync();
@@ -124,6 +130,12 @@ public sealed partial class FirstRunGuideViewModel : ObservableObject
     public string? SaveRootSuggestion { get; }
 
     public bool ShowSuggestion => SaveRootSuggestion is not null && !IsSaveRootDone;
+
+    /// <summary>「フォルダを選ぶ…」を主ボタンで出す（今の手順で、まだ決めていない）。</summary>
+    public bool ShowChooseSaveRoot => IsSaveRootCurrent && !IsSaveRootDone;
+
+    /// <summary>決めた後は控えめな「選び直す…」にする（まだ何か足りないと思わせない）。</summary>
+    public bool ShowRechooseSaveRoot => IsSaveRootCurrent && IsSaveRootDone;
 
     /// <summary>選んだフォルダに書き込めなかった理由（ERR-13）。</summary>
     [ObservableProperty]
@@ -163,6 +175,8 @@ public sealed partial class FirstRunGuideViewModel : ObservableObject
         OnPropertyChanged(nameof(IsSaveRootDone));
         OnPropertyChanged(nameof(SaveRootText));
         OnPropertyChanged(nameof(ShowSuggestion));
+        OnPropertyChanged(nameof(ShowChooseSaveRoot));
+        OnPropertyChanged(nameof(ShowRechooseSaveRoot));
         NotifyProgress();
         _shell.NotifySetupChanged();
     }
@@ -213,6 +227,10 @@ public sealed partial class FirstRunGuideViewModel : ObservableObject
             OnPropertyChanged(nameof(IsFFmpegDone));
             OnPropertyChanged(nameof(FFmpegText));
             NotifyProgress();
+        }
+        else if (e.PropertyName == nameof(ShellViewModel.FFmpegNotFoundText))
+        {
+            OnPropertyChanged(nameof(FFmpegNotFoundText));
         }
     }
 

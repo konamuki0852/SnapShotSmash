@@ -180,7 +180,8 @@
                         </Border>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                        <TextBlock Text="プリセット" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBlock Text="投稿先" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0"
+                                   ToolTip="投稿先ごとに、画面の帯の高さと長さの上限が変わります"/>
                         <m:MaterialComboBox ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}" Width="190" VerticalAlignment="Center">
                             <m:MaterialComboBox.ItemTemplate>
                                 <DataTemplate>

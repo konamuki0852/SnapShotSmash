@@ -175,14 +175,16 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <StackPanel VerticalAlignment="Center">
+                            <StackPanel VerticalAlignment="Center" Grid.ColumnSpan="2">
                                 <TextBlock Text="FFmpeg が見つかりません" FontWeight="Bold" Foreground="{StaticResource WarnBrush}"/>
-                                <TextBlock TextWrapping="Wrap" Margin="0,4,16,0" Foreground="{StaticResource MutedBrush}"
-                                           Text="録画の解析と保存に無料ツール FFmpeg を使います。入手した ffmpeg.exe と ffprobe.exe を、このアプリと同じフォルダ（または PATH の通ったフォルダ）に置いてください。"/>
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                <m:MaterialButton Content="FFmpeg を入手" Variant="Outlined" Command="{Binding OpenFFmpegDownloadCommand}"/>
-                                <m:MaterialButton Content="もう一度確認" Variant="Text" Margin="8,0,0,0" Command="{Binding RecheckFFmpegCommand}"/>
+                                <TextBlock TextWrapping="Wrap" Margin="0,4,16,0" Foreground="{StaticResource MutedBrush}" Text="{Binding FFmpegInstallHint}"/>
+                                <WrapPanel Margin="0,10,0,0">
+                                    <m:MaterialButton Content="FFmpeg を入手" Variant="Outlined" Margin="0,0,8,0" Command="{Binding OpenFFmpegDownloadCommand}"/>
+                                    <m:MaterialButton Content="アプリのフォルダを開く" Variant="Outlined" Margin="0,0,8,0" Command="{Binding OpenAppFolderCommand}"/>
+                                    <m:MaterialButton Content="もう一度確認" Variant="Text" Command="{Binding RecheckFFmpegCommand}"/>
+                                </WrapPanel>
+                                <TextBlock Text="{Binding FFmpegNotFoundText}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" FontSize="12"
+                                           Margin="0,8,0,0" Visibility="{Binding FFmpegNotFoundText, Converter={StaticResource NotNullVis}}"/>
                             </StackPanel>
                         </Grid>
                     </Border>

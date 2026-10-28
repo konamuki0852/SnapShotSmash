@@ -79,7 +79,7 @@ public partial class ShortFormEditorViewModel
     {
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
-            Title = "ショート設定プリセットを保存",
+            Title = "ショートの設定をファイルに保存",
             Filter = UiStrings.ShortPresetFilter,
             FileName = "myshort.json",
             InitialDirectory = PresetDir()
@@ -91,12 +91,12 @@ public partial class ShortFormEditorViewModel
                 BuildSettings(), new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
             File.WriteAllText(dialog.FileName, json);
             RememberPresetFolder(dialog.FileName);
-            ShowToast("プリセットを保存しました");
+            ShowToast("設定をファイルに保存しました");
         }
         catch (Exception ex)
         {
             AppLog.Error("SavePreset", ex);
-            System.Windows.MessageBox.Show($"保存に失敗しました: {ex.Message}", "プリセット保存",
+            System.Windows.MessageBox.Show($"保存に失敗しました: {ex.Message}", "設定の保存",
                 System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
         }
     }
@@ -106,7 +106,7 @@ public partial class ShortFormEditorViewModel
     {
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "ショート設定プリセットを読み込み",
+            Title = "ショートの設定をファイルから読み込む",
             Filter = UiStrings.ShortPresetFilter,
             InitialDirectory = PresetDir()
         };
@@ -117,12 +117,12 @@ public partial class ShortFormEditorViewModel
             if (s is null) throw new InvalidOperationException("内容を読み取れませんでした。");
             ApplySettings(s);
             RememberPresetFolder(dialog.FileName);
-            ShowToast("プリセットを読み込みました");
+            ShowToast("設定をファイルから読み込みました");
         }
         catch (Exception ex)
         {
             AppLog.Error("LoadPreset", ex);
-            System.Windows.MessageBox.Show($"読み込みに失敗しました: {ex.Message}", "プリセット読込",
+            System.Windows.MessageBox.Show($"読み込みに失敗しました: {ex.Message}", "設定の読み込み",
                 System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
         }
     }

@@ -46,10 +46,15 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+                        <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
                                 CornerRadius="10" Padding="9,2,9,3">
                             <ContentPresenter/>
                         </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource TextBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -75,6 +80,7 @@
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="{Binding OutcomeLabel}"/>
                                 <TextBlock Text=" ✎" Visibility="{Binding IsOutcomeManual, Converter={StaticResource BoolVis}}"/>
+                                <TextBlock Text=" ▾" Opacity="0.8"/>
                             </StackPanel>
                             <Button.ContextMenu>
                                 <m:MaterialContextMenu>
@@ -90,6 +96,10 @@
                                 CommandParameter="{Binding}">
                             <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE768;" FontSize="12" FontWeight="Normal" Margin="1,2,1,1"/>
                         </Button>
+                        <!-- 長さは動画の右下に（下の行は世界戦闘力に使う） -->
+                        <Border Background="#CC14161A" CornerRadius="6" Padding="6,1,6,2" Margin="10" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+                            <TextBlock Text="{Binding DurationText}" FontSize="12"/>
+                        </Border>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8">
                             <Border Background="#CC14161A" CornerRadius="8" Padding="7,1,7,2" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding NumberText}" FontSize="12" FontWeight="Bold"/>
@@ -108,7 +118,7 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock FontSize="15" FontWeight="Bold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
-                            <Run Text="{Binding OpponentLabel, Mode=OneWay}"/><Run x:Name="FighterMark" Text=" ✎" Foreground="{StaticResource MutedBrush}"/>
+                            <Run Text="{Binding FightersLabel, Mode=OneWay}"/><Run x:Name="FighterMark" Text=" ✎" Foreground="{StaticResource MutedBrush}"/>
                         </TextBlock>
                         <Button Grid.Column="1" Style="{StaticResource LinkText}" Padding="6,2" ToolTip="試合情報を直す（キャラ・世界戦闘力）"
                                 AutomationProperties.Name="試合情報を直す" Command="{Binding ToggleEditingCommand}" IsEnabled="{Binding CanEdit}">
@@ -116,9 +126,8 @@
                         </Button>
                     </Grid>
                     <Grid Margin="14,0,14,12">
-                        <TextBlock Text="{Binding DurationText}" FontSize="12" Foreground="{StaticResource MutedBrush}"/>
-                        <TextBlock HorizontalAlignment="Right" FontSize="13">
-                            <Run Text="GSP " Foreground="{StaticResource MutedBrush}"/><Run Text="{Binding GspLabel, Mode=OneWay}" Foreground="{StaticResource GspBrush}" FontWeight="SemiBold"/>
+                        <TextBlock HorizontalAlignment="Left" FontSize="13">
+                            <Run Text="世界戦闘力 " Foreground="{StaticResource MutedBrush}"/><Run Text="{Binding GspLabel, Mode=OneWay}" Foreground="{StaticResource GspBrush}" FontWeight="SemiBold"/>
                         </TextBlock>
                     </Grid>
 
@@ -175,6 +184,10 @@
             <Setter Property="Foreground" Value="{StaticResource SuccessBrush}"/>
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="HorizontalAlignment" Value="Right"/>
+            <!-- 判定できなかった試合の番号が付くと長くなるので、項目名と重ならないよう折り返す -->
+            <Setter Property="Margin" Value="84,0,0,0"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="TextAlignment" Value="Right"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
             <Style.Triggers>
                 <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="False">
@@ -239,7 +252,10 @@
                                 </Border>
                                 <TextBlock Text="判定不可" Foreground="{StaticResource MutedBrush}" Margin="6,0,18,0"/>
                                 <Border Width="14" Height="5" CornerRadius="2" Background="#3A3F4B" VerticalAlignment="Center"/>
-                                <TextBlock Text="試合以外（保存しない）" Foreground="{StaticResource MutedBrush}" Margin="6,0,0,0"/>
+                                <TextBlock Text="試合以外（保存しない）" Foreground="{StaticResource MutedBrush}" Margin="6,0,18,0"/>
+                                <Border Width="16" Height="11" CornerRadius="2" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1.5" VerticalAlignment="Center"/>
+                                <TextBlock Text="表示範囲（ドラッグで変更）" Foreground="{StaticResource MutedBrush}" Margin="6,0,0,0"
+                                           ToolTip="赤い枠の中の試合が下に並びます。帯の上をドラッグすると範囲を変えられます"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                 <TextBlock Text="ズーム" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
@@ -266,7 +282,7 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="選択範囲の試合" FontSize="17" FontWeight="Bold" VerticalAlignment="Center"/>
+                            <TextBlock Text="表示範囲の試合" FontSize="17" FontWeight="Bold" VerticalAlignment="Center"/>
                             <TextBlock Grid.Column="1" Text="{Binding RangeText}" FontSize="13" Foreground="{StaticResource MutedBrush}"
                                        Margin="14,0,12,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                        ToolTip="{Binding RangeText}"/>
@@ -281,7 +297,7 @@
                                 <TextBlock Text="{Binding SelectAllText}" FontSize="13"/>
                             </Button>
                             <Button Style="{StaticResource LinkText}" Padding="0,2" Margin="18,0,0,0" Command="{Binding ClearAllCommand}">
-                                <TextBlock Text="すべて解除" FontSize="13"/>
+                                <TextBlock Text="チェックをすべて外す" FontSize="13"/>
                             </Button>
                         </StackPanel>
                         <ItemsControl x:Name="Cards" ItemsSource="{Binding VisibleSegments}" ItemTemplate="{StaticResource SegmentCard}"
@@ -346,6 +362,10 @@
                                 <Grid Margin="0,6">
                                     <TextBlock Text="相手キャラ" Style="{StaticResource SummaryRowLabel}"/>
                                     <TextBlock Text="{Binding OpponentStatusText}" Tag="{Binding IsOpponentComplete}" Style="{StaticResource SummaryRowValue}"/>
+                                </Grid>
+                                <Grid Margin="0,6">
+                                    <TextBlock Text="自分キャラ" Style="{StaticResource SummaryRowLabel}"/>
+                                    <TextBlock Text="{Binding MyFighterStatusText}" Tag="{Binding IsMyFighterComplete}" Style="{StaticResource SummaryRowValue}"/>
                                 </Grid>
 
                                 <TextBlock Text="ファイル名の例" Style="{StaticResource SummaryRowLabel}" Margin="0,14,0,6"/>

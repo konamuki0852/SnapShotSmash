@@ -1,7 +1,7 @@
 <Window x:Class="SmashSnapShot.Wpf.Views.FighterMapEditorWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="キャラ名マップの編集" Width="580" Height="720" MinWidth="460" MinHeight="420"
+        Title="キャラ名の対応表を編集" Width="580" Height="720" MinWidth="460" MinHeight="420"
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}"
         FontFamily="Yu Gothic UI" PreviewKeyDown="Window_PreviewKeyDown">
@@ -14,7 +14,7 @@
         </Grid.RowDefinitions>
 
         <TextBlock Grid.Row="0" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,10"
-                   Text="OCRで読み取った表記（英字・記号は無視）→ 日本語のファイター名。読み取り結果が違うキャラ名になる場合はここで対応を追加・修正してください。日本語名を空欄で保存した行は削除されます。"/>
+                   Text="対戦カードから読み取った文字（英字）→ 日本語のキャラ名 の組です。読み違えるキャラがあるときは、「OCR 画像を確認」に出る読み取った文字と正しいキャラ名を足してください（大文字・小文字・記号・空白の違いは無視します）。日本語名を空欄で保存した行は削除されます。"/>
 
         <Grid Grid.Row="1" Margin="0,0,0,10">
             <Grid.ColumnDefinitions>
@@ -22,7 +22,7 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <TextBox Grid.Column="0" Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}"
-                     ToolTip="認識文字・日本語名で絞り込み"/>
+                     ToolTip="読み取った文字・日本語名で絞り込み"/>
             <Button Grid.Column="1" Content="＋ 行を追加" Style="{StaticResource SecondaryButton}"
                     Margin="8,0,0,0" Padding="12,5" Command="{Binding AddCommand}"/>
         </Grid>
@@ -35,8 +35,8 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="36"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="認識文字（英字）" Foreground="{StaticResource MutedBrush}" FontSize="12"/>
-                    <TextBlock Grid.Column="1" Text="日本語名" Foreground="{StaticResource MutedBrush}" FontSize="12"/>
+                    <TextBlock Grid.Column="0" Text="読み取った文字（英字）" Foreground="{StaticResource MutedBrush}" FontSize="12"/>
+                    <TextBlock Grid.Column="1" Text="日本語のキャラ名" Foreground="{StaticResource MutedBrush}" FontSize="12"/>
                 </Grid>
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <ItemsControl ItemsSource="{Binding EntriesView}">

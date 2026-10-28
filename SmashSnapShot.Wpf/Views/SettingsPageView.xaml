@@ -468,6 +468,13 @@
                                         <TextBlock Text="{Binding FFmpegPathText}" FontFamily="Consolas, Yu Gothic UI" FontSize="12" Margin="0,4,0,0"
                                                    Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis"
                                                    Visibility="{Binding FFmpegPathText, Converter={StaticResource NotNullVis}}"/>
+                                        <StackPanel Visibility="{Binding IsFFmpegMissing, Converter={StaticResource BoolVis}}">
+                                            <TextBlock Text="{Binding FFmpegInstallHint}" Style="{StaticResource Hint}" Margin="0,6,24,0"/>
+                                            <m:MaterialButton Content="アプリのフォルダを開く" Variant="Outlined" HorizontalAlignment="Left" Margin="0,8,0,0"
+                                                              Command="{Binding OpenAppFolderCommand}"/>
+                                            <TextBlock Text="{Binding FFmpegNotFoundText}" Style="{StaticResource ErrorText}"
+                                                       Visibility="{Binding FFmpegNotFoundText, Converter={StaticResource NotNullVis}}"/>
+                                        </StackPanel>
                                     </StackPanel>
                                 </DockPanel>
                             </Border>

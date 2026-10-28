@@ -34,8 +34,6 @@ public sealed partial class ImportPageViewModel : ObservableObject
     /// <summary>保存済みの録画を出す最大件数。</summary>
     public const int RecentLimit = 20;
 
-    private const string FFmpegDownloadUrl = "https://ffmpeg.org/download.html";
-
     private readonly AppHost _host;
     private readonly ShellViewModel _shell;
     private readonly List<ImportItemViewModel> _session = [];
@@ -60,6 +58,10 @@ public sealed partial class ImportPageViewModel : ObservableObject
             if (e.PropertyName is nameof(ShellViewModel.IsFFmpegAvailable) or nameof(ShellViewModel.NeedsSetup))
             {
                 OnPropertyChanged(nameof(ShowFFmpegBanner));
+            }
+            else if (e.PropertyName == nameof(ShellViewModel.FFmpegNotFoundText))
+            {
+                OnPropertyChanged(nameof(FFmpegNotFoundText));
             }
         };
         RefreshSaved();
@@ -239,19 +241,31 @@ public sealed partial class ImportPageViewModel : ObservableObject
         _shell.NotifySetupChanged();
     }
 
+    /// <summary>FFmpeg の入れ方（案内帯）。</summary>
+    public string FFmpegInstallHint => "録画の解析と保存に、無料のソフト FFmpeg を使います。" + SetupTexts.FFmpegInstallHint;
+
+    /// <summary>確かめても見つからなかったときの一文（時刻つき）。</summary>
+    public string? FFmpegNotFoundText => _shell.FFmpegNotFoundText;
+
     [RelayCommand]
     private Task RecheckFFmpegAsync() => _shell.RefreshSetupStateAsync();
 
     [RelayCommand]
-    private void OpenFFmpegDownload()
+    private void OpenFFmpegDownload() => OpenWithShell(SetupTexts.FFmpegDownloadUrl);
+
+    /// <summary>ffmpeg.exe を置くフォルダ（アプリのフォルダ）を開く。</summary>
+    [RelayCommand]
+    private void OpenAppFolder() => OpenWithShell(SetupTexts.AppFolder);
+
+    private static void OpenWithShell(string target)
     {
         try
         {
-            Process.Start(new ProcessStartInfo(FFmpegDownloadUrl) { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
         }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
         {
-            AppLog.Warn("Import.OpenFFmpegDownload", ex.Message);
+            AppLog.Warn("Import.Open", ex.Message);
         }
     }
 

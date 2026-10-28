@@ -24,7 +24,7 @@ public class LibraryDisplayTests
             Match(3, 1, MatchOutcome.Unknown, 16_358_470),
         };
 
-        Assert.Equal("3 試合 ・ 1 勝 1 敗 1 判定不可 ・ GSP 16,364,020 → 16,358,470", LibraryDisplay.GroupSummary(matches));
+        Assert.Equal("3 試合 ・ 1 勝 1 敗 1 判定不可 ・ 世界戦闘力 16,364,020 → 16,358,470", LibraryDisplay.GroupSummary(matches));
         Assert.Equal("1 試合 ・ 1 勝 0 敗", LibraryDisplay.GroupSummary([Match(1, 1, MatchOutcome.Win, null)]));
     }
 

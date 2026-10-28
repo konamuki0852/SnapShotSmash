@@ -642,6 +642,7 @@ public sealed partial class LibraryPageViewModel : ObservableObject
             _host.Jobs.Enqueue(JobKind.Rejudge, "判定し直す",
                 targets.Count == 1 ? $"#{targets[0].MatchNo:000} {targets[0].Info.OpponentFighter ?? targets[0].RecordingName}" : $"{targets.Count} 試合",
                 keys, body);
+            _shell.ShowToast(new ShellToast($"判定し直しを始めました（{targets.Count} 試合）。終わると一覧に反映されます。", null, null, IsError: false));
         }
         catch (JobConflictException)
         {
