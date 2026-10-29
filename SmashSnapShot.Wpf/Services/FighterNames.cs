@@ -23,7 +23,7 @@ public static class FighterNames
         ["JIGGLYPUFF"] = "プリン", ["PURIN"] = "プリン",
         ["PEACH"] = "ピーチ", ["DAISY"] = "デイジー",
         ["BOWSER"] = "クッパ", ["KOOPA"] = "クッパ",
-        ["ICECLIMBERS"] = "アイスクライマー",
+        ["ICECLIMBERS"] = "アイスクライマー", ["ICECLIMBER"] = "アイスクライマー",
         ["SHEIK"] = "シーク",
         ["ZELDA"] = "ゼルダ",
         ["DRMARIO"] = "ドクターマリオ",
@@ -46,17 +46,17 @@ public static class FighterNames
         ["LUCAS"] = "リュカ",
         ["SONIC"] = "ソニック",
         ["KINGDEDEDE"] = "デデデ", ["DEDEDE"] = "デデデ",
-        ["OLIMAR"] = "ピクミン＆オリマー",
+        ["OLIMAR"] = "ピクミン＆オリマー", ["PIKMINOLIMAR"] = "ピクミン＆オリマー",
         ["LUCARIO"] = "ルカリオ",
         ["ROB"] = "ロボット",
         ["TOONLINK"] = "トゥーンリンク",
         ["WOLF"] = "ウルフ",
         ["VILLAGER"] = "むらびと",
-        ["MEGAMAN"] = "ロックマン",
+        ["MEGAMAN"] = "ロックマン", ["ROCKMAN"] = "ロックマン",
         ["WIIFITTRAINER"] = "Wii Fit トレーナー",
         ["ROSALINA"] = "ロゼッタ＆チコ", ["ROSALINALUMA"] = "ロゼッタ＆チコ",
         ["LITTLEMAC"] = "リトル・マック",
-        ["GRENINJA"] = "ゲッコウガ",
+        ["GRENINJA"] = "ゲッコウガ", ["GEKKOUGA"] = "ゲッコウガ",
         ["MIIBRAWLER"] = "格闘Mii", ["MIISWORDFIGHTER"] = "剣術Mii", ["MIIGUNNER"] = "射撃Mii",
         ["PALUTENA"] = "パルテナ",
         ["PACMAN"] = "パックマン",
@@ -66,7 +66,7 @@ public static class FighterNames
         ["DUCKHUNT"] = "ダックハント",
         ["RYU"] = "リュウ", ["KEN"] = "ケン",
         ["CLOUD"] = "クラウド",
-        ["CORRIN"] = "カムイ",
+        ["CORRIN"] = "カムイ", ["KAMUI"] = "カムイ",
         ["BAYONETTA"] = "ベヨネッタ",
         ["INKLING"] = "インクリング",
         ["RIDLEY"] = "リドリー",
@@ -85,6 +85,7 @@ public static class FighterNames
         ["ZOMBIE"] = "ゾンビ", ["ENDERMAN"] = "エンダーマン",
         ["SEPHIROTH"] = "セフィロス",
         ["PYRA"] = "ホムラ", ["MYTHRA"] = "ヒカリ", ["PYRAMYTHRA"] = "ホムラ／ヒカリ",
+        ["HOMURAHIKARI"] = "ホムラ／ヒカリ", ["HIKARIHOMURA"] = "ホムラ／ヒカリ",
         ["KAZUYA"] = "カズヤ",
         ["SORA"] = "ソラ",
     };
@@ -167,6 +168,11 @@ public static class FighterNames
 
     // あいまい一致を採用する最小類似度（0..1）。これ未満は元の文字列を返す。
     private const double MatchThreshold = 0.6;
+    // 名前の一部だけ読めたとき、読み落とした 1 文字あたりの距離。読み違い（1）より軽く数える。
+    // 2 行の名前は文字が小さく斜体のため、行の端の文字や片方の行を丸ごと読み落としやすい（例: KING K. / ROOL → NG ROO）。
+    private const double DropCost = 0.5;
+    // 名前の一部とみなす最短の文字数（短い断片はどの名前にもありふれている）。あわせて名前の半分以上を読めていること。
+    private const int MinFragmentLength = 4;
 
     public static string? ToJapanese(string? name)
     {
@@ -176,7 +182,7 @@ public static class FighterNames
 
     /// <summary>
     /// 同じ側で読み取った複数語から最も近いキャラ名を選ぶ。
-    /// 各語に加え、語の連結(例: DONKEY+KONG→DONKEYKONG)も候補にする。
+    /// 各語に加え、語の連結(例: DONKEY+KONG→DONKEYKONG、2 行の名前は上の行→下の行の順)も候補にする。
     /// （PIKMIN ＆ OLIMAR のように一部の語だけがキー[OLIMAR]の場合にも対応）
     /// 閾値以上の一致が無ければ null。
     /// </summary>
@@ -240,6 +246,15 @@ public static class FighterNames
             var score = Similarity(raw, kv.Key);
             if (score > bestScore) { bestScore = score; best = kv.Value; }
         }
+
+        // 名前の一部だけ読めた（2 行の名前など）: 読み落としを読み違いより軽く数えた類似度でも比べる。
+        // ただし 1 キャラだけに当てはまるときに限る（MII…ER は MIIGUNNER とも MIIBRAWLER とも取れる）。
+        var parts = Effective.Where(kv => IsFragmentOf(raw, kv.Key)).ToList();
+        if (parts.Count > 0 && parts.All(kv => kv.Value == parts[0].Value))
+        {
+            var score = parts.Max(kv => 1.0 - DropCost * (kv.Key.Length - raw.Length) / kv.Key.Length);
+            if (score > bestScore) { bestScore = score; best = parts[0].Value; }
+        }
         return (best, bestScore);
     }
 
@@ -248,6 +263,23 @@ public static class FighterNames
     {
         int max = Math.Max(ocr.Length, key.Length);
         return max == 0 ? 0 : 1.0 - (double)WildcardDistance(ocr, key) / max;
+    }
+
+    /// <summary>
+    /// 読めた文字が、名前の文字を順番どおりに拾ったもの（読み落としだけで読み違いが無い）か。
+    /// 短い断片は当てにならないので、<see cref="MinFragmentLength"/> 文字以上かつ名前の半分以上のときに限る。
+    /// </summary>
+    private static bool IsFragmentOf(string ocr, string key)
+    {
+        if (ocr.Length < MinFragmentLength || ocr.Length >= key.Length || ocr.Length * 2 < key.Length) return false;
+        int j = 0;
+        foreach (var c in ocr)
+        {
+            while (j < key.Length && !(char.IsDigit(c) || c == key[j])) j++; // 数字＝読めなかった文字＝任意文字
+            if (j == key.Length) return false;
+            j++;
+        }
+        return true;
     }
 
     /// <summary>レーベンシュタイン距離。ocr側の数字は任意文字に0コストで一致する。</summary>

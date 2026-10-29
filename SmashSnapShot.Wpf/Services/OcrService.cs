@@ -10,6 +10,12 @@ namespace SmashSnapShot.Wpf.Services;
 /// <summary>OCR前処理の確認用デバッグ画像（ラベルと一時ファイルパス）。</summary>
 public record OcrDebugImage(string Label, string Path);
 
+/// <summary>OCR で読んだ 1 語（左端・上端・幅・高さ、整形した文字）。</summary>
+internal readonly record struct OcrWord(double X, double Top, double W, double H, string Name)
+{
+    public double Area => W * H;
+}
+
 /// <summary>
 /// 対戦カード(VS画面)からキャラ名をWindows標準OCRで推定する。
 ///
@@ -20,6 +26,7 @@ public record OcrDebugImage(string Label, string Path);
 ///   3) モルフォロジクローズで火の粉によって途切れた線を繋ぐ
 ///   4) 黒文字/白背景に整えてOCR
 /// さらに左右(1P/2P)を別々に、拡大してOCRし、片側が空なら全体OCRで補完する。
+/// キャラ名は 1 行または 2 行（例: KING K. / ROOL）で表示されるため、語は上の行→下の行・行内は左→右で並べる。
 /// キャラ名は必ずアルファベットなので検知はASCII限定（変換後の名前は日本語）。
 /// </summary>
 public class OcrService
@@ -42,6 +49,8 @@ public class OcrService
     // （名前は明るい白なので下限を設け、アンチエイリアスのフチを失わないよう上限も設ける）。
     private const int WhiteThresholdMin = 170;
     private const int WhiteThresholdMax = 235;
+    // 同じ行とみなす上端のずれ（語の高さに対する割合）
+    private const double SameRowRatio = 0.5;
 
     /// <summary>
     /// 左右それぞれの名前候補語(読み順)・診断用文字列・（debugDir指定時は）前処理確認画像を返す。
@@ -133,15 +142,15 @@ public class OcrService
         var all = new List<string>();
         var words = CollectWords(await engine.RecognizeAsync(binarized), all);
         double mid = fullW * scale / 2.0;
-        var left = SelectTokens(words.Where(t => t.X + t.W / 2 < mid).ToList());
-        var right = SelectTokens(words.Where(t => t.X + t.W / 2 >= mid).ToList());
+        var left = SelectTokens([.. words.Where(t => t.X + t.W / 2 < mid)]);
+        var right = SelectTokens([.. words.Where(t => t.X + t.W / 2 >= mid)]);
         return (left, right);
     }
 
-    /// <summary>OCR結果から名前候補となりうる語(左X・幅・面積・整形名)を集める。allには全ASCII語。</summary>
-    private static List<(double X, double W, double Area, string Name)> CollectWords(OcrResult result, List<string> all)
+    /// <summary>OCR結果から名前候補となりうる語(位置・大きさ・整形名)を集める。allには全ASCII語。</summary>
+    private static List<OcrWord> CollectWords(OcrResult result, List<string> all)
     {
-        var words = new List<(double X, double W, double Area, string Name)>();
+        var words = new List<OcrWord>();
         foreach (var line in result.Lines)
         {
             foreach (var word in line.Words)
@@ -151,22 +160,36 @@ public class OcrService
                 var letters = new string(name.Where(char.IsLetter).ToArray());
                 if (letters.Length < 2 || Stop.Contains(letters.ToUpperInvariant())) continue;
                 var r = word.BoundingRect;
-                words.Add((r.X, r.Width, r.Width * r.Height, name));
+                words.Add(new OcrWord(r.X, r.Y, r.Width, r.Height, name));
             }
         }
         return words;
     }
 
-    /// <summary>名前と同程度の大きさの語だけを読み順(左→右)で返す。</summary>
-    private static IReadOnlyList<string> SelectTokens(List<(double X, double W, double Area, string Name)> words)
+    /// <summary>
+    /// 名前と同程度の大きさの語だけを読み順で返す。キャラ名は 2 行のこともあるので、上の行→下の行、行の中は左→右に並べる
+    /// （左右の位置だけで並べると 2 行の語が混ざり、連結しても名前にならない）。
+    /// </summary>
+    internal static IReadOnlyList<string> SelectTokens(IReadOnlyList<OcrWord> words)
     {
         if (words.Count == 0) return Array.Empty<string>();
         var maxArea = words.Max(t => t.Area);
-        return words
-            .Where(t => t.Area >= maxArea * MinAreaRatio)
-            .OrderBy(t => t.X)
-            .Select(t => t.Name)
-            .ToList();
+        var rows = new List<List<OcrWord>>();
+        foreach (var word in words.Where(t => t.Area >= maxArea * MinAreaRatio).OrderBy(t => t.Top))
+        {
+            // 上端が今の行の上端から、行の文字の高さの半分以上下にあれば次の行
+            var row = rows.Count > 0 ? rows[^1] : null;
+            if (row is null || word.Top - row.Min(t => t.Top) > row.Max(t => t.H) * SameRowRatio)
+            {
+                rows.Add([word]);
+            }
+            else
+            {
+                row.Add(word);
+            }
+        }
+
+        return [.. rows.SelectMany(row => row.OrderBy(t => t.X)).Select(t => t.Name)];
     }
 
     /// <summary>

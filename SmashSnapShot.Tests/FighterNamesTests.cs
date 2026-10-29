@@ -30,6 +30,41 @@ public class FighterNamesTests
     public void ToJapaneseFromTokens_DigitActsAsWildcard()
         => Assert.Equal("ルイージ", FighterNames.ToJapaneseFromTokens(new[] { "LUIG1" })); // 1=任意文字 → LUIGI
 
+    [Theory]
+    [InlineData("NG ROO", "キングクルール")]           // 2 行（KING K. / ROOL）の各行の一部だけ読めた（ROO 単独は ROY に近い）
+    [InlineData("YOUNG", "こどもリンク")]               // 2 行（YOUNG / LINK）の 2 行目を読み落とした
+    [InlineData("PIKMIN", "ピクミン＆オリマー")]         // 2 行（PIKMIN / & OLIMAR）の 2 行目を読み落とした
+    [InlineData("WORD FIGHTER", "剣術Mii")]              // 2 行（Mii / SWORD FIGHTER）の一部だけ読めた（FIGHTER 単独は RICHTER に近い）
+    [InlineData("TOO2 NK", "トゥーンリンク")]             // 読めなかった文字（数字）を含む断片
+    [InlineData("HOMURA", "ホムラ／ヒカリ")]             // 2 行（HOMURA / HIKARI）の 2 行目を読み落とした
+    public void ToJapaneseFromTokens_TwoLineNameReadPartially(string tokens, string expected)
+        => Assert.Equal(expected, FighterNames.ToJapaneseFromTokens(tokens.Split(' ')));
+
+    [Fact]
+    public void ToJapaneseFromTokens_FragmentWithMisreading_IsNotCreditedAsPartOfName()
+        => Assert.NotEqual("格闘Mii", FighterNames.ToJapaneseFromTokens(new[] { "Mii", "RD", "TE" })); // MIIRDTE は MIIBRAWLER の一部ではない
+
+    [Fact]
+    public void ToJapaneseFromTokens_FragmentFittingSeveralFighters_ReturnsNull()
+        => Assert.Null(FighterNames.ToJapaneseFromTokens(new[] { "Mii", "ER" })); // MIIGUNNER とも MIIBRAWLER とも取れる
+
+    [Theory]
+    [InlineData("NG")]   // 短い断片はどの名前にもありふれているので当てない
+    [InlineData("LI")]
+    public void ToJapaneseFromTokens_ShortFragment_ReturnsNull(string token)
+        => Assert.Null(FighterNames.ToJapaneseFromTokens(new[] { token }));
+
+    [Fact]
+    public void ToJapaneseFromTokens_ExactShortName_BeatsLongerNameContainingIt()
+        => Assert.Equal("リンク", FighterNames.ToJapaneseFromTokens(new[] { "LINK" })); // TOONLINK・YOUNGLINK ではない
+
+    [Theory]
+    [InlineData("ROCKMAN", "ロックマン")]
+    [InlineData("KAMUI", "カムイ")]
+    [InlineData("GEKKOUGA", "ゲッコウガ")]
+    public void ToJapaneseFromTokens_JapaneseVersionDisplayName(string token, string expected)
+        => Assert.Equal(expected, FighterNames.ToJapaneseFromTokens(new[] { token }));
+
     [Fact]
     public void ToJapaneseFromTokens_NoMatch_ReturnsNull()
         => Assert.Null(FighterNames.ToJapaneseFromTokens(new[] { "QQQQQQQQ" }));
