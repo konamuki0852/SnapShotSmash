@@ -161,6 +161,18 @@ public sealed class MatchRepository(LibraryDb db)
         return reader.Read() ? new StoredRecording(reader.GetInt64(0), DbValues.NullableTime(reader, 1)) : null;
     }
 
+    /// <summary>
+    /// 指定の日時より前に行った試合のうち、世界戦闘力が分かっている直近の値（PRC-13。録画の中で読めなかった試合に使う）。無ければ null。
+    /// </summary>
+    public long? LatestGsp(DateTime before)
+    {
+        using var connection = db.OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT gsp FROM matches WHERE gsp IS NOT NULL AND played_at < $before ORDER BY played_at DESC LIMIT 1;";
+        command.Parameters.AddWithValue("$before", DbValues.Time(before));
+        return command.ExecuteScalar() is long gsp ? gsp : null;
+    }
+
     /// <summary>試合の総数（左ナビのバッジ）。</summary>
     public int Count()
     {

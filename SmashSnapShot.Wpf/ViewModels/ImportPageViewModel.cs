@@ -45,7 +45,8 @@ public sealed partial class ImportPageViewModel : ObservableObject
     {
         _host = host;
         _shell = shell;
-        CreateAnalysis = (path, parameters) => new AnalyzeRecordingJob(path, parameters, _host.Settings.DefaultMyFighter).RunAsync;
+        CreateAnalysis = (path, parameters) => new AnalyzeRecordingJob(path, parameters, _host.Settings.DefaultMyFighter,
+            before => _host.Matches?.LatestGsp(before)).RunAsync;
         host.Jobs.JobFinished += (_, job) =>
         {
             if (job.Kind is JobKind.Save or JobKind.Import or JobKind.Rejudge)

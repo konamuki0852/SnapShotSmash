@@ -86,6 +86,22 @@ public class AnalysisHelpersTests
         Assert.Equal([null, null, 16000000, 16000000, 16000000, 16000000, 16100000, 16100000], assigned);
     }
 
+    [Fact]
+    public void Assign_uses_previous_value_until_first_reading()
+    {
+        GspReading[] segments =
+        [
+            new(false, null),       // キャラ選択（読めない）
+            new(true, null),        // 試合 1 → それまでの直近の値
+            new(false, 16000000),
+            new(true, null),        // 試合 2 → 録画の中で読めた値
+        ];
+
+        var assigned = GspTimeline.Assign(segments, initial: 15900000);
+
+        Assert.Equal([15900000, 15900000, 16000000, 16000000], assigned);
+    }
+
     // ---- TimelineLayout（TC-04a） ----
 
     [Fact]

@@ -16,6 +16,8 @@ public class GspExtractionService
     private const double DenseUntilSeconds = 12.0;
     private const double CoarseStepSeconds = 2.0;
     private const double SampleMaxSeconds = 30.0;
+    // 区間の走査で、値を確定した後に値の読めないサンプルがこれだけ続いたら、世界戦闘力の出る画面を抜けたとみなして止める。
+    private const int RangeStopAfterMisses = 4;
 
     /// <summary>走査するサンプル時刻（秒）。冒頭は密、以降は粗。</summary>
     private static IEnumerable<double> SampleTimes(double end)
@@ -91,11 +93,15 @@ public class GspExtractionService
     /// 元動画の指定区間 [startSec, endSec] を密（0.5s間隔）にサンプリングして GSP を検出する。
     /// 分割時に「試合判定されていないシーン（＝キャラ選択/READY to FIGHT が写る短い区間）」から
     /// 世界戦闘力を拾うために使う。見つからなければ null。
+    /// キャラ選択画面ではカーソルが乗ったキャラの値が出るため、最初に確定した値では止めず、値の読める画面が続く間は
+    /// 読み続けて最後に確定した値（＝最後に選んだキャラの値）を採る。カーソルが通り過ぎた別キャラの値を採らないため。
     /// </summary>
     public async Task<long?> DetectGspInRangeAsync(string videoPath, double startSec, double endSec, CancellationToken ct = default)
     {
         var frameDir = AppPaths.EnsureGspTempDir();
         var candidates = new List<long>();
+        long? confirmed = null;
+        var misses = 0;
         for (var at = Math.Max(0, startSec); at <= endSec; at += DenseStepSeconds)
         {
             ct.ThrowIfCancellationRequested();
@@ -107,12 +113,17 @@ public class GspExtractionService
                 var (gsp, _) = await _ocr.ReadAsync(framePath, frameDir);
                 if (gsp is long g)
                 {
+                    misses = 0;
                     if (candidates.Contains(g))
                     {
-                        return g;
+                        confirmed = g; // 2 回読めた値で確定（後でより新しい値が確定すれば置き換える）
                     }
 
                     candidates.Add(g);
+                }
+                else if (confirmed is not null && ++misses >= RangeStopAfterMisses)
+                {
+                    break;
                 }
             }
             catch (OperationCanceledException)
@@ -129,6 +140,6 @@ public class GspExtractionService
             }
         }
 
-        return candidates.Distinct().Count() == 1 ? candidates[0] : null;
+        return confirmed ?? (candidates.Distinct().Count() == 1 ? candidates[0] : null);
     }
 }

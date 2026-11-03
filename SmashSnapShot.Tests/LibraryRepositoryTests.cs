@@ -231,6 +231,16 @@ public sealed class LibraryRepositoryTests : IDisposable
     }
 
     [Fact]
+    public void LatestGsp_returns_most_recent_known_value_before_the_time()
+    {
+        SeedVariedMatches(); // rec_a: 16000000 → 16100000 → 16200000、rec_b（後の録画）は世界戦闘力なし
+
+        Assert.Equal(16200000, _matches.LatestGsp(Rec2));                    // 後の録画からは、前の録画の最後の値
+        Assert.Equal(16000000, _matches.LatestGsp(Rec1.AddSeconds(100)));    // その時点より前の値だけを見る
+        Assert.Null(_matches.LatestGsp(Rec1));                               // それより前の試合が無い
+    }
+
+    [Fact]
     public void FindRecording_returns_id_and_file_time_by_path()
     {
         SeedVariedMatches();
