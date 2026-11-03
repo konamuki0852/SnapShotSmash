@@ -133,6 +133,16 @@ public sealed class LibraryDb : IDisposable
         SqliteConnection.ClearPool(probe);
     }
 
+    /// <summary>
+    /// <c>OpenFile</c> で開いたファイルについて、プールに残った接続を解放する（ファイルを移動・削除する前に）。
+    /// 全プールを空にする <c>ClearAllPools</c> は、同じプロセスで別の DB を使っている接続まで閉じてしまうので使わない。
+    /// </summary>
+    public static void ReleaseFile(string path)
+    {
+        using var probe = new SqliteConnection(BuildConnectionString(path, SqliteOpenMode.ReadWriteCreate, SqliteCacheMode.Default));
+        SqliteConnection.ClearPool(probe);
+    }
+
     private void EnsureSchema(IReadOnlyList<string> schemaScripts)
     {
         using var connection = OpenConnection();

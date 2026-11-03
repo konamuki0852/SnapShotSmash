@@ -148,7 +148,7 @@ public sealed class AppHost : IDisposable
     // 開けなかった DB（と WAL・共有メモリのファイル）を別名で残す
     private void SetBrokenDbAside(DateTime now)
     {
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools(); // 開こうとしたときの接続がファイルをつかんだままにしない
+        LibraryDb.ReleaseFile(_dbPath); // 開こうとしたときの接続がファイルをつかんだままにしない
         foreach (var suffix in (string[])["", "-wal", "-shm"])
         {
             var path = _dbPath + suffix;

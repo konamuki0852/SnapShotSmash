@@ -79,7 +79,7 @@ public sealed class AppHostTests : IDisposable
         Assert.Null(host.StartV1ImportIfNeeded());
 
         host.Dispose();
-        SqliteConnection.ClearAllPools();
+        LibraryDb.ReleaseFile(DbPath);
         using var restarted = Start(settings);
         Assert.Null(restarted.StartV1ImportIfNeeded());
     }
@@ -102,7 +102,7 @@ public sealed class AppHostTests : IDisposable
         Assert.Equal(JobState.Completed, job.State);
         Assert.Equal(1, Assert.IsType<V1ImportSummary>(job.Result).Matches);
         Assert.Single(Directory.GetFiles(_dir, "library.db.broken-*"));
-        SqliteConnection.ClearAllPools();
+        LibraryDb.ReleaseFile(DbPath);
         using var restarted = Start(settings);
         Assert.Equal(1, restarted.Matches!.Count());
     }

@@ -104,13 +104,13 @@ public sealed class LibraryDbTests : IDisposable
             InsertRecording(connection, "C:\\rec\\a.mp4");
         }
 
-        SqliteConnection.ClearAllPools();
+        LibraryDb.ReleaseFile(path);
         var v2Scripts = new[] { ReadV1Script(), "ALTER TABLE recordings ADD COLUMN note TEXT;" };
         using var migrated = LibraryDb.OpenFile(path, v2Scripts);
 
         Assert.Equal(2, migrated.ReadSchemaVersion());
         Assert.True(File.Exists(path + ".bak-v1"));
-        using var backup = new SqliteConnection($"Data Source={path}.bak-v1;Mode=ReadOnly");
+        using var backup = new SqliteConnection($"Data Source={path}.bak-v1;Mode=ReadOnly;Pooling=False"); // 後片付けでファイルを消せるようプールに残さない
         backup.Open();
         Assert.Equal(["1"], QueryStrings(backup, "PRAGMA user_version;"));
         Assert.Equal(["C:\\rec\\a.mp4"], QueryStrings(backup, "SELECT path FROM recordings;"));
@@ -126,7 +126,7 @@ public sealed class LibraryDbTests : IDisposable
             Execute(connection, "PRAGMA user_version = 99;");
         }
 
-        SqliteConnection.ClearAllPools();
+        LibraryDb.ReleaseFile(path);
         var ex = Assert.Throws<LibraryDbVersionException>(() => LibraryDb.OpenFile(path));
         Assert.Equal(99, ex.FileVersion);
         Assert.Equal(LibraryDb.CurrentSchemaVersion, ex.SupportedVersion);
