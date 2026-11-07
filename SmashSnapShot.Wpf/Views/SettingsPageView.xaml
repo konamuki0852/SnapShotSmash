@@ -240,6 +240,16 @@
                                                Visibility="{Binding DetectionError, Converter={StaticResource NotNullVis}}"/>
                                 </StackPanel>
                             </Border>
+
+                            <TextBlock Text="設定ファイル" Style="{StaticResource FieldLabel}" Margin="0,16,0,4"/>
+                            <StackPanel Orientation="Horizontal">
+                                <m:MaterialButton Content="書き出す…" Variant="Outlined" Command="{Binding ExportDetectionCommand}"
+                                                  AutomationProperties.Name="検出の設定を設定ファイルに書き出す"/>
+                                <m:MaterialButton Content="読み込む…" Variant="Outlined" Command="{Binding ImportDetectionCommand}" Margin="8,0,0,0"
+                                                  AutomationProperties.Name="検出の設定を設定ファイルから読み込む"/>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource Hint}"
+                                       Text="検出プロファイルと詳細パラメータを setting.xml に保存し、別の PC や後日に読み込めます。読み込むと今の値は置き換わります。"/>
                         </StackPanel>
 
                         <!-- ===== 保存先と命名（I03〜I05） ===== -->

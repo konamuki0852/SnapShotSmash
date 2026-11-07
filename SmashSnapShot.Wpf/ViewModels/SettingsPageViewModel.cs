@@ -62,6 +62,7 @@ public sealed partial class SettingsPageViewModel : ObservableObject
 
         PickFolder = PickFolderWithDialog;
         PickFile = PickFileWithDialog;
+        PickSaveFile = PickSaveFileWithDialog;
         ProbeDuration = path => new VideoCutterService().GetDurationAsync(path);
         Authorize = ct => new YouTubeAuthService().GetAccessTokenAsync(ct);
         SignOut = YouTubeAuthService.SignOut;
@@ -78,6 +79,9 @@ public sealed partial class SettingsPageViewModel : ObservableObject
 
     /// <summary>ファイルを選ぶ（題・種類の絞り込み・最初に開く場所 → 選んだファイル。やめたら null）。</summary>
     internal Func<string, string, string?, string?> PickFile { get; set; }
+
+    /// <summary>保存先のファイルを選ぶ（題・種類の絞り込み・既定のファイル名 → 選んだパス。やめたら null）。</summary>
+    internal Func<string, string, string, string?> PickSaveFile { get; set; }
 
     /// <summary>音声・動画の長さ（秒）を調べる。</summary>
     internal Func<string, Task<double>> ProbeDuration { get; set; }
@@ -252,6 +256,66 @@ public sealed partial class SettingsPageViewModel : ObservableObject
         DetectionError = null;
         Save();
         NotifyDetection();
+    }
+
+    private const string SettingsFileFilter = "設定ファイル (*.xml)|*.xml|すべてのファイル (*.*)|*.*";
+
+    /// <summary>「書き出す…」: 検出プロファイルと詳細パラメータを設定ファイル（既定 setting.xml）に書き出す。</summary>
+    [RelayCommand]
+    private void ExportDetection()
+    {
+        if (PickSaveFile("検出の設定を書き出す", SettingsFileFilter, DetectionSettingsFile.DefaultFileName) is not { } path)
+        {
+            return;
+        }
+
+        try
+        {
+            DetectionSettingsFile.Write(path, Profile, Settings.CustomDetection);
+            _shell.ShowToast(new ShellToast($"検出の設定を書き出しました（{Path.GetFileName(path)}）。", null, null, IsError: false));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            AppLog.Warn("Settings.ExportDetection", ex.Message);
+            _shell.ShowToast(new ShellToast("設定ファイルを書き出せませんでした。書き込める場所を選んでください。", null, null, IsError: true));
+        }
+    }
+
+    /// <summary>「読み込む…」: 設定ファイルの検出プロファイルと詳細パラメータに置き換える（不正なら何も変えない）。</summary>
+    [RelayCommand]
+    private void ImportDetection()
+    {
+        if (PickFile("検出の設定を読み込む", SettingsFileFilter, null) is not { } path)
+        {
+            return;
+        }
+
+        DetectionSettings loaded;
+        try
+        {
+            loaded = DetectionSettingsFile.Read(path);
+        }
+        catch (DetectionSettingsFileException ex)
+        {
+            AppLog.Warn("Settings.ImportDetection", $"{Path.GetFileName(path)}: {ex.Message}");
+            _shell.ShowToast(new ShellToast($"読み込めませんでした。{ex.Message}", null, null, IsError: true));
+            return;
+        }
+
+        Settings.CustomDetection = loaded.Custom;
+        DetectionError = null;
+        if (Profile == loaded.Profile)
+        {
+            Save();
+            NotifyDetection();
+        }
+        else
+        {
+            Profile = loaded.Profile; // 保存と表示の更新は OnProfileChanged で
+        }
+
+        _shell.ShowToast(new ShellToast(
+            $"検出の設定を読み込みました（{DetectionProfiles.Label(loaded.Profile)}）。次の取り込みから使います。", null, null, IsError: false));
     }
 
     private void NotifyDetection()
@@ -498,6 +562,12 @@ public sealed partial class SettingsPageViewModel : ObservableObject
             dialog.InitialDirectory = initial;
         }
 
+        return dialog.ShowDialog() == true ? dialog.FileName : null;
+    }
+
+    private static string? PickSaveFileWithDialog(string title, string filter, string fileName)
+    {
+        var dialog = new Microsoft.Win32.SaveFileDialog { Title = title, Filter = filter, FileName = fileName, DefaultExt = ".xml", AddExtension = true };
         return dialog.ShowDialog() == true ? dialog.FileName : null;
     }
 

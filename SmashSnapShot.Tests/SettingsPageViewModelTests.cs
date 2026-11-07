@@ -80,6 +80,49 @@ public sealed class SettingsPageViewModelTests : IDisposable
     // ---- 保存先と命名 ----
 
     [Fact]
+    public void Detection_settings_can_be_exported_and_imported_from_a_file()
+    {
+        var path = Path.Combine(_dir, "setting.xml");
+        string? suggested = null;
+        Page.PickSaveFile = (_, _, fileName) => { suggested = fileName; return path; };
+        Page.PickFile = (_, _, _) => path;
+        Page.Profile = DetectionProfile.Custom;
+        Page.SilenceThresholdDb = -60;
+        Page.BattleMinSeconds = 30;
+
+        Page.ExportDetectionCommand.Execute(null);
+        Assert.Equal("setting.xml", suggested);
+        Assert.True(File.Exists(path));
+
+        Page.Profile = DetectionProfile.Standard;
+        Page.ResetDetectionCommand.Execute(null);
+        Page.ImportDetectionCommand.Execute(null);
+
+        Assert.Equal(DetectionProfile.Custom, Page.Profile);
+        Assert.Equal(-60, Page.SilenceThresholdDb);
+        Assert.Equal(30, _settings.BattleMinSeconds);
+        Assert.Equal("custom", _settings.DetectionProfileToken);
+        Assert.False(_shell.Toast!.IsError);
+    }
+
+    [Fact]
+    public void Invalid_settings_file_changes_nothing()
+    {
+        var path = Path.Combine(_dir, "setting.xml");
+        File.WriteAllText(path, "<SmashSnapShotSettings><Detection><Profile>custom</Profile><SilenceHoldMs>99999</SilenceHoldMs></Detection></SmashSnapShotSettings>");
+        Page.PickFile = (_, _, _) => path;
+        var saves = _saves;
+
+        Page.ImportDetectionCommand.Execute(null);
+
+        Assert.Equal(DetectionProfile.Standard, Page.Profile);
+        Assert.Equal(DetectionProfiles.StandardSilenceHoldMs, _settings.SilenceHoldMs);
+        Assert.Equal(saves, _saves);
+        Assert.True(_shell.Toast!.IsError);
+        Assert.Contains("無音の最短継続", _shell.Toast.Message);
+    }
+
+    [Fact]
     public void Save_root_is_set_only_when_writable()
     {
         var root = Path.Combine(_dir, "root");
