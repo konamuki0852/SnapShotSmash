@@ -25,8 +25,8 @@
 - **無劣化保存** — 再エンコードなし（`-c copy`）でそのままの画質で書き出し。
 - **ショート動画化** — 9:16 レイアウトに整え、タイトル/コメント（複数行・色・縁取り）、
   対戦カード合成、サムネイル指定、BGM、設定プリセットの保存/読込に対応。
-- **キャラ名の自動認識** — 対戦カードを Windows 標準 OCR で読み取り、X 投稿用タグを生成
-  （認識マップはアプリ内で編集可能）。
+- **キャラ名の自動認識** — 対戦カード（VS 画面）のキャラ名を、表示フォントの字の見本と照合して読み取り、
+  試合ライブラリの自分/相手キャラや X 投稿用タグに使う（認識マップはアプリ内で編集可能）。
 - **ローカル完結** — 動画処理・OCR は端末内で実行。テレメトリ・外部送信なし
   （[PRIVACY.md](PRIVACY.md)）。
 
@@ -124,7 +124,7 @@ dotnet run --project SmashSnapShot.Wpf      # 実行
 
 - [FFmpeg](https://ffmpeg.org/) — 動画の解析・カット・エンコード。
 - [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet) — MVVM ソースジェネレータ。
-- [.NET](https://github.com/dotnet/runtime) / WPF・[CsWinRT](https://github.com/microsoft/CsWinRT)（Windows 標準 OCR）。
+- [.NET](https://github.com/dotnet/runtime) / WPF・[CsWinRT](https://github.com/microsoft/CsWinRT)（Windows 標準 OCR。世界戦闘力の読み取りに使用）。
 
 ## リンク
 

@@ -36,7 +36,7 @@ public static class FighterNames
         ["ROY"] = "ロイ", ["CHROM"] = "クロム",
         ["MRGAMEWATCH"] = "Mr.ゲーム＆ウォッチ", ["GAMEWATCH"] = "Mr.ゲーム＆ウォッチ",
         ["METAKNIGHT"] = "メタナイト",
-        ["PIT"] = "ピット", ["DARKPIT"] = "ブラックピット",
+        ["PIT"] = "ピット", ["DARKPIT"] = "ブラックピット", ["BLACKPIT"] = "ブラックピット",
         ["ZEROSUITSAMUS"] = "ゼロスーツサムス", ["ZSS"] = "ゼロスーツサムス",
         ["WARIO"] = "ワリオ",
         ["SNAKE"] = "スネーク",
@@ -48,21 +48,24 @@ public static class FighterNames
         ["KINGDEDEDE"] = "デデデ", ["DEDEDE"] = "デデデ",
         ["OLIMAR"] = "ピクミン＆オリマー", ["PIKMINOLIMAR"] = "ピクミン＆オリマー",
         ["LUCARIO"] = "ルカリオ",
-        ["ROB"] = "ロボット",
+        ["ROB"] = "ロボット", ["ROBOT"] = "ロボット",
         ["TOONLINK"] = "トゥーンリンク",
         ["WOLF"] = "ウルフ",
-        ["VILLAGER"] = "むらびと",
+        ["VILLAGER"] = "むらびと", ["MURABITO"] = "むらびと",
         ["MEGAMAN"] = "ロックマン", ["ROCKMAN"] = "ロックマン",
         ["WIIFITTRAINER"] = "Wii Fit トレーナー",
-        ["ROSALINA"] = "ロゼッタ＆チコ", ["ROSALINALUMA"] = "ロゼッタ＆チコ",
+        ["ROSALINA"] = "ロゼッタ＆チコ", ["ROSALINALUMA"] = "ロゼッタ＆チコ", ["ROSETTACHIKO"] = "ロゼッタ＆チコ",
         ["LITTLEMAC"] = "リトル・マック",
         ["GRENINJA"] = "ゲッコウガ", ["GEKKOUGA"] = "ゲッコウガ",
         ["MIIBRAWLER"] = "格闘Mii", ["MIISWORDFIGHTER"] = "剣術Mii", ["MIIGUNNER"] = "射撃Mii",
         ["PALUTENA"] = "パルテナ",
         ["PACMAN"] = "パックマン",
-        ["ROBIN"] = "ルフレ",
+        ["ROBIN"] = "ルフレ", ["REFLET"] = "ルフレ",
         ["SHULK"] = "シュルク",
-        ["BOWSERJR"] = "クッパJr.",
+        ["BOWSERJR"] = "クッパJr.", ["KOOPAJR"] = "クッパJr.",
+        // クッパJr. のカラー違い（コクッパ）は VS 画面に本人の名前が出る（ROY はロイと区別できないので入れない）
+        ["LARRY"] = "クッパJr.", ["MORTON"] = "クッパJr.", ["WENDY"] = "クッパJr.", ["IGGY"] = "クッパJr.",
+        ["LEMMY"] = "クッパJr.", ["LUDWIG"] = "クッパJr.",
         ["DUCKHUNT"] = "ダックハント",
         ["RYU"] = "リュウ", ["KEN"] = "ケン",
         ["CLOUD"] = "クラウド",
@@ -72,9 +75,9 @@ public static class FighterNames
         ["RIDLEY"] = "リドリー",
         ["SIMON"] = "シモン", ["RICHTER"] = "リヒター",
         ["KINGKROOL"] = "キングクルール", ["KROOL"] = "キングクルール",
-        ["ISABELLE"] = "しずえ",
-        ["INCINEROAR"] = "ガオガエン",
-        ["PIRANHAPLANT"] = "パックンフラワー",
+        ["ISABELLE"] = "しずえ", ["SHIZUE"] = "しずえ",
+        ["INCINEROAR"] = "ガオガエン", ["GAOGAEN"] = "ガオガエン",
+        ["PIRANHAPLANT"] = "パックンフラワー", ["PACKUNFLOWER"] = "パックンフラワー",
         ["JOKER"] = "ジョーカー",
         ["HERO"] = "勇者",
         ["BANJOKAZOOIE"] = "バンジョー＆カズーイ", ["BANJO"] = "バンジョー＆カズーイ",
@@ -197,8 +200,11 @@ public static class FighterNames
         var toks = tokens.Select(Normalize).Where(t => t.Length > 0).ToList();
         if (toks.Count == 0) return (null, 0);
 
-        var candidates = new List<string>(toks);
-        if (toks.Count > 1) candidates.Add(string.Concat(toks)); // 連結も候補に
+        // 連結（全部の語・2 行の名前は上の行→下の行）を先に見る。同点なら全部を使った方を採る
+        // （DARK＋SAMUS は SAMUS 単独でもサムスに完全一致するが、正しいのは連結の DARKSAMUS）。
+        var candidates = new List<string>();
+        if (toks.Count > 1) candidates.Add(string.Concat(toks));
+        candidates.AddRange(toks);
 
         string? best = null;
         double bestScore = 0;
@@ -233,9 +239,8 @@ public static class FighterNames
     /// </summary>
     private static (string? Jp, double Score) MatchOne(string raw)
     {
-        // 完全一致（数字を除いた英字キーで）
-        var letters = new string(raw.Where(char.IsLetter).ToArray());
-        if (letters.Length > 0 && Effective.TryGetValue(letters, out var exact))
+        // 完全一致（読めなかった字＝数字を含む語は完全一致にしない。OO2 の数字を除いた OO が対応表の OO に一致していた）
+        if (raw.All(char.IsLetter) && Effective.TryGetValue(raw, out var exact))
             return (exact, 1.0);
 
         // あいまい一致：レーベンシュタイン距離で最も近いキャラ名

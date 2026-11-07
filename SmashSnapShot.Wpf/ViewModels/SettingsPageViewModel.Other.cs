@@ -218,7 +218,7 @@ public sealed partial class SettingsPageViewModel
             IsBuildingOcr = false;
         }
 
-        _shell.ShowToast(new ShellToast("OCR 画像を作れませんでした（OCR の言語が入っていないか、対戦カードを読めませんでした）。", null, null, IsError: true));
+        _shell.ShowToast(new ShellToast("OCR 画像を作れませんでした（試合ファイルから対戦カードの画面を取り出せませんでした）。", null, null, IsError: true));
         return null;
     }
 

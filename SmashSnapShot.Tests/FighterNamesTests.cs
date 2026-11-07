@@ -65,6 +65,34 @@ public class FighterNamesTests
     public void ToJapaneseFromTokens_JapaneseVersionDisplayName(string token, string expected)
         => Assert.Equal(expected, FighterNames.ToJapaneseFromTokens(new[] { token }));
 
+    [Theory]
+    [InlineData("KOOPAJR", "クッパJr.")]       // KOOPA Jr.（KOOPA＝クッパに近いが別キャラ）
+    [InlineData("PACKUN FLOWER", "パックンフラワー")] // PACKUN 単独は PACMAN に近い
+    [InlineData("SHIZUE", "しずえ")]
+    [InlineData("MURABITO", "むらびと")]
+    [InlineData("REFLET", "ルフレ")]
+    [InlineData("ROBOT", "ロボット")]
+    [InlineData("ROSETTA CHIKO", "ロゼッタ＆チコ")]
+    [InlineData("BLACK PIT", "ブラックピット")]
+    [InlineData("LUDWIG", "クッパJr.")]          // クッパJr. のカラー違い（コクッパ）は本人の名前が出る
+    public void ToJapaneseFromTokens_MoreJapaneseVersionDisplayNames(string tokens, string expected)
+        => Assert.Equal(expected, FighterNames.ToJapaneseFromTokens(tokens.Split(' ')));
+
+    [Theory]
+    [InlineData("DARK SAMUS", "ダークサムス")]           // SAMUS 単独でもサムスに完全一致する
+    [InlineData("ZEROSUIT SAMUS", "ゼロスーツサムス")]
+    [InlineData("TOON LINK", "トゥーンリンク")]           // LINK 単独でもリンクに完全一致する
+    public void ToJapaneseFromTokens_AllRowsWinOverOneRowOnTie(string tokens, string expected)
+        => Assert.Equal(expected, FighterNames.ToJapaneseFromTokens(tokens.Split(' ')));
+
+    [Fact]
+    public void BestMatchFromTokens_TokenWithUnreadLetter_IsNotAnExactMatch()
+    {
+        // 数字（読めなかった字）を除いた DK が DK に完全一致していた（OO2 → OO なども同じ）
+        var (_, score) = FighterNames.BestMatchFromTokens(new[] { "DK2" });
+        Assert.True(score < 1.0);
+    }
+
     [Fact]
     public void ToJapaneseFromTokens_NoMatch_ReturnsNull()
         => Assert.Null(FighterNames.ToJapaneseFromTokens(new[] { "QQQQQQQQ" }));

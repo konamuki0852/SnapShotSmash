@@ -33,11 +33,6 @@ public partial class ShortFormEditorViewModel
             RunOnUi(() => TagStatus = "動画がありません。");
             return;
         }
-        if (!OcrService.IsAvailable)
-        {
-            RunOnUi(() => TagStatus = "OCRが使えません。設定→時刻と言語→言語と地域→日本語→言語オプションで「OCR（光学式文字認識）」を追加してください。");
-            return;
-        }
         try
         {
             var frames = await ExtractOcrFramesAsync();
@@ -132,7 +127,7 @@ public partial class ShortFormEditorViewModel
 
     private async Task<OcrCheckReport> BuildOcrDebugCoreAsync()
     {
-        if (string.IsNullOrEmpty(FilePath) || !File.Exists(FilePath) || !OcrService.IsAvailable)
+        if (string.IsNullOrEmpty(FilePath) || !File.Exists(FilePath))
             return OcrCheckReport.Empty;
 
         var dur = TotalDuration > 0 ? TotalDuration : await _cutter.GetDurationAsync(FilePath);

@@ -46,6 +46,8 @@
   <ItemGroup>
     <!-- 試合 DB のスキーマ定義（版ごとの SQL）。名前は Schema.{ファイル名} で取り出す（LibraryDb.LoadScript）。 -->
     <EmbeddedResource Include="Data\Schema\*.sql" LogicalName="Schema.%(Filename)%(Extension)" />
+    <!-- VS 画面のキャラ名の字の見本（FighterNameReader が読む。PRC-09） -->
+    <EmbeddedResource Include="Data\FighterNameGlyphs.txt" LogicalName="FighterNameGlyphs.txt" />
     <!-- 移行スクリプトを差し替えるテスト用の入口（LibraryDb.OpenFile/OpenInMemory の internal 版）を使うため -->
     <InternalsVisibleTo Include="SmashSnapShot.Tests" />
   </ItemGroup>

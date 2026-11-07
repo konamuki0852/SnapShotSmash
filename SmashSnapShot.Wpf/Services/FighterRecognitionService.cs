@@ -4,7 +4,7 @@ namespace SmashSnapShot.Wpf.Services;
 
 /// <summary>
 /// 動画の対戦カード（VS 画面）から 1P/2P のキャラ名を推定する（PRC-09）。基準時刻を中心に元解像度のフレームを数枚取り出し、
-/// 左右それぞれを OCR して多数決（<see cref="FighterNames.Vote"/>）で正式名に確定する。読めなければ null。
+/// 左右それぞれの名前を読んで（<see cref="OcrService"/>）多数決（<see cref="FighterNames.Vote"/>）で正式名に確定する。読めなければ null。
 /// </summary>
 public class FighterRecognitionService
 {
@@ -16,16 +16,11 @@ public class FighterRecognitionService
 
     /// <summary>
     /// <paramref name="baseTimeSec"/> を中心に、[<paramref name="minTimeSec"/>, <paramref name="maxTimeSec"/>] の範囲で
-    /// フレームを取り出して推定する。OCR が使えない環境では (null, null)。
+    /// フレームを取り出して推定する。
     /// </summary>
     public async Task<(string? Left, string? Right)> RecognizeAsync(string videoPath, double baseTimeSec, double minTimeSec,
         double maxTimeSec, CancellationToken ct = default)
     {
-        if (!OcrService.IsAvailable)
-        {
-            return (null, null);
-        }
-
         var dir = Path.Combine(AppPaths.TempRoot, "ocrframes", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         try

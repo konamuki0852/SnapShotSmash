@@ -31,7 +31,7 @@
 
 - **.NET 9 ランタイム** — MIT License — self-contained 配布時にアプリへ同梱 — <https://github.com/dotnet/runtime>
 - **Windows App SDK / WinRT プロジェクション**（`Microsoft.Windows.SDK.NET` / `WinRT.Runtime`）— MIT License —
-  ターゲットフレームワーク `net9.0-windows10.0.19041.0` に付随。Windows 標準 OCR（`Windows.Media.Ocr`）等の
+  ターゲットフレームワーク `net9.0-windows10.0.19041.0` に付随。Windows 標準 OCR（`Windows.Media.Ocr`。世界戦闘力の読み取り）等の
   利用に必要 — <https://github.com/microsoft/CsWinRT>
 
 いずれも寛容ライセンス（MIT 等）であり、本アプリ（MIT）との配布上の競合はありません。

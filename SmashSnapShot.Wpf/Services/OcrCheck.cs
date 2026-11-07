@@ -19,14 +19,9 @@ public sealed record OcrCheckReport(IReadOnlyList<string> Left, IReadOnlyList<st
 /// </summary>
 public static class OcrCheck
 {
-    /// <summary>試合ファイルの冒頭（対戦カードの時刻）のフレームで OCR する。OCR が使えなければ空。</summary>
+    /// <summary>試合ファイルの冒頭（対戦カードの時刻）のフレームでキャラ名を読む。</summary>
     public static async Task<OcrCheckReport> BuildAsync(string clipPath)
     {
-        if (!OcrService.IsAvailable)
-        {
-            return OcrCheckReport.Empty;
-        }
-
         var cutter = new VideoCutterService();
         var duration = await cutter.GetDurationAsync(clipPath);
         var dir = Path.Combine(AppPaths.NewWorkDir(), "ocrcheck");
