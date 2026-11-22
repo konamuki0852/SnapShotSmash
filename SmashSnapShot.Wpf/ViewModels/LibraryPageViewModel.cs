@@ -144,6 +144,10 @@ public sealed partial class LibraryPageViewModel : ObservableObject
     [ObservableProperty]
     private ShortFilter shortFilter;
 
+    /// <summary>お気に入りの試合だけにする（SCR-16-I22）。</summary>
+    [ObservableProperty]
+    private bool favoritesOnly;
+
     [ObservableProperty]
     private MatchSort sort;
 
@@ -205,9 +209,35 @@ public sealed partial class LibraryPageViewModel : ObservableObject
     [RelayCommand]
     private void SetSort(MatchSort value) => Sort = value;
 
-    public bool HasFilters => Outcome != OutcomeFilter.All || ShortFilter != ShortFilter.All || OpponentOptions.Any(o => o.IsChecked)
+    public bool HasFilters => Outcome != OutcomeFilter.All || ShortFilter != ShortFilter.All || FavoritesOnly || OpponentOptions.Any(o => o.IsChecked)
         || !string.IsNullOrWhiteSpace(Search) || HasRecordingFilter;
 
+    partial void OnFavoritesOnlyChanged(bool value) => Refresh();
+
+    /// <summary>
+    /// カードの星（SCR-16-I21）: お気に入りを付け外しする。一覧は読み直さず、押したカードの星だけを替える
+    /// （お気に入りで絞っているときに外しても、読み直すまではその場に残る＝押し間違えてもすぐ戻せる）。
+    /// </summary>
+    [RelayCommand]
+    private void ToggleFavorite(LibraryMatchViewModel? card)
+    {
+        if (card is null || _host.Matches is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _host.Matches.SetFavorite(card.Record.Id, !card.IsFavorite);
+            card.IsFavorite = !card.IsFavorite;
+        }
+        catch (DbException ex)
+        {
+            AppLog.Error("Library.Favorite", ex);
+            var (summary, hint, _) = FriendlyError.Describe(ex);
+            _shell.ShowToast(new ShellToast($"{summary} {hint}", null, null, IsError: true));
+        }
+    }
 
     partial void OnSelectedPeriodChanged(PeriodOption value) => Refresh();
 
@@ -261,6 +291,7 @@ public sealed partial class LibraryPageViewModel : ObservableObject
         _suspendRefresh = true;
         Outcome = OutcomeFilter.All;
         ShortFilter = ShortFilter.All;
+        FavoritesOnly = false;
         Search = "";
         RecordingFilter = null;
         foreach (var option in OpponentOptions)
@@ -880,6 +911,7 @@ public sealed partial class LibraryPageViewModel : ObservableObject
                 To = range.To,
                 Outcome = Outcome,
                 Short = ShortFilter,
+                FavoritesOnly = FavoritesOnly,
                 Opponents = [.. OpponentOptions.Where(o => o.IsChecked).Select(o => o.Name)],
                 Search = Search,
                 RecordingId = RecordingFilter,

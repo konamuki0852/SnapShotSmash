@@ -256,6 +256,44 @@ public sealed class LibraryRepositoryTests : IDisposable
         Assert.Null(_matches.LatestTotalGsp(Rec1));
     }
 
+    // ---- お気に入り（TC-16i・TC-11f） ----
+
+    [Fact]
+    public void Match_favorite_is_kept_through_resave_and_info_update_and_filters_the_list()
+    {
+        var ids = SeedVariedMatches();
+        _matches.SetFavorite(ids["win1"], true);
+        _matches.SetFavorite(ids["lose"], true); // 複数付けられる
+
+        // 同じ試合ファイルで登録し直しても・試合情報を直しても、付けた印は消えない
+        var rec = Recording(@"G:\OBS\rec_a.mp4", Rec1, "rec_a");
+        _matches.SaveMatch(rec, Match(1, 60, @"C:\o\1.mp4", new MatchInfo(MatchOutcome.Lose, InfoSource.Manual)));
+        var lose = _matches.Get(ids["lose"])!;
+        _matches.UpdateInfo(lose.Id, lose.ClipPath, lose.Info with { Outcome = MatchOutcome.Win }, DateTime.Now);
+
+        Assert.Equal([ids["lose"], ids["win1"]], _matches.List(new MatchQuery { FavoritesOnly = true }).Select(m => m.Id));
+        Assert.True(_matches.Get(ids["win1"])!.Favorite);
+        Assert.False(_matches.Get(ids["win2"])!.Favorite);
+        Assert.Equal(5, _matches.List(new MatchQuery()).Count);
+
+        _matches.SetFavorite(ids["win1"], false);
+        Assert.Equal([ids["lose"]], _matches.List(new MatchQuery { FavoritesOnly = true }).Select(m => m.Id));
+    }
+
+    [Fact]
+    public void Short_favorite_is_kept_through_readding_the_same_path()
+    {
+        var ids = SeedVariedMatches();
+        var shortId = _shorts.List().Single(s => s.MatchId == ids["win1"]).Id;
+
+        _shorts.SetFavorite(shortId, true);
+        _shorts.Add(ids["win1"], @"C:\short\w1.mp4", null, Rec1); // 同じパスで登録し直し
+
+        Assert.True(_shorts.List().Single(s => s.Id == shortId).Favorite);
+        _shorts.SetFavorite(shortId, false);
+        Assert.False(_shorts.List().Single(s => s.Id == shortId).Favorite);
+    }
+
     [Fact]
     public void Total_gsp_is_saved_and_updated()
     {

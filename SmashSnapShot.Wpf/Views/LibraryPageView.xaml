@@ -178,6 +178,9 @@
                                 Visibility="{Binding IsFileMissing, Converter={StaticResource BoolVis}}">
                             <TextBlock Text="ファイルなし" FontSize="11" Foreground="{StaticResource WarnBrush}"/>
                         </Border>
+                        <!-- お気に入りの星（I21）。押してもカードの選択は変えない -->
+                        <Button Style="{StaticResource FavoriteStarButton}" CommandParameter="{Binding}"
+                                Command="{Binding DataContext.ToggleFavoriteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
                     </Grid>
                     <Grid Margin="14,10,12,2">
                         <TextBlock Text="{Binding OpponentLabel}" FontSize="15" FontWeight="Bold" TextTrimming="CharacterEllipsis" Margin="0,0,48,0"/>
@@ -456,6 +459,9 @@
                                 </Border>
                             </Popup>
                         </Grid>
+                        <ToggleButton Style="{StaticResource FavoriteFilterToggle}" IsChecked="{Binding FavoritesOnly}" Margin="0,0,8,8"
+                                      AutomationProperties.Name="お気に入りの試合だけにする"
+                                      Visibility="{Binding View, Converter={StaticResource EnumToVis}, ConverterParameter=Matches}"/>
                         <Grid Margin="0,0,8,8" Visibility="{Binding View, Converter={StaticResource EnumToVis}, ConverterParameter=Matches}">
                             <ToggleButton x:Name="SortToggle" Style="{StaticResource FilterToggle}" AutomationProperties.Name="並べ替えを選ぶ">
                                 <StackPanel Orientation="Horizontal">

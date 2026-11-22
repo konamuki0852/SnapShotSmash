@@ -122,6 +122,37 @@ public sealed class LibraryPageViewModelTests : IDisposable
     }
 
     [Fact]
+    public void Star_toggles_favorite_without_selecting_and_filter_shows_only_favorites()
+    {
+        var page = Create();
+        var first = page.Matches[0];
+        var second = page.Matches[1];
+
+        page.ToggleFavoriteCommand.Execute(first);
+        page.ToggleFavoriteCommand.Execute(second); // 複数付けられる
+
+        Assert.Equal(("★", "お気に入りから外す"), (first.FavoriteGlyph, first.FavoriteActionText));
+        Assert.Equal(("☆", "お気に入りに登録"), (page.Matches[2].FavoriteGlyph, page.Matches[2].FavoriteActionText));
+        Assert.Equal(0, page.SelectedCount); // 星を押してもカードは選ばれない
+        Assert.True(_host.Matches!.Get(first.Record.Id)!.Favorite);
+
+        page.FavoritesOnly = true;
+        Assert.Equal(2, page.Matches.Count);
+        Assert.True(page.HasFilters);
+
+        var kept = page.Matches[0];
+        page.ToggleFavoriteCommand.Execute(kept); // 絞り込み中に外しても、読み直すまではその場に残る
+        Assert.False(kept.IsFavorite);
+        Assert.Equal(2, page.Matches.Count);
+        page.Refresh();
+        Assert.Single(page.Matches);
+
+        page.ClearFiltersCommand.Execute(null);
+        Assert.False(page.FavoritesOnly);
+        Assert.Equal(3, page.Matches.Count);
+    }
+
+    [Fact]
     public void All_period_groups_by_recording()
     {
         var page = Create();

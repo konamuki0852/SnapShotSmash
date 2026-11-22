@@ -13,7 +13,7 @@ public sealed class MatchRepository(LibraryDb db)
     private const string SelectColumns = """
         SELECT m.id, m.recording_id, r.name, r.path, r.recorded_at, m.match_no, m.start_sec, m.end_sec, m.duration_sec,
                m.played_at, m.clip_path, m.thumb_path, m.outcome, m.outcome_source, m.gsp, m.gsp_source,
-               m.my_fighter, m.opponent_fighter, m.fighter_source, m.shorted, m.updated_at, m.total_gsp
+               m.my_fighter, m.opponent_fighter, m.fighter_source, m.shorted, m.updated_at, m.total_gsp, m.favorite
         FROM matches m JOIN recordings r ON r.id = m.recording_id
         """;
 
@@ -27,6 +27,7 @@ public sealed class MatchRepository(LibraryDb db)
                OR ($outcome = 2 AND m.outcome = 'lose')
                OR ($outcome = 3 AND (m.outcome = 'unknown' OR m.outcome IS NULL)))
           AND ($short = 0 OR ($short = 1 AND m.shorted = 1) OR ($short = 2 AND m.shorted = 0))
+          AND ($favorite = 0 OR m.favorite = 1)
           AND ($opponents IS NULL OR m.opponent_fighter IN (SELECT value FROM json_each($opponents)))
           AND ($search IS NULL
                OR m.opponent_fighter LIKE $search ESCAPE '\'
@@ -96,6 +97,7 @@ public sealed class MatchRepository(LibraryDb db)
         command.Parameters.AddWithValue("$recording", DbValues.Value(query.RecordingId));
         command.Parameters.AddWithValue("$outcome", (int)query.Outcome);
         command.Parameters.AddWithValue("$short", (int)query.Short);
+        command.Parameters.AddWithValue("$favorite", query.FavoritesOnly ? 1 : 0);
         command.Parameters.AddWithValue("$opponents",
             query.Opponents is { Count: > 0 } opponents ? JsonSerializer.Serialize(opponents) : DBNull.Value);
         command.Parameters.AddWithValue("$search", DbValues.Value(DbValues.ContainsPattern(query.Search)));
@@ -189,6 +191,17 @@ public sealed class MatchRepository(LibraryDb db)
             """;
         command.Parameters.AddWithValue("$before", DbValues.Time(before));
         return command.ExecuteScalar() is long total ? total : null;
+    }
+
+    /// <summary>試合のお気に入りを付け外しする（FN-30。ファイル名・更新日時は変えない）。</summary>
+    public void SetFavorite(long id, bool favorite)
+    {
+        using var connection = db.OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE matches SET favorite = $favorite WHERE id = $id;";
+        command.Parameters.AddWithValue("$id", id);
+        command.Parameters.AddWithValue("$favorite", favorite ? 1 : 0);
+        command.ExecuteNonQuery();
     }
 
     /// <summary>試合の総数（左ナビのバッジ）。</summary>
@@ -387,5 +400,6 @@ public sealed class MatchRepository(LibraryDb db)
             FighterSource: DbValues.ParseSource(DbValues.NullableString(r, 18)),
             TotalGsp: DbValues.NullableLong(r, 21)),
         Shorted: r.GetInt64(19) == 1,
-        UpdatedAt: DbValues.ParseTime(r.GetString(20)));
+        UpdatedAt: DbValues.ParseTime(r.GetString(20)),
+        Favorite: r.GetInt64(22) == 1);
 }

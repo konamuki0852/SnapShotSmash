@@ -63,6 +63,9 @@
         <SolidColorBrush x:Key="NavSelectedBrush" Color="#2E191B"/>
         <SolidColorBrush x:Key="ScrimBrush" Color="#99000000"/>
 
+        <!-- お気に入りの星の色（★）。☆ は文字色 -->
+        <SolidColorBrush x:Key="FavoriteBrush" Color="#F2C14E"/>
+
         <!-- メインボタン -->
         <!-- キーボード操作時の明確なフォーカスリング（アドーナーなのでレイアウトはずれない） -->
         <Style x:Key="FocusRing">
@@ -96,6 +99,72 @@
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- お気に入りの星（FN-30。試合カード・ショートタイルのサムネの右下。☆＝未登録／★＝登録）。
+             DataContext（カード・タイル）の IsFavorite・FavoriteGlyph・FavoriteActionText を使う -->
+        <Style x:Key="FavoriteStarButton" TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Width" Value="34"/>
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+            <Setter Property="VerticalAlignment" Value="Bottom"/>
+            <Setter Property="Margin" Value="8"/>
+            <Setter Property="ToolTip" Value="{Binding FavoriteActionText}"/>
+            <Setter Property="AutomationProperties.Name" Value="{Binding FavoriteActionText}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" CornerRadius="17" Background="#CC14161A">
+                            <TextBlock Text="{Binding FavoriteGlyph}" FontSize="19" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Margin="0,0,0,2" Foreground="{TemplateBinding Foreground}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#EE262B35"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsFavorite}" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource FavoriteBrush}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- 「★ お気に入り」の絞り込み（SCR-16-I22・SCR-18-I06）。オンは枠を金色に -->
+        <Style x:Key="FavoriteFilterToggle" TargetType="ToggleButton">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="ToolTip" Value="お気に入り（★）だけにする"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="bd" Background="Transparent" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+                                CornerRadius="18" Padding="14,8">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock x:Name="star" Text="☆" Foreground="{StaticResource MutedBrush}" Margin="0,0,6,0"/>
+                                <TextBlock Text="お気に入り"/>
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{StaticResource Surface2Brush}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource FavoriteBrush}"/>
+                                <Setter TargetName="star" Property="Text" Value="★"/>
+                                <Setter TargetName="star" Property="Foreground" Value="{StaticResource FavoriteBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>

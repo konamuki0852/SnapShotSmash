@@ -13,7 +13,7 @@ public sealed class ShortRepository(LibraryDb db)
 {
     private const string ListSql = """
         SELECT s.id, s.match_id, s.path, s.thumb_path, s.uploaded, s.uploaded_at, s.video_url, s.created_at,
-               m.opponent_fighter, m.outcome
+               m.opponent_fighter, m.outcome, s.favorite
         FROM shorts s LEFT JOIN matches m ON m.id = s.match_id
         WHERE $filter = 0 OR ($filter = 1 AND s.uploaded = 0) OR ($filter = 2 AND s.uploaded = 1)
         ORDER BY s.created_at DESC, s.id DESC;
@@ -86,6 +86,17 @@ public sealed class ShortRepository(LibraryDb db)
         command.ExecuteNonQuery();
     }
 
+    /// <summary>ショートのお気に入りを付け外しする（FN-30。ファイルは触らない）。</summary>
+    public void SetFavorite(long id, bool favorite)
+    {
+        using var connection = db.OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE shorts SET favorite = $favorite WHERE id = $id;";
+        command.Parameters.AddWithValue("$id", id);
+        command.Parameters.AddWithValue("$favorite", favorite ? 1 : 0);
+        command.ExecuteNonQuery();
+    }
+
     /// <summary>投稿状態で絞り込んだショートの一覧（新しい順）。</summary>
     public IReadOnlyList<ShortRecord> List(UploadFilter filter = UploadFilter.All)
     {
@@ -107,7 +118,8 @@ public sealed class ShortRepository(LibraryDb db)
                 VideoUrl: DbValues.NullableString(reader, 6),
                 CreatedAt: DbValues.ParseTime(reader.GetString(7)),
                 OpponentFighter: DbValues.NullableString(reader, 8),
-                Outcome: WinLoseParsing.FromToken(DbValues.NullableString(reader, 9))));
+                Outcome: WinLoseParsing.FromToken(DbValues.NullableString(reader, 9)),
+                Favorite: reader.GetInt64(10) == 1));
         }
 
         return shorts;

@@ -14,13 +14,13 @@ namespace SmashSnapShot.Wpf.Data;
 public sealed class LibraryDb : IDisposable
 {
     /// <summary>このアプリが扱うスキーマ版。</summary>
-    public const int CurrentSchemaVersion = 2;
+    public const int CurrentSchemaVersion = 3;
 
     /// <summary>試合 DB の既定の場所（<c>%APPDATA%\SmashSnapShot\library.db</c>）。</summary>
     public static string DefaultPath => Path.Combine(AppPaths.AppDataDir, "library.db");
 
     // 版 n → n+1 へ上げる SQL を順に並べたもの（[0] が版 0→1＝新規作成）。
-    private static readonly IReadOnlyList<string> SchemaScripts = [LoadScript("V1.sql"), LoadScript("V2.sql")];
+    private static readonly IReadOnlyList<string> SchemaScripts = [LoadScript("V1.sql"), LoadScript("V2.sql"), LoadScript("V3.sql")];
 
     private readonly SqliteConnection? _keepAlive;
 

@@ -14,7 +14,8 @@ public partial class ShortsPageView : UserControl
 
     private void Tile_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is FrameworkElement { DataContext: ShortTileViewModel tile })
+        // タイルの中の星（お気に入り）のクリックも上がってくるので、タイル自身のクリックだけで選ぶ
+        if (ReferenceEquals(e.OriginalSource, sender) && sender is FrameworkElement { DataContext: ShortTileViewModel tile })
         {
             ViewModel?.Select(tile);
         }
@@ -22,6 +23,12 @@ public partial class ShortsPageView : UserControl
 
     private void Tile_DoubleClick(object sender, MouseButtonEventArgs e)
     {
+        // 星を続けて押したときは再生しない
+        if (CardInput.IsFromInnerButton(e.OriginalSource as DependencyObject, sender))
+        {
+            return;
+        }
+
         if (ViewModel is { } page && page.PlayCommand.CanExecute(null))
         {
             page.PlayCommand.Execute(null);

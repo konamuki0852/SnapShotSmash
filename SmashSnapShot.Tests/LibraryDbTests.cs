@@ -34,6 +34,7 @@ public sealed class LibraryDbTests : IDisposable
     [InlineData("gsp", "100000000")]
     [InlineData("total_gsp", "999999")]
     [InlineData("total_gsp", "100000000")]
+    [InlineData("favorite", "2")]
     [InlineData("shorted", "2")]
     [InlineData("outcome_source", "'guess'")]
     public void Matches_rejects_values_outside_constraints(string column, string literal)
@@ -119,7 +120,7 @@ public sealed class LibraryDbTests : IDisposable
     }
 
     [Fact]
-    public void OpenFile_migrates_version_1_to_2_keeping_matches()
+    public void OpenFile_migrates_version_1_to_current_keeping_matches_and_shorts()
     {
         var path = Path.Combine(_dir, "library.db");
         using (var v1 = LibraryDb.OpenFile(path, [ReadV1Script()]))
@@ -127,16 +128,29 @@ public sealed class LibraryDbTests : IDisposable
         {
             var recordingId = InsertRecording(connection, "C:\\rec\\a.mp4");
             InsertMatch(connection, recordingId, 1, "C:\\out\\a_001.mp4");
+            Execute(connection, "INSERT INTO shorts (match_id, path) VALUES (1, 'C:\\short\\a.mp4');");
         }
 
         LibraryDb.ReleaseFile(path);
         using var migrated = LibraryDb.OpenFile(path);
 
-        Assert.Equal(2, migrated.ReadSchemaVersion());
+        Assert.Equal(3, migrated.ReadSchemaVersion());
         Assert.True(File.Exists(path + ".bak-v1"));
         using var connection2 = migrated.OpenConnection();
-        Assert.Equal(["C:\\out\\a_001.mp4|"], QueryStrings(connection2, "SELECT clip_path || '|' || IFNULL(total_gsp, '') FROM matches;"));
+        // 版 2: 総合世界戦闘力は空、版 3: お気に入りは 0
+        Assert.Equal(["C:\\out\\a_001.mp4||0"], QueryStrings(connection2, "SELECT clip_path || '|' || IFNULL(total_gsp, '') || '|' || favorite FROM matches;"));
+        Assert.Equal(["C:\\short\\a.mp4|0"], QueryStrings(connection2, "SELECT path || '|' || favorite FROM shorts;"));
         Assert.Equal(["idx_matches_my_fighter"], QueryStrings(connection2, "SELECT name FROM sqlite_master WHERE name = 'idx_matches_my_fighter';"));
+    }
+
+    [Fact]
+    public void Shorts_rejects_favorite_other_than_0_or_1()
+    {
+        using var db = LibraryDb.OpenInMemory();
+        using var connection = db.OpenConnection();
+
+        var ex = Assert.Throws<SqliteException>(() => Execute(connection, "INSERT INTO shorts (path, favorite) VALUES ('C:\\short\\a.mp4', 2);"));
+        Assert.Equal(19, ex.SqliteErrorCode); // SQLITE_CONSTRAINT
     }
 
     [Fact]

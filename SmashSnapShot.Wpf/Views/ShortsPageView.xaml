@@ -83,6 +83,11 @@
                                 <TextBlock Text="書き出し中" HorizontalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
                                 <ProgressBar Style="{StaticResource MainProgressBar}" Height="6" Maximum="1" Value="{Binding Progress, Mode=OneWay}" Margin="0,8,0,0"/>
                             </StackPanel>
+                            <!-- お気に入りの星（I05）。押してもタイルの選択は変えない。書き出し中は出さない -->
+                            <Button Style="{StaticResource FavoriteStarButton}" CommandParameter="{Binding}"
+                                    Command="{Binding DataContext.ToggleFavoriteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    Visibility="{Binding CanFavorite, Converter={StaticResource BoolVis}}"/>
+
                         </Grid>
                     </Border>
                     <Grid Margin="2,8,2,0">
@@ -124,6 +129,8 @@
                             <m:MaterialSegment Content="{Binding RenderingText}"/>
                             <m:MaterialSegment Content="{Binding UploadedText}"/>
                         </m:MaterialSegmentedButton>
+                        <ToggleButton Style="{StaticResource FavoriteFilterToggle}" IsChecked="{Binding FavoritesOnly}" Margin="12,0,0,0"
+                                      VerticalAlignment="Center" AutomationProperties.Name="お気に入りのショートだけにする"/>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                         <Button Style="{StaticResource BarButton}" Command="{Binding CreateFromFileCommand}"
@@ -194,7 +201,7 @@
                                Margin="0,6,0,16" HorizontalAlignment="Center"/>
                     <m:MaterialButton Content="② 試合 からショートを作る" Variant="Filled" HorizontalAlignment="Center" Command="{Binding GoLibraryCommand}"/>
                 </StackPanel>
-                <TextBlock Text="この状態のショートはありません" Foreground="{StaticResource MutedBrush}" FontSize="16"
+                <TextBlock Text="{Binding FilteredEmptyText}" Foreground="{StaticResource MutedBrush}" FontSize="16"
                            HorizontalAlignment="Center" VerticalAlignment="Center"
                            Visibility="{Binding IsFilteredEmpty, Converter={StaticResource BoolVis}}"/>
             </Grid>

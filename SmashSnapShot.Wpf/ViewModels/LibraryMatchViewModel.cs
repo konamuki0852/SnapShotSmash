@@ -19,6 +19,17 @@ public sealed partial class LibraryMatchViewModel(MatchRecord record, bool uploa
     [ObservableProperty]
     private bool isSelected;
 
+    /// <summary>お気に入り（SCR-16-I21）。星を押すと替わる。</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FavoriteGlyph), nameof(FavoriteActionText))]
+    private bool isFavorite = record.Favorite;
+
+    /// <summary>星（☆＝お気に入りでない／★＝お気に入り）。</summary>
+    public string FavoriteGlyph => FavoriteDisplay.Glyph(IsFavorite);
+
+    /// <summary>星を押したときに起きること（読み上げ・ツールチップ）。</summary>
+    public string FavoriteActionText => FavoriteDisplay.ActionText(IsFavorite);
+
     public MatchOutcome? Outcome => Record.Info.Outcome;
 
     public string OutcomeLabel => Outcome switch

@@ -70,7 +70,8 @@ public sealed record MatchRecord(
     string? ThumbPath,
     MatchInfo Info,
     bool Shorted,
-    DateTime UpdatedAt);
+    DateTime UpdatedAt,
+    bool Favorite = false);
 
 /// <summary>試合 DB から読んだショート（元の試合の情報を結合済み。ライブラリ外・v1.x のショートは元の試合が無い）。</summary>
 public sealed record ShortRecord(
@@ -83,7 +84,8 @@ public sealed record ShortRecord(
     string? VideoUrl,
     DateTime CreatedAt,
     string? OpponentFighter,
-    MatchOutcome? Outcome);
+    MatchOutcome? Outcome,
+    bool Favorite = false);
 
 /// <summary>試合を保存した録画の要約（SCR-14 の「最近の取り込み」の保存済みの行）。</summary>
 public sealed record RecentRecording(
@@ -147,6 +149,9 @@ public sealed record MatchQuery
 
     /// <summary>特定の録画の試合だけ（取り込み画面の「ライブラリで見る」）。</summary>
     public long? RecordingId { get; init; }
+
+    /// <summary>お気に入りの試合だけ（SCR-16-I22）。</summary>
+    public bool FavoritesOnly { get; init; }
 
     public MatchSort Sort { get; init; } = MatchSort.NewestFirst;
 }

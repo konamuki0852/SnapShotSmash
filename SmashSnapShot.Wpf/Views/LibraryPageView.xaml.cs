@@ -13,7 +13,9 @@ public partial class LibraryPageView : UserControl
 
     private void Card_Click(object sender, RoutedEventArgs e)
     {
-        if (DataContext is not LibraryPageViewModel page || sender is not FrameworkElement { DataContext: LibraryMatchViewModel card })
+        // カードの中の星（お気に入り）のクリックも上がってくるので、カード自身のクリックだけで選ぶ
+        if (!ReferenceEquals(e.OriginalSource, sender)
+            || DataContext is not LibraryPageViewModel page || sender is not FrameworkElement { DataContext: LibraryMatchViewModel card })
         {
             return;
         }

@@ -100,6 +100,47 @@ public sealed class ShortsPageViewModelTests : IDisposable
         Assert.DoesNotContain(page.Tiles, t => t.IsRendering);
     }
 
+    // ---- お気に入り（TC-11f） ----
+
+    [Fact]
+    public async Task Star_toggles_favorite_without_selecting_and_filter_shows_only_favorites()
+    {
+        var page = Create();
+        var release = new TaskCompletionSource();
+        var started = new TaskCompletionSource();
+        var job = _host.Jobs.Enqueue(JobKind.Render, "ショート書き出し", "マリオ戦", ["out.mp4"], async _ =>
+        {
+            started.SetResult();
+            await release.Task;
+            return null;
+        });
+        await started.Task.WaitAsync(Timeout);
+        Assert.False(Assert.Single(page.Tiles, t => t.IsRendering).CanFavorite); // 書き出し中は星を出さない
+
+        page.ToggleFavoriteCommand.Execute(Tile(page, _draftId));
+
+        var draft = Tile(page, _draftId);
+        Assert.Equal(("★", "お気に入りから外す"), (draft.FavoriteGlyph, draft.FavoriteActionText));
+        Assert.Equal("☆", Tile(page, _postedId).FavoriteGlyph);
+        Assert.Null(page.Selected);
+        Assert.True(_host.Shorts!.List().Single(s => s.Id == _draftId).Favorite);
+
+        page.FavoritesOnly = true;
+        Assert.Equal(_draftId, Assert.Single(page.Tiles).Record!.Id); // 書き出し中・お気に入りでないショートは出さない
+        page.Filter = ShortsFilter.Uploaded;
+        Assert.True(page.IsFilteredEmpty); // 状態の切替と組み合わせて効く
+        Assert.Equal("この状態のお気に入りのショートはありません", page.FilteredEmptyText);
+        page.Filter = ShortsFilter.All;
+
+        page.ToggleFavoriteCommand.Execute(page.Tiles[0]); // 絞り込み中に外しても、読み直すまでは残る
+        Assert.Single(page.Tiles);
+        page.Refresh();
+        Assert.Empty(page.Tiles);
+
+        release.SetResult();
+        await job.Completion.WaitAsync(Timeout);
+    }
+
     [Fact]
     public void Upload_state_can_be_switched_by_hand()
     {

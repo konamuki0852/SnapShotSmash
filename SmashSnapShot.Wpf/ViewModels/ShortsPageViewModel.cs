@@ -37,6 +37,7 @@ public sealed partial class ShortTileViewModel : ObservableObject
     {
         Record = record;
         Name = ShortsDisplay.Name(record);
+        IsFavorite = record.Favorite;
     }
 
     public ShortTileViewModel(Job rendering)
@@ -82,6 +83,20 @@ public sealed partial class ShortTileViewModel : ObservableObject
 
     [ObservableProperty]
     private bool isSelected;
+
+    /// <summary>お気に入り（SCR-18-I05）。星を押すと替わる。</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FavoriteGlyph), nameof(FavoriteActionText))]
+    private bool isFavorite;
+
+    /// <summary>星を出すか（書き出し中のタイルはまだ DB に無いので出さない）。</summary>
+    public bool CanFavorite => Record is not null;
+
+    /// <summary>星（☆＝お気に入りでない／★＝お気に入り）。</summary>
+    public string FavoriteGlyph => FavoriteDisplay.Glyph(IsFavorite);
+
+    /// <summary>星を押したときに起きること（読み上げ・ツールチップ）。</summary>
+    public string FavoriteActionText => FavoriteDisplay.ActionText(IsFavorite);
 }
 
 /// <summary>
@@ -126,6 +141,37 @@ public sealed partial class ShortsPageViewModel : ObservableObject
 
     partial void OnFilterChanged(ShortsFilter value) => RebuildTiles();
 
+    /// <summary>お気に入りのショートだけにする（SCR-18-I06。状態の切替と組み合わせる）。</summary>
+    [ObservableProperty]
+    private bool favoritesOnly;
+
+    partial void OnFavoritesOnlyChanged(bool value) => RebuildTiles();
+
+    /// <summary>
+    /// タイルの星（SCR-18-I05）: お気に入りを付け外しする。一覧は読み直さず、押したタイルの星だけを替える
+    /// （お気に入りで絞っているときに外しても、読み直すまではその場に残る）。
+    /// </summary>
+    [RelayCommand]
+    private void ToggleFavorite(ShortTileViewModel? tile)
+    {
+        if (tile?.Record is not { } record || _host.Shorts is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var favorite = !tile.IsFavorite;
+            _host.Shorts.SetFavorite(record.Id, favorite);
+            tile.IsFavorite = favorite;
+            _records = [.. _records.Select(r => r.Id == record.Id ? r with { Favorite = favorite } : r)];
+        }
+        catch (DbException ex)
+        {
+            ShowError(ex);
+        }
+    }
+
     public ObservableCollection<ShortTileViewModel> Tiles { get; } = [];
 
     // ---- 件数（SCR-18-I01） ----
@@ -145,6 +191,9 @@ public sealed partial class ShortsPageViewModel : ObservableObject
 
     /// <summary>絞り込みの結果が 0 件。</summary>
     public bool IsFilteredEmpty => !IsEmpty && Tiles.Count == 0;
+
+    /// <summary>絞り込んで 0 件のときの案内。</summary>
+    public string FilteredEmptyText => FavoritesOnly ? "この状態のお気に入りのショートはありません" : "この状態のショートはありません";
 
     // ---- 選択と操作帯（SCR-18-I03） ----
 
@@ -376,7 +425,8 @@ public sealed partial class ShortsPageViewModel : ObservableObject
     {
         keep ??= Selected?.Record?.Id;
         var tiles = new List<ShortTileViewModel>();
-        if (Filter is ShortsFilter.All or ShortsFilter.Rendering)
+        // 書き出し中のショートはまだお気に入りにできないので、お気に入りで絞っているときは出さない
+        if ((Filter is ShortsFilter.All or ShortsFilter.Rendering) && !FavoritesOnly)
         {
             tiles.AddRange(RenderingJobs.Select(j => new ShortTileViewModel(j)));
         }
@@ -385,6 +435,7 @@ public sealed partial class ShortsPageViewModel : ObservableObject
         {
             tiles.AddRange(_records
                 .Where(r => Filter == ShortsFilter.All || r.Uploaded == (Filter == ShortsFilter.Uploaded))
+                .Where(r => !FavoritesOnly || r.Favorite)
                 .Select(r => new ShortTileViewModel(r)));
         }
 
@@ -394,13 +445,14 @@ public sealed partial class ShortsPageViewModel : ObservableObject
             Tiles.Add(tile);
         }
 
-        Selected = Tiles.FirstOrDefault(t => t.Record?.Id == keep);
+        // 選んでいたショートが無いとき（keep が null）に、DB に無い書き出し中のタイル（Record?.Id も null）を選ばない
+        Selected = keep is null ? null : Tiles.FirstOrDefault(t => t.Record?.Id == keep);
         if (Selected is not null)
         {
             Selected.IsSelected = true;
         }
 
-        foreach (var name in new[] { nameof(AllText), nameof(NotUploadedText), nameof(RenderingText), nameof(UploadedText), nameof(IsEmpty), nameof(IsFilteredEmpty) })
+        foreach (var name in new[] { nameof(AllText), nameof(NotUploadedText), nameof(RenderingText), nameof(UploadedText), nameof(IsEmpty), nameof(IsFilteredEmpty), nameof(FilteredEmptyText) })
         {
             OnPropertyChanged(name);
         }
