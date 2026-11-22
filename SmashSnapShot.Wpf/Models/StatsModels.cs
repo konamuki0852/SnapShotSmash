@@ -31,9 +31,14 @@ public readonly record struct GspPoint(DateTime PlayedAt, long Gsp);
 /// <summary>期間の世界戦闘力の推移。点は描画用に間引き済み。最新値・増減は間引く前の値から出す。</summary>
 public sealed record GspTrend(IReadOnlyList<GspPoint> Points, long? Latest, long? Change);
 
-/// <summary>キャラ別の成績（相手キャラ別・自分キャラ別）。</summary>
-public sealed record FighterStat(string Name, int Matches, int Wins, int Losses)
+/// <summary>
+/// キャラ別の成績（相手キャラ別・自分キャラ別）。<see cref="LatestGsp"/> は自分キャラ別だけに入る、期間内でそのキャラの最後の世界戦闘力。
+/// </summary>
+public sealed record FighterStat(string Name, int Matches, int Wins, int Losses, long? LatestGsp = null)
 {
+    /// <summary>最新の世界戦闘力の表示（無ければ「—」）。</summary>
+    public string LatestGspText => LatestGsp is long gsp ? GspParsing.Format(gsp) : "—";
+
     /// <summary>勝率（勝ち＋負けが 0 なら null）。</summary>
     public double? WinRate => Wins + Losses == 0 ? null : (double)Wins / (Wins + Losses);
 }

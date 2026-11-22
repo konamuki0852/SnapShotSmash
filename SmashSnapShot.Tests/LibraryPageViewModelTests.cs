@@ -99,6 +99,29 @@ public sealed class LibraryPageViewModelTests : IDisposable
     }
 
     [Fact]
+    public void Gsp_tile_and_trend_follow_selected_fighter_and_total_is_shown()
+    {
+        var c = new RecordingEntry(Path.Combine(_dir, "rec_c.mp4"), "rec_c", _today.AddMinutes(30), RecordingDateSource.CreationTime);
+        _host.Matches!.SaveMatch(c, new MatchEntry(1, 0, 180, 180, c.RecordedAt, Path.Combine(_dir, "c1.mp4"), null,
+            new MatchInfo(MatchOutcome.Win, InfoSource.Auto, 9_000_000, InfoSource.Auto, "ピカチュウ", "マリオ", InfoSource.Auto, 11_800_000)));
+        var page = Create();
+
+        Assert.Equal(["ピカチュウ", "プリン"], page.GspFighterOptions); // 直近に使った順
+        Assert.Equal("世界戦闘力（ピカチュウ）", page.GspTileTitle);
+        Assert.Equal("9,000,000", page.GspLatestText);                // プリンの値は混ざらない
+        Assert.Equal("11,800,000", page.TotalGspLatestText);
+
+        page.SelectedGspFighter = "プリン";
+
+        Assert.Equal("世界戦闘力（プリン）", page.GspTileTitle);
+        Assert.Equal("16,020,000", page.GspLatestText);
+        Assert.Equal([16_000_000d, 16_010_000d, 16_020_000d], page.TrendValues);
+
+        page.Refresh(); // 読み直しても選んだキャラを保つ
+        Assert.Equal("プリン", page.SelectedGspFighter);
+    }
+
+    [Fact]
     public void All_period_groups_by_recording()
     {
         var page = Create();
@@ -302,7 +325,8 @@ public sealed class LibraryPageViewModelTests : IDisposable
             _host.Matches!.UpdateInfo(t[0].Id, t[0].ClipPath, t[0].Info with { Outcome = MatchOutcome.Lose, OutcomeSource = InfoSource.Auto },
                 DateTime.Now);
             return Task.FromResult<object?>(null);
-        });
+        }
+        );
         var finished = new TaskCompletionSource();
         _host.Jobs.JobFinished += (_, _) => finished.TrySetResult();
 

@@ -233,11 +233,41 @@ public sealed class LibraryRepositoryTests : IDisposable
     [Fact]
     public void LatestGsp_returns_most_recent_known_value_before_the_time()
     {
-        SeedVariedMatches(); // rec_a: 16000000 → 16100000 → 16200000、rec_b（後の録画）は世界戦闘力なし
+        SeedVariedMatches(); // rec_a: プリン 16000000 → 16100000 → 16200000、rec_b（後の録画）は世界戦闘力なし
 
-        Assert.Equal(16200000, _matches.LatestGsp(Rec2));                    // 後の録画からは、前の録画の最後の値
-        Assert.Equal(16000000, _matches.LatestGsp(Rec1.AddSeconds(100)));    // その時点より前の値だけを見る
-        Assert.Null(_matches.LatestGsp(Rec1));                               // それより前の試合が無い
+        Assert.Equal(16200000, _matches.LatestGsp(Rec2, "プリン"));                    // 後の録画からは、前の録画の最後の値
+        Assert.Equal(16000000, _matches.LatestGsp(Rec1.AddSeconds(100), "プリン"));    // その時点より前の値だけを見る
+        Assert.Null(_matches.LatestGsp(Rec1, "プリン"));                               // それより前の試合が無い
+    }
+
+    [Fact]
+    public void LatestGsp_returns_only_value_of_the_same_fighter_and_total_regardless_of_fighter()
+    {
+        var rec = Recording(@"G:\OBS\rec_c.mp4", Rec1, "rec_c");
+        _matches.SaveMatch(rec, Match(1, 60, @"C:\o\c1.mp4",
+            new MatchInfo(Gsp: 16000000, GspSource: InfoSource.Auto, MyFighter: "プリン", TotalGsp: 11800000)));
+        _matches.SaveMatch(rec, Match(2, 400, @"C:\o\c2.mp4",
+            new MatchInfo(Gsp: 9000000, GspSource: InfoSource.Auto, MyFighter: "ピカチュウ", TotalGsp: 11850000)));
+
+        Assert.Equal(16000000, _matches.LatestGsp(Rec2, "プリン"));    // 後にピカチュウの試合があってもプリンの値
+        Assert.Equal(9000000, _matches.LatestGsp(Rec2, "ピカチュウ"));
+        Assert.Null(_matches.LatestGsp(Rec2, "ネス"));                 // 別キャラの値は返さない
+        Assert.Equal(11850000, _matches.LatestTotalGsp(Rec2));         // 総合はキャラによらず直近
+        Assert.Null(_matches.LatestTotalGsp(Rec1));
+    }
+
+    [Fact]
+    public void Total_gsp_is_saved_and_updated()
+    {
+        var rec = Recording(@"G:\OBS\rec_c.mp4", Rec1, "rec_c");
+        var id = _matches.SaveMatch(rec, Match(1, 60, @"C:\o\c1.mp4",
+            new MatchInfo(Gsp: 16000000, GspSource: InfoSource.Auto, MyFighter: "プリン", TotalGsp: 11800000)));
+        Assert.Equal(11800000, _matches.Get(id)!.Info.TotalGsp);
+
+        var match = _matches.Get(id)!;
+        _matches.UpdateInfo(id, match.ClipPath, match.Info with { TotalGsp = 11900000 }, DateTime.Now);
+
+        Assert.Equal(11900000, _matches.Get(id)!.Info.TotalGsp);
     }
 
     [Fact]

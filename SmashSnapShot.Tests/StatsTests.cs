@@ -90,12 +90,40 @@ public sealed class StatsTests : IDisposable
     {
         Seed();
 
-        var trend = _stats.Trend(new PeriodRange(null, null));
+        var trend = _stats.Trend(new PeriodRange(null, null), "プリン");
 
         Assert.Equal([16000000L, 16100000L, 15900000L, 16200000L], trend.Points.Select(p => p.Gsp));
         Assert.Equal(16200000, trend.Latest);
         Assert.Equal(200000, trend.Change);
-        Assert.Equal(new GspTrend([], null, null).Points, _stats.Trend(new PeriodRange(Day2.AddYears(1), null)).Points);
+        Assert.Equal(new GspTrend([], null, null).Points, _stats.Trend(new PeriodRange(Day2.AddYears(1), null), "プリン").Points);
+        Assert.Empty(_stats.Trend(new PeriodRange(null, null), null).Points);
+    }
+
+    [Fact]
+    public void Trend_is_per_fighter_and_total_trend_spans_all_fighters()
+    {
+        var rec = new RecordingEntry(@"G:\OBS\c.mp4", "c", Day1, RecordingDateSource.CreationTime);
+        Save(rec, 1, Day1, MatchOutcome.Win, 16000000, "プリン", "マリオ", total: 11800000);
+        Save(rec, 2, Day1.AddMinutes(5), MatchOutcome.Win, 9000000, "ピカチュウ", "マリオ", total: 11810000);
+        Save(rec, 3, Day1.AddMinutes(10), MatchOutcome.Lose, 16050000, "プリン", "マリオ", total: 11790000);
+        Save(rec, 4, Day1.AddMinutes(15), MatchOutcome.Lose, null, "ネス", "マリオ");
+        var all = new PeriodRange(null, null);
+
+        Assert.Equal([16000000L, 16050000L], _stats.Trend(all, "プリン").Points.Select(p => p.Gsp)); // ピカチュウの値が混ざらない
+        Assert.Equal(50000, _stats.Trend(all, "プリン").Change);
+        Assert.Equal([9000000L], _stats.Trend(all, "ピカチュウ").Points.Select(p => p.Gsp));
+        Assert.Equal(["プリン", "ピカチュウ"], _stats.GspFighters(all)); // 世界戦闘力の分かるキャラだけ、直近に使った順
+        Assert.Equal(["ピカチュウ"], _stats.GspFighters(new PeriodRange(Day1.AddMinutes(1), Day1.AddMinutes(6))));
+
+        var total = _stats.TotalTrend(all);
+        Assert.Equal([11800000L, 11810000L, 11790000L], total.Points.Select(p => p.Gsp));
+        Assert.Equal((11790000L, -10000L), (total.Latest!.Value, total.Change!.Value));
+
+        Assert.Equal(
+            [new FighterStat("プリン", 2, 1, 1, 16050000), new FighterStat("ネス", 1, 0, 1), new FighterStat("ピカチュウ", 1, 1, 0, 9000000)],
+            _stats.ByMyFighter(all));
+        Assert.Equal("16,050,000", _stats.ByMyFighter(all)[0].LatestGspText);
+        Assert.Equal("—", _stats.ByMyFighter(all)[1].LatestGspText);
     }
 
     [Fact]
@@ -117,7 +145,7 @@ public sealed class StatsTests : IDisposable
     {
         Seed();
 
-        Assert.Equal([new FighterStat("プリン", 5, 3, 1), new FighterStat("ピカチュウ", 1, 0, 0)], _stats.ByMyFighter(new PeriodRange(null, null)));
+        Assert.Equal([new FighterStat("プリン", 5, 3, 1, 16200000), new FighterStat("ピカチュウ", 1, 0, 0)], _stats.ByMyFighter(new PeriodRange(null, null)));
         Assert.Equal(
             [new DailyStat(DateOnly.FromDateTime(Day1), 4, 3, 1), new DailyStat(DateOnly.FromDateTime(Day2), 2, 0, 0)],
             _stats.Daily(new PeriodRange(null, null)));
@@ -138,7 +166,10 @@ public sealed class StatsTests : IDisposable
                 Outcome = OutcomeFilter.Win, Opponents = ["マリオ", "クッパ"], Search = "マ", Sort = MatchSort.GspHighFirst,
             })),
             ("概要", () => _stats.Summary(all)),
-            ("推移", () => _stats.Trend(all)),
+            ("推移を見るキャラ", () => _stats.GspFighters(all)),
+            ("推移", () => _stats.Trend(all, "マリオ")),
+            ("総合の推移", () => _stats.TotalTrend(all)),
+            ("自分キャラ別", () => _stats.ByMyFighter(all)),
             ("相手キャラ別", () => _stats.ByOpponent(all)),
             ("日ごと", () => _stats.Daily(all)),
         };
@@ -170,9 +201,9 @@ public sealed class StatsTests : IDisposable
     }
 
     private void Save(RecordingEntry recording, int no, DateTime playedAt, MatchOutcome? outcome, long? gsp, string? me, string? opponent,
-        bool shorted = false)
+        bool shorted = false, long? total = null)
     {
-        var info = new MatchInfo(outcome, InfoSource.Auto, gsp, InfoSource.Auto, me, opponent, InfoSource.Auto);
+        var info = new MatchInfo(outcome, InfoSource.Auto, gsp, InfoSource.Auto, me, opponent, InfoSource.Auto, total);
         _matches.SaveMatch(recording, new MatchEntry(no, null, null, 180, playedAt, $@"C:\o\{recording.Name}_{no:000}.mp4", null, info, shorted));
     }
 

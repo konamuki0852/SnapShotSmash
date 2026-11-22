@@ -90,13 +90,20 @@ public sealed class RejudgeMatchesJob(IReadOnlyList<MatchRecord> targets, JudgeI
 
         if (items.HasFlag(JudgeItems.Gsp))
         {
-            if (await _gsp.DetectGspAsync(match.ClipPath, ct).ConfigureAwait(false) is long gsp)
+            // 世界戦闘力・総合世界戦闘力は読めた方だけ置き換え、読めなかった方は以前の値を残す
+            var read = await _gsp.DetectGspAsync(match.ClipPath, ct).ConfigureAwait(false);
+            if (read.Gsp is long gsp)
             {
                 info = info with { Gsp = gsp, GspSource = InfoSource.Auto };
             }
             else
             {
                 lostRead = true;
+            }
+
+            if (read.Total is long total)
+            {
+                info = info with { TotalGsp = total };
             }
         }
 

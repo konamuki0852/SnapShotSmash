@@ -35,6 +35,9 @@ public sealed partial class LibraryMatchViewModel(MatchRecord record, bool uploa
 
     public string GspLabel => Record.Info.Gsp is long gsp ? GspParsing.Format(gsp) : "—";
 
+    /// <summary>総合世界戦闘力の表示（無ければ「—」）。</summary>
+    public string TotalGspLabel => Record.Info.TotalGsp is long total ? GspParsing.Format(total) : "—";
+
     /// <summary>「4:22 ・ 19:46」（長さと試合日時の時刻）。</summary>
     public string MetaText => $"{LibraryDisplay.Duration(Record.DurationSec)} ・ {Record.PlayedAt:HH:mm}";
 

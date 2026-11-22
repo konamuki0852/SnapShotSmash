@@ -7,10 +7,11 @@ namespace SmashSnapShot.Wpf.Jobs;
 /// <summary>
 /// 解析ジョブ（PRC-15）。録画の切れ目を求めて区間を分類・番号付けし、サムネを作り、各試合の勝敗・キャラ・世界戦闘力を
 /// 元の録画から判定する（カットはしない）。結果は <see cref="AnalysisResult"/>（確認待ち）として返す。
-/// <paramref name="previousGsp"/> は指定の日時より前の試合で直近の世界戦闘力を返す（録画の中で最初に読めるまでの試合に使う）。
+/// <paramref name="previousGsp"/> は指定の日時より前の、指定の自分キャラの試合で直近の世界戦闘力を、
+/// <paramref name="previousTotalGsp"/> は指定の日時より前の試合で直近の総合世界戦闘力を返す（録画の中で最初に読めるまでの試合に使う）。
 /// </summary>
 public sealed class AnalyzeRecordingJob(string inputPath, DetectionParameters parameters, string? defaultMyFighter,
-    Func<DateTime, long?>? previousGsp = null)
+    Func<DateTime, string, long?>? previousGsp = null, Func<DateTime, long?>? previousTotalGsp = null)
 {
     // 進み具合の配分（切れ目検出・サムネ・試合情報の判定）。
     private const double ScanShare = 0.3;
@@ -98,7 +99,6 @@ public sealed class AnalyzeRecordingJob(string inputPath, DetectionParameters pa
                 continue;
             }
 
-            readings[i] = new GspReading(true, null);
             var outcome = await TryAsync<MatchOutcome?>(
                 async () => await _winLose.DetectOutcomeInRangeAsync(InputPath, scene.StartSec, scene.EndSec, ct).ConfigureAwait(false),
                 "WinLose").ConfigureAwait(false);
@@ -109,6 +109,7 @@ public sealed class AnalyzeRecordingJob(string inputPath, DetectionParameters pa
             Step();
 
             var (my, opponent) = AnalysisRules.ResolveFighters(left, right, defaultMyFighter);
+            readings[i] = new GspReading(true, MyFighter: my);
             infos[i] = new MatchInfo(
                 Outcome: outcome,
                 OutcomeSource: outcome is null ? null : InfoSource.Auto,
@@ -117,25 +118,27 @@ public sealed class AnalyzeRecordingJob(string inputPath, DetectionParameters pa
                 FighterSource: my is null && opponent is null ? null : InfoSource.Auto);
         }
 
-        // 録画の中で最初に読めるまでの試合は、それまでに保存した試合で直近の世界戦闘力を使う
-        var gsps = GspTimeline.Assign(readings, PreviousGsp(recordedAt));
+        // 世界戦闘力は自分キャラごとに割り当てる。録画の中で最初に読めるまでの試合は、それまでに保存した試合で直近の値を使う
+        var gsps = GspTimeline.Assign(readings,
+            fighter => Previous(() => previousGsp?.Invoke(recordedAt, fighter)),
+            Previous(() => previousTotalGsp?.Invoke(recordedAt)));
         for (var i = 0; i <= lastMatch; i++)
         {
-            if (classes[i].IsMatch && gsps[i] is long gsp)
+            if (classes[i].IsMatch && (gsps[i].Gsp is not null || gsps[i].Total is not null))
             {
-                infos[i] = infos[i] with { Gsp = gsp, GspSource = InfoSource.Auto };
+                infos[i] = infos[i] with { Gsp = gsps[i].Gsp, TotalGsp = gsps[i].Total, GspSource = InfoSource.Auto };
             }
         }
 
         return infos;
     }
 
-    /// <summary>録画より前の試合で直近の世界戦闘力。試合 DB が使えないときは null（判定は続ける）。</summary>
-    private long? PreviousGsp(DateTime recordedAt)
+    /// <summary>録画より前の試合で直近の値。試合 DB が使えないときは null（判定は続ける）。</summary>
+    private static long? Previous(Func<long?> read)
     {
         try
         {
-            return previousGsp?.Invoke(recordedAt);
+            return read();
         }
         catch (Exception ex)
         {

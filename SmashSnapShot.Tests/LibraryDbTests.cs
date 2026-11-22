@@ -17,7 +17,7 @@ public sealed class LibraryDbTests : IDisposable
     }
 
     [Fact]
-    public void OpenInMemory_creates_schema_version_1_with_all_tables()
+    public void OpenInMemory_creates_current_schema_with_all_tables()
     {
         using var db = LibraryDb.OpenInMemory();
 
@@ -32,6 +32,8 @@ public sealed class LibraryDbTests : IDisposable
     [InlineData("outcome", "'draw'")]
     [InlineData("gsp", "999999")]
     [InlineData("gsp", "100000000")]
+    [InlineData("total_gsp", "999999")]
+    [InlineData("total_gsp", "100000000")]
     [InlineData("shorted", "2")]
     [InlineData("outcome_source", "'guess'")]
     public void Matches_rejects_values_outside_constraints(string column, string literal)
@@ -98,7 +100,7 @@ public sealed class LibraryDbTests : IDisposable
     public void OpenFile_backs_up_then_migrates_older_version()
     {
         var path = Path.Combine(_dir, "library.db");
-        using (var v1 = LibraryDb.OpenFile(path))
+        using (var v1 = LibraryDb.OpenFile(path, [ReadV1Script()]))
         using (var connection = v1.OpenConnection())
         {
             InsertRecording(connection, "C:\\rec\\a.mp4");
@@ -114,6 +116,27 @@ public sealed class LibraryDbTests : IDisposable
         backup.Open();
         Assert.Equal(["1"], QueryStrings(backup, "PRAGMA user_version;"));
         Assert.Equal(["C:\\rec\\a.mp4"], QueryStrings(backup, "SELECT path FROM recordings;"));
+    }
+
+    [Fact]
+    public void OpenFile_migrates_version_1_to_2_keeping_matches()
+    {
+        var path = Path.Combine(_dir, "library.db");
+        using (var v1 = LibraryDb.OpenFile(path, [ReadV1Script()]))
+        using (var connection = v1.OpenConnection())
+        {
+            var recordingId = InsertRecording(connection, "C:\\rec\\a.mp4");
+            InsertMatch(connection, recordingId, 1, "C:\\out\\a_001.mp4");
+        }
+
+        LibraryDb.ReleaseFile(path);
+        using var migrated = LibraryDb.OpenFile(path);
+
+        Assert.Equal(2, migrated.ReadSchemaVersion());
+        Assert.True(File.Exists(path + ".bak-v1"));
+        using var connection2 = migrated.OpenConnection();
+        Assert.Equal(["C:\\out\\a_001.mp4|"], QueryStrings(connection2, "SELECT clip_path || '|' || IFNULL(total_gsp, '') FROM matches;"));
+        Assert.Equal(["idx_matches_my_fighter"], QueryStrings(connection2, "SELECT name FROM sqlite_master WHERE name = 'idx_matches_my_fighter';"));
     }
 
     [Fact]

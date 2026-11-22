@@ -13,7 +13,7 @@ public sealed class MatchRepository(LibraryDb db)
     private const string SelectColumns = """
         SELECT m.id, m.recording_id, r.name, r.path, r.recorded_at, m.match_no, m.start_sec, m.end_sec, m.duration_sec,
                m.played_at, m.clip_path, m.thumb_path, m.outcome, m.outcome_source, m.gsp, m.gsp_source,
-               m.my_fighter, m.opponent_fighter, m.fighter_source, m.shorted, m.updated_at
+               m.my_fighter, m.opponent_fighter, m.fighter_source, m.shorted, m.updated_at, m.total_gsp
         FROM matches m JOIN recordings r ON r.id = m.recording_id
         """;
 
@@ -162,15 +162,33 @@ public sealed class MatchRepository(LibraryDb db)
     }
 
     /// <summary>
-    /// 指定の日時より前に行った試合のうち、世界戦闘力が分かっている直近の値（PRC-13。録画の中で読めなかった試合に使う）。無ければ null。
+    /// 指定の日時より前に行った、指定の自分キャラの試合のうち、世界戦闘力が分かっている直近の値
+    /// （PRC-13。録画の中で読めなかった試合に使う。世界戦闘力はキャラごとの値なので別キャラの値は返さない）。無ければ null。
     /// </summary>
-    public long? LatestGsp(DateTime before)
+    public long? LatestGsp(DateTime before, string myFighter)
     {
         using var connection = db.OpenConnection();
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT gsp FROM matches WHERE gsp IS NOT NULL AND played_at < $before ORDER BY played_at DESC LIMIT 1;";
+        command.CommandText = """
+            SELECT gsp FROM matches WHERE my_fighter = $fighter AND gsp IS NOT NULL AND played_at < $before
+            ORDER BY played_at DESC, match_no DESC LIMIT 1;
+            """;
+        command.Parameters.AddWithValue("$fighter", myFighter);
         command.Parameters.AddWithValue("$before", DbValues.Time(before));
         return command.ExecuteScalar() is long gsp ? gsp : null;
+    }
+
+    /// <summary>指定の日時より前に行った試合のうち、総合世界戦闘力が分かっている直近の値（PRC-13）。無ければ null。</summary>
+    public long? LatestTotalGsp(DateTime before)
+    {
+        using var connection = db.OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT total_gsp FROM matches WHERE total_gsp IS NOT NULL AND played_at < $before
+            ORDER BY played_at DESC, match_no DESC LIMIT 1;
+            """;
+        command.Parameters.AddWithValue("$before", DbValues.Time(before));
+        return command.ExecuteScalar() is long total ? total : null;
     }
 
     /// <summary>試合の総数（左ナビのバッジ）。</summary>
@@ -191,7 +209,7 @@ public sealed class MatchRepository(LibraryDb db)
         using var command = connection.CreateCommand();
         command.CommandText = """
             UPDATE matches SET
-              clip_path = $clip, outcome = $outcome, outcome_source = $outcome_source, gsp = $gsp, gsp_source = $gsp_source,
+              clip_path = $clip, outcome = $outcome, outcome_source = $outcome_source, gsp = $gsp, gsp_source = $gsp_source, total_gsp = $total_gsp,
               my_fighter = $my, opponent_fighter = $opponent, fighter_source = $fighter_source, updated_at = $updated
             WHERE id = $id;
             """;
@@ -299,22 +317,23 @@ public sealed class MatchRepository(LibraryDb db)
         command.CommandText = """
             INSERT INTO matches (recording_id, match_no, start_sec, end_sec, duration_sec, played_at, clip_path, thumb_path,
                                  outcome, outcome_source, gsp, gsp_source, my_fighter, opponent_fighter, fighter_source,
-                                 shorted, created_at, updated_at)
+                                 total_gsp, shorted, created_at, updated_at)
             VALUES ($recording, $no, $start, $end, $duration, $played, $clip, $thumb,
                     $outcome, $outcome_source, $gsp, $gsp_source, $my, $opponent, $fighter_source,
-                    $shorted, $now, $now)
+                    $total_gsp, $shorted, $now, $now)
             ON CONFLICT (clip_path) DO UPDATE SET
               recording_id = excluded.recording_id, match_no = excluded.match_no, start_sec = excluded.start_sec,
               end_sec = excluded.end_sec, duration_sec = excluded.duration_sec, played_at = excluded.played_at,
               thumb_path = excluded.thumb_path, outcome = excluded.outcome, outcome_source = excluded.outcome_source,
-              gsp = excluded.gsp, gsp_source = excluded.gsp_source, my_fighter = excluded.my_fighter,
+              gsp = excluded.gsp, gsp_source = excluded.gsp_source, total_gsp = excluded.total_gsp,
+              my_fighter = excluded.my_fighter,
               opponent_fighter = excluded.opponent_fighter, fighter_source = excluded.fighter_source,
               shorted = MAX(shorted, excluded.shorted), updated_at = excluded.updated_at
             ON CONFLICT (recording_id, match_no) DO UPDATE SET
               clip_path = excluded.clip_path, start_sec = excluded.start_sec, end_sec = excluded.end_sec,
               duration_sec = excluded.duration_sec, played_at = excluded.played_at, thumb_path = excluded.thumb_path,
               outcome = excluded.outcome, outcome_source = excluded.outcome_source, gsp = excluded.gsp,
-              gsp_source = excluded.gsp_source, my_fighter = excluded.my_fighter,
+              gsp_source = excluded.gsp_source, total_gsp = excluded.total_gsp, my_fighter = excluded.my_fighter,
               opponent_fighter = excluded.opponent_fighter, fighter_source = excluded.fighter_source,
               shorted = MAX(shorted, excluded.shorted), updated_at = excluded.updated_at
             RETURNING id;
@@ -339,6 +358,7 @@ public sealed class MatchRepository(LibraryDb db)
         DbValues.Add(command, "$outcome_source", DbValues.SourceToken(info.OutcomeSource));
         DbValues.Add(command, "$gsp", info.Gsp);
         DbValues.Add(command, "$gsp_source", DbValues.SourceToken(info.GspSource));
+        DbValues.Add(command, "$total_gsp", info.TotalGsp);
         DbValues.Add(command, "$my", info.MyFighter);
         DbValues.Add(command, "$opponent", info.OpponentFighter);
         DbValues.Add(command, "$fighter_source", DbValues.SourceToken(info.FighterSource));
@@ -364,7 +384,8 @@ public sealed class MatchRepository(LibraryDb db)
             GspSource: DbValues.ParseSource(DbValues.NullableString(r, 15)),
             MyFighter: DbValues.NullableString(r, 16),
             OpponentFighter: DbValues.NullableString(r, 17),
-            FighterSource: DbValues.ParseSource(DbValues.NullableString(r, 18))),
+            FighterSource: DbValues.ParseSource(DbValues.NullableString(r, 18)),
+            TotalGsp: DbValues.NullableLong(r, 21)),
         Shorted: r.GetInt64(19) == 1,
         UpdatedAt: DbValues.ParseTime(r.GetString(20)));
 }

@@ -118,7 +118,8 @@ public sealed partial class ReviewSegmentViewModel : ObservableObject
         GspSource: IsGspManual ? (ParsedGsp is null ? null : InfoSource.Manual) : _original.GspSource,
         MyFighter: Blank(MyFighter),
         OpponentFighter: Blank(OpponentFighter),
-        FighterSource: IsFighterManual ? InfoSource.Manual : _original.FighterSource);
+        FighterSource: IsFighterManual ? InfoSource.Manual : _original.FighterSource,
+        TotalGsp: _original.TotalGsp);
 
     private long? ParsedGsp => TryParseGsp(GspText, out var gsp) ? gsp : null;
 

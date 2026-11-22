@@ -208,6 +208,7 @@ public sealed partial class LibraryPageViewModel : ObservableObject
     public bool HasFilters => Outcome != OutcomeFilter.All || ShortFilter != ShortFilter.All || OpponentOptions.Any(o => o.IsChecked)
         || !string.IsNullOrWhiteSpace(Search) || HasRecordingFilter;
 
+
     partial void OnSelectedPeriodChanged(PeriodOption value) => Refresh();
 
     partial void OnCustomFromChanged(DateTime? value) => Refresh();
@@ -371,6 +372,9 @@ public sealed partial class LibraryPageViewModel : ObservableObject
         ? $"{Summary.Wins} 勝 {Summary.Losses} 敗 ・ 判定不可 {Summary.Unknown + Summary.Unjudged}"
         : $"{Summary.Wins} 勝 {Summary.Losses} 敗";
 
+    /// <summary>世界戦闘力のタイルの見出し（世界戦闘力はキャラごとの値なので、どのキャラの値かを添える）。</summary>
+    public string GspTileTitle => SelectedGspFighter is { } fighter ? $"世界戦闘力（{fighter}）" : "世界戦闘力";
+
     public string GspLatestText => Trend.Latest is long gsp ? GspParsing.Format(gsp) : "—";
 
     public string GspChangeText => Trend.Change is null ? "" : $"{LibraryDisplay.GspChange(Trend.Change)}（{LibraryDisplay.PeriodLabel(SelectedPeriod.Period)}）";
@@ -395,6 +399,73 @@ public sealed partial class LibraryPageViewModel : ObservableObject
         foreach (var name in new[] { nameof(GspLatestText), nameof(GspChangeText), nameof(IsGspDown), nameof(TrendValues) })
         {
             OnPropertyChanged(name);
+        }
+    }
+
+    // ---- 世界戦闘力の推移を見るキャラ（SCR-16-I20）と総合世界戦闘力（I15） ----
+
+    /// <summary>推移を見られる自分キャラ（期間内に世界戦闘力の分かるキャラ。直近に使った順）。</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasGspFighterOptions))]
+    private IReadOnlyList<string> gspFighterOptions = [];
+
+    /// <summary>世界戦闘力の推移を見るキャラ（統計タイルと戦績の推移に効く）。</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(GspTileTitle))]
+    private string? selectedGspFighter;
+
+    public bool HasGspFighterOptions => GspFighterOptions.Count > 0;
+
+    [ObservableProperty]
+    private GspTrend totalTrend = new([], null, null);
+
+    public string TotalGspLatestText => TotalTrend.Latest is long total ? GspParsing.Format(total) : "—";
+
+    public string TotalGspChangeText => TotalTrend.Change is null ? "" : $"{LibraryDisplay.GspChange(TotalTrend.Change)}（{LibraryDisplay.PeriodLabel(SelectedPeriod.Period)}）";
+
+    /// <summary>総合世界戦闘力の推移の値（戦績のグラフ）。</summary>
+    public IReadOnlyList<double> TotalTrendValues => [.. TotalTrend.Points.Select(p => (double)p.Gsp)];
+
+    partial void OnTotalTrendChanged(GspTrend value)
+    {
+        foreach (var name in new[] { nameof(TotalGspLatestText), nameof(TotalGspChangeText), nameof(TotalTrendValues) })
+        {
+            OnPropertyChanged(name);
+        }
+    }
+
+    partial void OnSelectedGspFighterChanged(string? value)
+    {
+        if (_suspendRefresh || _host.Stats is null)
+        {
+            return;
+        }
+
+        try
+        {
+            Trend = _host.Stats.Trend(CurrentRange(), value);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Library.Trend", ex);
+        }
+    }
+
+    /// <summary>推移を見るキャラの候補を読み直す（選んだキャラが候補から消えたら直近のキャラに戻す）。</summary>
+    private void RefreshGspFighters(PeriodRange range)
+    {
+        var fighters = _host.Stats!.GspFighters(range);
+        var keep = SelectedGspFighter is { } current && fighters.Contains(current) ? current : fighters.FirstOrDefault();
+        var suspended = _suspendRefresh;
+        _suspendRefresh = true;
+        try
+        {
+            GspFighterOptions = fighters;
+            SelectedGspFighter = keep;
+        }
+        finally
+        {
+            _suspendRefresh = suspended;
         }
     }
 
@@ -790,7 +861,9 @@ public sealed partial class LibraryPageViewModel : ObservableObject
         {
             var range = CurrentRange();
             Summary = _host.Stats.Summary(range);
-            Trend = _host.Stats.Trend(range);
+            RefreshGspFighters(range);
+            Trend = _host.Stats.Trend(range, SelectedGspFighter);
+            TotalTrend = _host.Stats.TotalTrend(range);
             RefreshOpponentOptions(range);
             if (View == LibraryView.Stats)
             {

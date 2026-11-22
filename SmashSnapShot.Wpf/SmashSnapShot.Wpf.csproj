@@ -48,6 +48,8 @@
     <EmbeddedResource Include="Data\Schema\*.sql" LogicalName="Schema.%(Filename)%(Extension)" />
     <!-- VS 画面のキャラ名の字の見本（FighterNameReader が読む。PRC-09） -->
     <EmbeddedResource Include="Data\FighterNameGlyphs.txt" LogicalName="FighterNameGlyphs.txt" />
+    <!-- 世界戦闘力の数字の見本（GspDigitReader が読む） -->
+    <EmbeddedResource Include="Data\GspDigitGlyphs.txt" LogicalName="GspDigitGlyphs.txt" />
     <!-- 移行スクリプトを差し替えるテスト用の入口（LibraryDb.OpenFile/OpenInMemory の internal 版）を使うため -->
     <InternalsVisibleTo Include="SmashSnapShot.Tests" />
   </ItemGroup>

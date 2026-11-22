@@ -1,21 +1,22 @@
 using System.IO;
+using SmashSnapShot.Wpf.Models;
 using Windows.Globalization;
 using Windows.Graphics.Imaging;
 using Windows.Media.Ocr;
+using Windows.Security.Cryptography;
 using Windows.Storage;
-using SmashSnapShot.Wpf.Models;
 
 namespace SmashSnapShot.Wpf.Services;
 
 /// <summary>
-/// キャラ選択画面（クイックプレイ「だれかと（ひとりで）」）の固定領域から
-/// 世界戦闘力（GSP）を Windows 標準 OCR で読み取る（PRC-13）。
-/// 右下パネル最上段の「世界戦闘力 8,980,527」の行だけを対象にし、
-///   - 数値領域: 数値（右寄せ）を含む帯
-///   - ラベル領域: 「世界戦闘力」の文字（アンカー照合のみ・出力には使わない）
-/// を切り出して別々に OCR する。領域は**フレームサイズ比**で指定（解像度非依存・1080p 基準で設計）。
-/// No.1 世界戦闘力・総合世界戦闘力の行は y 帯の外にあり読めない（取り違え防止）。
-/// 明背景に暗文字（キャラ名 OCR と逆極性）のため 2 値化はせず拡大のみで読む。
+/// キャラ選択後の READY to FIGHT 画面（クイックプレイ「だれかと（ひとりで）」）の固定領域から
+/// 世界戦闘力（GSP）と総合世界戦闘力を読み取る（PRC-13）。
+/// 右下パネルの最上段「世界戦闘力 8,980,527」（自分キャラの値）と 3 段目「総合世界戦闘力 11,897,209」を対象にし、各段の
+///   - ラベル領域: 「世界戦闘力」「総合世界戦闘力」の文字。Windows 標準 OCR（日本語）で読み、その段の画面かどうかの照合だけに使う
+///   - 数値領域: 数値（右寄せ）を含む帯。字の見本との照合（<see cref="GspDigitReader"/>）で読む
+/// を切り出す。領域は**フレームサイズ比**で指定（解像度非依存・1080p 基準で設計。720p でも同じ値を読めることを確認済み）。
+/// 数値に OCR を使わないのは、日本語エンジンが「7→み」と誤読したり先頭の「1」を落としたりし（「12,953,923」が「2,953,923」）、
+/// 書式どおりの誤った値になることがあるため。2 段目の No.1 世界戦闘力は読まない（自分キャラの値との取り違え防止）。
 /// </summary>
 public class GspOcrService
 {
@@ -26,52 +27,93 @@ public class GspOcrService
     private const double NumberLeft = 0.775, NumberTop = 0.664, NumberRight = 0.953, NumberBottom = 0.716;
     // ラベル領域: 「世界戦闘力」の文字（キャラ選択画面かどうかの照合に使う。出力には使わない）
     private const double LabelLeft = 0.557, LabelTop = 0.668, LabelRight = 0.654, LabelBottom = 0.712;
-    // クロップの安全マージン（フレームサイズ比）。指定領域の縁で文字が欠けないよう各辺を少し広げる
-    // （特に数値の左端が欠けると「8→し」等に誤読されるため、指定がややタイトでも拾えるようにする）。
+    // 3 段目（総合世界戦闘力）の数値領域とラベル領域（1080p の実フレームで最上段の 243px 下。数値の左右は最上段と同じ）
+    private const double TotalNumberLeft = 0.775, TotalNumberTop = 0.889, TotalNumberRight = 0.953, TotalNumberBottom = 0.941;
+    private const double TotalLabelLeft = 0.557, TotalLabelTop = 0.893, TotalLabelRight = 0.690, TotalLabelBottom = 0.937;
+    // クロップの安全マージン（フレームサイズ比）。指定領域の縁で文字が欠けないよう各辺を少し広げる。
     private const double RegionPad = 0.008;
-    // 数字を読みやすくする拡大率（OCR の最大サイズに収まる範囲でクランプ）
+    // ラベルを読みやすくする拡大率（OCR の最大サイズに収まる範囲でクランプ）
     private const uint Scale = 3;
 
     /// <summary>
-    /// フレーム画像から GSP を読む。ラベル領域に「戦闘力」が読めない場合は
-    /// キャラ選択画面でないとみなして不検出にする（リザルト画面等の誤検出防止）。
-    /// debugDir を指定すると切り出し画像を保存する（領域キャリブレーション用）。
+    /// フレーム画像から世界戦闘力と総合世界戦闘力を読む。各段のラベル領域に目印の文字が読めない場合は
+    /// その段を不検出にする（リザルト画面等の誤検出防止）。
+    /// debugDir を指定するとラベルの切り出し画像を保存する（領域キャリブレーション用）。
     /// </summary>
-    public async Task<(long? Gsp, string Raw)> ReadAsync(string imagePath, string? debugDir = null)
+    public async Task<(GspValues Values, string Raw)> ReadAsync(string imagePath, string? debugDir = null)
     {
-        // ラベル「世界戦闘力」は日本語エンジンで読む。
         OcrEngine? jaEngine = null;
         try { jaEngine = OcrEngine.TryCreateFromLanguage(new Language("ja")); } catch { }
         jaEngine ??= OcrEngine.TryCreateFromUserProfileLanguages();
         if (jaEngine is null)
         {
-            return (null, "");
+            return (GspValues.None, "");
         }
-
-        // 数値は英語エンジンの方が桁を正確に読む（日本語エンジンは「8→し」等、数字をかなに誤読しやすい）。
-        // 英語が未導入の環境では日本語/既定エンジンにフォールバックする。
-        OcrEngine? numEngine = null;
-        try { numEngine = OcrEngine.TryCreateFromLanguage(new Language("en")); } catch { }
-        numEngine ??= jaEngine;
 
         var file = await StorageFile.GetFileFromPathAsync(imagePath);
         using var stream = await file.OpenAsync(FileAccessMode.Read);
         var decoder = await BitmapDecoder.CreateAsync(stream);
 
-        var label = await OcrRegionAsync(jaEngine, decoder, LabelLeft, LabelTop, LabelRight, LabelBottom, debugDir, "gsp_label");
-        var number = await OcrRegionAsync(numEngine, decoder, NumberLeft, NumberTop, NumberRight, NumberBottom, debugDir, "gsp_number");
-        var raw = $"label={label} / number={number}";
-
         // 「世界戦闘力」の照合。OCR は文字間に空白を入れる（「世 界 戦 闘 力」）ので空白を除いて照合する。
         // さらに OCR は「闘→間」「力→カ」等を誤読するため、確実に読める先頭「世界」を目印にする
         // （数値帯の 7〜8 桁フォーマット＋固定位置が強いゲートのため、ラベルは緩めでも誤検出は起きにくい）。
-        var labelCompact = new string(label.Where(c => !char.IsWhiteSpace(c)).ToArray());
-        if (!(labelCompact.Contains("世界", StringComparison.Ordinal) || labelCompact.Contains("戦闘力", StringComparison.Ordinal)))
-        {
-            return (null, raw);
-        }
+        var label = await OcrRegionAsync(jaEngine, decoder, LabelLeft, LabelTop, LabelRight, LabelBottom, debugDir, "gsp_label");
+        var (gsp, number) = Matches(label, "世界", "戦闘力")
+            ? await ReadNumberAsync(decoder, NumberLeft, NumberTop, NumberRight, NumberBottom)
+            : (null, "");
+        // 総合の段は「総合」を目印にする（最上段・2 段目のラベルには無い語）
+        var totalLabel = await OcrRegionAsync(jaEngine, decoder, TotalLabelLeft, TotalLabelTop, TotalLabelRight, TotalLabelBottom, debugDir, "gsp_total_label");
+        var (total, totalNumber) = Matches(totalLabel, "総合")
+            ? await ReadNumberAsync(decoder, TotalNumberLeft, TotalNumberTop, TotalNumberRight, TotalNumberBottom)
+            : (null, "");
+        var raw = $"label={label} / number={number} / totalLabel={totalLabel} / totalNumber={totalNumber}";
+        return (new GspValues(gsp, total), raw);
+    }
 
-        return (GspParsing.TryParse(number, out var gsp) ? gsp : null, raw);
+    /// <summary>数値帯を字の見本との照合で読み、書式どおりの値にする（読めた文字列も返す）。</summary>
+    private static async Task<(long? Value, string Raw)> ReadNumberAsync(BitmapDecoder decoder, double left, double top, double right, double bottom)
+    {
+        var (bgra, width, height, stride) = await CropAsync(decoder, left, top, right, bottom);
+        var digits = GspDigitReader.Read(bgra, width, height, stride);
+        return (GspParsing.TryParse(digits, out var value) ? value : null, digits ?? "");
+    }
+
+    /// <summary>フレーム画像の数値帯（世界戦闘力または総合）を等倍で切り出す（見本づくり・調査用）。</summary>
+    internal static async Task<(byte[] Bgra, int Width, int Height, int Stride)> CropNumberAsync(string imagePath, bool total)
+    {
+        var file = await StorageFile.GetFileFromPathAsync(Path.GetFullPath(imagePath));
+        using var stream = await file.OpenAsync(FileAccessMode.Read);
+        var decoder = await BitmapDecoder.CreateAsync(stream);
+        return total
+            ? await CropAsync(decoder, TotalNumberLeft, TotalNumberTop, TotalNumberRight, TotalNumberBottom)
+            : await CropAsync(decoder, NumberLeft, NumberTop, NumberRight, NumberBottom);
+    }
+
+    /// <summary>フレームサイズ比で指定した矩形を安全マージン込みで等倍のまま切り出し、BGRA の画素にする。</summary>
+    private static async Task<(byte[] Bgra, int Width, int Height, int Stride)> CropAsync(
+        BitmapDecoder decoder, double left, double top, double right, double bottom)
+    {
+        uint w = decoder.PixelWidth, h = decoder.PixelHeight;
+        double l = Math.Clamp(left - RegionPad, 0, 1), t = Math.Clamp(top - RegionPad, 0, 1);
+        double r = Math.Clamp(right + RegionPad, 0, 1), b = Math.Clamp(bottom + RegionPad, 0, 1);
+        uint x = (uint)(w * l), y = (uint)(h * t);
+        uint width = Math.Max(1, (uint)(w * r) - x);
+        uint height = Math.Max(1, (uint)(h * b) - y);
+        var transform = new BitmapTransform { Bounds = new BitmapBounds { X = x, Y = y, Width = width, Height = height } };
+        using var bmp = await decoder.GetSoftwareBitmapAsync(
+            BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied,
+            transform, ExifOrientationMode.IgnoreExifOrientation, ColorManagementMode.DoNotColorManage);
+        var buffer = new Windows.Storage.Streams.Buffer(width * height * 4);
+        bmp.CopyToBuffer(buffer);
+        CryptographicBuffer.CopyToByteArray(buffer, out byte[] bytes);
+        return (bytes, (int)width, (int)height, bytes.Length / (int)height);
+    }
+
+    /// <summary>空白を除いたラベルに目印のどれかが含まれるか。</summary>
+    private static bool Matches(string label, params string[] anchors)
+    {
+        var compact = new string(label.Where(c => !char.IsWhiteSpace(c)).ToArray());
+        return anchors.Any(a => compact.Contains(a, StringComparison.Ordinal));
     }
 
     /// <summary>フレームサイズ比で指定した矩形（左/上/右/下）を安全マージン込みで拡大して切り出し、OCR の全文を返す。</summary>

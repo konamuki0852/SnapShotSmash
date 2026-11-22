@@ -30,7 +30,7 @@ public sealed class AnalyzeRecordingJobIntegrationTests(ITestOutputHelper output
             output.WriteLine($"録画日時 {result.Recording.RecordedAt:yyyy-MM-dd HH:mm:ss}・区間 {result.Segments.Count}・試合 {matches.Count}");
             foreach (var m in matches)
             {
-                output.WriteLine($"#{m.MatchNo:000} {m.StartSec,8:F1}〜{m.EndSec,8:F1} 勝敗={m.Info.Outcome} GSP={m.Info.Gsp} 自分={m.Info.MyFighter} 相手={m.Info.OpponentFighter}");
+                output.WriteLine($"#{m.MatchNo:000} {m.StartSec,8:F1}〜{m.EndSec,8:F1} 勝敗={m.Info.Outcome} GSP={m.Info.Gsp} 総合={m.Info.TotalGsp} 自分={m.Info.MyFighter} 相手={m.Info.OpponentFighter}");
             }
 
             await SaveFirstTwoMatchesAsync(queue, result);
@@ -88,7 +88,7 @@ public sealed class AnalyzeRecordingJobIntegrationTests(ITestOutputHelper output
             Assert.All(after, m => Assert.True(File.Exists(m.ClipPath)));
             foreach (var m in after)
             {
-                output.WriteLine($"判定し直し後 #{m.MatchNo:000} {Path.GetFileName(m.ClipPath)} 勝敗={m.Info.Outcome} GSP={m.Info.Gsp} 自分={m.Info.MyFighter} 相手={m.Info.OpponentFighter}");
+                output.WriteLine($"判定し直し後 #{m.MatchNo:000} {Path.GetFileName(m.ClipPath)} 勝敗={m.Info.Outcome} GSP={m.Info.Gsp} 総合={m.Info.TotalGsp} 自分={m.Info.MyFighter} 相手={m.Info.OpponentFighter}");
             }
         }
         finally

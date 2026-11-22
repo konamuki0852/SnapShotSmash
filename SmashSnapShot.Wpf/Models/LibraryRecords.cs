@@ -13,7 +13,11 @@ public enum InfoSource
     FileName,
 }
 
-/// <summary>試合情報（勝敗・世界戦闘力・自分/相手キャラ）と、それぞれの出所。未判定は null。</summary>
+/// <summary>
+/// 試合情報（勝敗・世界戦闘力・自分/相手キャラ・総合世界戦闘力）と、それぞれの出所。未判定は null。
+/// 世界戦闘力（<see cref="Gsp"/>）はその試合の自分キャラの値、総合世界戦闘力（<see cref="TotalGsp"/>）はキャラによらない値
+/// （出所は <see cref="GspSource"/> に従う。手修正の対象外）。
+/// </summary>
 public sealed record MatchInfo(
     MatchOutcome? Outcome = null,
     InfoSource? OutcomeSource = null,
@@ -21,7 +25,8 @@ public sealed record MatchInfo(
     InfoSource? GspSource = null,
     string? MyFighter = null,
     string? OpponentFighter = null,
-    InfoSource? FighterSource = null)
+    InfoSource? FighterSource = null,
+    long? TotalGsp = null)
 {
     /// <summary>何も判定されていない試合情報。</summary>
     public static MatchInfo Empty { get; } = new();

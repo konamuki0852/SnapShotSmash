@@ -40,7 +40,8 @@ public sealed partial class MatchInfoEditorViewModel(MatchInfo original) : Obser
                 GspSource: gsp != original.Gsp ? (gsp is null ? null : InfoSource.Manual) : original.GspSource,
                 MyFighter: Blank(MyFighter),
                 OpponentFighter: Blank(OpponentFighter),
-                FighterSource: fighterChanged ? InfoSource.Manual : original.FighterSource);
+                FighterSource: fighterChanged ? InfoSource.Manual : original.FighterSource,
+                TotalGsp: original.TotalGsp);
         }
     }
 

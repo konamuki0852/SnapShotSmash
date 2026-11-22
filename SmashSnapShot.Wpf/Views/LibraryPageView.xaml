@@ -254,6 +254,31 @@
                 </Grid>
             </Grid>
         </DataTemplate>
+        <DataTemplate x:Key="MyFighterRow" DataType="{x:Type models:FighterStat}">
+            <Grid Margin="0,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="110"/>
+                    <ColumnDefinition Width="70"/>
+                    <ColumnDefinition Width="90"/>
+                    <ColumnDefinition Width="150"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Name}" FontSize="14" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Grid.Column="1" FontSize="14" HorizontalAlignment="Right" Text="{Binding LatestGspText}" Foreground="{StaticResource GspBrush}"
+                           ToolTip="期間内でこのキャラの最後の世界戦闘力"/>
+                <TextBlock Grid.Column="2" FontSize="14" HorizontalAlignment="Right">
+                    <Run Text="{Binding Matches, Mode=OneWay}"/><Run Text=" 試合" Foreground="{StaticResource MutedBrush}"/>
+                </TextBlock>
+                <TextBlock Grid.Column="3" FontSize="14" HorizontalAlignment="Right" Foreground="{StaticResource MutedBrush}">
+                    <Run Text="{Binding Wins, Mode=OneWay}"/><Run Text=" 勝 "/><Run Text="{Binding Losses, Mode=OneWay}"/><Run Text=" 敗"/>
+                </TextBlock>
+                <Grid Grid.Column="4" Margin="16,0,0,0">
+                    <ProgressBar Style="{StaticResource MainProgressBar}" Height="6" Maximum="1" Value="{Binding WinRate, Mode=OneWay, TargetNullValue=0}"
+                                 Foreground="{StaticResource SuccessBrush}" Margin="0,0,46,0" VerticalAlignment="Center"/>
+                    <TextBlock HorizontalAlignment="Right" FontSize="13" Text="{Binding WinRate, StringFormat={}{0:P0}, TargetNullValue=—}"/>
+                </Grid>
+            </Grid>
+        </DataTemplate>
     </UserControl.Resources>
 
     <Grid>
@@ -311,7 +336,7 @@
                         </Border>
                         <Border Grid.Column="2" Style="{StaticResource Tile}">
                             <StackPanel>
-                                <TextBlock Text="世界戦闘力" Style="{StaticResource TileTitle}"/>
+                                <TextBlock Text="{Binding GspTileTitle}" Style="{StaticResource TileTitle}" TextTrimming="CharacterEllipsis"/>
                                 <Grid>
                                     <TextBlock Text="{Binding GspLatestText}" Style="{StaticResource TileValue}"/>
                                     <controls:Sparkline Values="{Binding TrendValues}" Stroke="{StaticResource GspBrush}" Height="34" Margin="170,6,0,0"/>
@@ -519,7 +544,12 @@
                                 <Border Style="{StaticResource Tile}" Margin="0,0,0,14">
                                     <StackPanel>
                                         <Grid>
-                                            <TextBlock Text="世界戦闘力の推移（試合順）" FontSize="15" FontWeight="Bold"/>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="世界戦闘力の推移（試合順）" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"/>
+                                                <ComboBox ItemsSource="{Binding GspFighterOptions}" SelectedItem="{Binding SelectedGspFighter}"
+                                                          IsEnabled="{Binding HasGspFighterOptions}" MinWidth="150" Margin="14,0,0,0" VerticalAlignment="Center"
+                                                          AutomationProperties.Name="推移を見るキャラ" ToolTip="世界戦闘力はキャラごとの値です。推移を見るキャラを選びます"/>
+                                            </StackPanel>
                                             <TextBlock HorizontalAlignment="Right" Foreground="{StaticResource MutedBrush}">
                                                 <Run Text="最新 "/><Run Text="{Binding GspLatestText, Mode=OneWay}" Foreground="{StaticResource GspBrush}"/>
                                                 <Run Text="  "/><Run Text="{Binding GspChangeText, Mode=OneWay}"/>
@@ -528,6 +558,20 @@
                                         <controls:Sparkline Values="{Binding TrendValues}" Stroke="{StaticResource GspBrush}" ShowArea="True" Height="160" Margin="0,12,0,0"/>
                                         <TextBlock Text="世界戦闘力の分かる試合がありません" Foreground="{StaticResource MutedBrush}" Margin="0,8,0,0"
                                                    Visibility="{Binding TrendValues.Count, Converter={StaticResource PositiveVis}, ConverterParameter=Invert}"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Tile}" Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <Grid>
+                                            <TextBlock Text="総合世界戦闘力の推移（試合順）" FontSize="15" FontWeight="Bold"/>
+                                            <TextBlock HorizontalAlignment="Right" Foreground="{StaticResource MutedBrush}">
+                                                <Run Text="最新 "/><Run Text="{Binding TotalGspLatestText, Mode=OneWay}" Foreground="{StaticResource GspBrush}"/>
+                                                <Run Text="  "/><Run Text="{Binding TotalGspChangeText, Mode=OneWay}"/>
+                                            </TextBlock>
+                                        </Grid>
+                                        <controls:Sparkline Values="{Binding TotalTrendValues}" Stroke="{StaticResource GspBrush}" ShowArea="True" Height="120" Margin="0,12,0,0"/>
+                                        <TextBlock Text="総合世界戦闘力の分かる試合がありません" Foreground="{StaticResource MutedBrush}" Margin="0,8,0,0"
+                                                   Visibility="{Binding TotalTrendValues.Count, Converter={StaticResource PositiveVis}, ConverterParameter=Invert}"/>
                                     </StackPanel>
                                 </Border>
                                 <Border Style="{StaticResource Tile}" Margin="0,0,0,14">
@@ -578,7 +622,7 @@
                                 <Border Style="{StaticResource Tile}" Margin="0">
                                     <StackPanel>
                                         <TextBlock Text="自分キャラ別" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
-                                        <ItemsControl ItemsSource="{Binding MyFighterStats}" ItemTemplate="{StaticResource FighterRow}"/>
+                                        <ItemsControl ItemsSource="{Binding MyFighterStats}" ItemTemplate="{StaticResource MyFighterRow}"/>
                                     </StackPanel>
                                 </Border>
                             </StackPanel>
@@ -632,6 +676,10 @@
                                     <Grid Margin="0,14,0,0">
                                         <TextBlock Text="世界戦闘力" Style="{StaticResource DetailLabel}"/>
                                         <TextBlock Text="{Binding SelectedMatch.GspLabel}" Style="{StaticResource DetailValue}" Foreground="{StaticResource GspBrush}"/>
+                                    </Grid>
+                                    <Grid Margin="0,6,0,0">
+                                        <TextBlock Text="総合世界戦闘力" Style="{StaticResource DetailLabel}"/>
+                                        <TextBlock Text="{Binding SelectedMatch.TotalGspLabel}" Style="{StaticResource DetailValue}"/>
                                     </Grid>
                                     <Separator Background="{StaticResource LineBrush}" Margin="0,8"/>
                                     <Grid>

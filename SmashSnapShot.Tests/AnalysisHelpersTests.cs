@@ -67,40 +67,110 @@ public class AnalysisHelpersTests
     // ---- GspTimeline（TC-15b） ----
 
     [Fact]
-    public void Assign_carries_last_read_value_to_following_matches()
+    public void Assign_gives_value_read_before_match_and_carries_it_for_same_fighter()
     {
         GspReading[] segments =
         [
-            new(false, null),       // キャラ選択（読めない）
-            new(true, null),        // 試合 1 → まだ値が無い
-            new(false, 16000000),   // 読めた
-            new(true, null),        // 試合 2 → 16000000
-            new(false, null),       // 読めない → 流用
-            new(true, null),        // 試合 3 → 16000000
-            new(false, 16100000),
-            new(true, 99999999),    // 試合の区間の値は使わない
+            Screen(null),                 // キャラ選択（読めない）
+            Match("プリン"),              // 試合 1 → まだ値が無い
+            Screen(16000000),             // 読めた
+            Match("プリン"),              // 試合 2 → 16000000
+            Screen(null),                 // 読めない → 同じキャラの値を流用
+            Match("プリン"),              // 試合 3 → 16000000
+            Screen(16100000),
+            Match("プリン"),              // 試合 4 → 16100000
         ];
 
         var assigned = GspTimeline.Assign(segments);
 
-        Assert.Equal([null, null, 16000000, 16000000, 16000000, 16000000, 16100000, 16100000], assigned);
+        Assert.Equal([null, null, null, 16000000, null, 16000000, null, 16100000], assigned.Select(v => v.Gsp));
     }
 
     [Fact]
-    public void Assign_uses_previous_value_until_first_reading()
+    public void Assign_does_not_carry_another_fighters_value()
     {
         GspReading[] segments =
         [
-            new(false, null),       // キャラ選択（読めない）
-            new(true, null),        // 試合 1 → それまでの直近の値
-            new(false, 16000000),
-            new(true, null),        // 試合 2 → 録画の中で読めた値
+            Screen(16000000),
+            Match("プリン"),              // プリン 16000000
+            Screen(null),                 // キャラを替えたが読めない
+            Match("ピカチュウ"),          // ピカチュウ → プリンの値を入れず、ピカチュウの直近値（DB）
+            Screen(null),
+            Match("ネス"),                // ネス → 値が無いので空
+            Screen(null),
+            Match("プリン"),              // プリンに戻る → 録画の中のプリンの値
         ];
 
-        var assigned = GspTimeline.Assign(segments, initial: 15900000);
+        var assigned = GspTimeline.Assign(segments, fighter => fighter == "ピカチュウ" ? 9000000 : null);
 
-        Assert.Equal([15900000, 15900000, 16000000, 16000000], assigned);
+        Assert.Equal([16000000L, 9000000L, null, 16000000L], Matches(segments, assigned).Select(v => v.Gsp));
     }
+
+    [Fact]
+    public void Assign_uses_previous_value_of_same_fighter_until_first_reading()
+    {
+        GspReading[] segments =
+        [
+            Screen(null),                 // キャラ選択（読めない）
+            Match("プリン"),              // 試合 1 → それまでのプリンの直近の値
+            Screen(16000000),
+            Match("プリン"),              // 試合 2 → 録画の中で読めた値
+        ];
+        var asked = new List<string>();
+
+        var assigned = GspTimeline.Assign(segments, fighter =>
+        {
+            asked.Add(fighter);
+            return 15900000;
+        });
+
+        Assert.Equal([15900000L, 16000000L], Matches(segments, assigned).Select(v => v.Gsp));
+        Assert.Equal(["プリン"], asked); // 直近の値はキャラごとに 1 回だけ引く
+    }
+
+    [Fact]
+    public void Assign_gives_unknown_fighter_only_value_read_right_before()
+    {
+        GspReading[] segments =
+        [
+            Screen(16000000),
+            Match(null),                  // キャラ不明でも直前に読めた値は入る
+            Screen(null),
+            Match(null),                  // 流用しない（別キャラかもしれない）
+        ];
+
+        var assigned = GspTimeline.Assign(segments, _ => 15000000);
+
+        Assert.Equal([16000000L, null], Matches(segments, assigned).Select(v => v.Gsp));
+    }
+
+    [Fact]
+    public void Assign_carries_total_regardless_of_fighter()
+    {
+        GspReading[] segments =
+        [
+            Screen(null, total: null),
+            Match("プリン"),              // 録画より前の直近の総合
+            Screen(16000000, total: 11800000),
+            Match("プリン"),
+            Screen(null, total: null),    // 読めない → 前の総合を流用（キャラを替えても）
+            Match("ピカチュウ"),
+            Screen(null, total: 11900000),
+            Match("ピカチュウ"),
+        ];
+
+        var assigned = GspTimeline.Assign(segments, previousTotal: 11700000);
+
+        Assert.Equal([11700000L, 11800000L, 11800000L, 11900000L], Matches(segments, assigned).Select(v => v.Total));
+        Assert.Equal([null, 16000000L, null, null], Matches(segments, assigned).Select(v => v.Gsp));
+    }
+
+    private static GspReading Screen(long? gsp, long? total = null) => new(false, new GspValues(gsp, total));
+
+    private static GspReading Match(string? myFighter) => new(true, MyFighter: myFighter);
+
+    private static IEnumerable<GspValues> Matches(GspReading[] segments, GspValues[] assigned) =>
+        assigned.Where((_, i) => segments[i].IsMatch);
 
     // ---- TimelineLayout（TC-04a） ----
 
