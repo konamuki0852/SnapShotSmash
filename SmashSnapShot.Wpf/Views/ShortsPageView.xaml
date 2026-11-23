@@ -205,6 +205,9 @@
                 <TextBlock Text="{Binding FilteredEmptyText}" Foreground="{StaticResource MutedBrush}" FontSize="16"
                            HorizontalAlignment="Center" VerticalAlignment="Center"
                            Visibility="{Binding IsFilteredEmpty, Converter={StaticResource BoolVis}}"/>
+
+                <!-- 読み込み中の覆い（PRC-22 (4)） -->
+                <controls:LoadingCover Margin="40,22,24,24" CornerRadius="14" IsActive="{Binding IsTilesLoading}"/>
             </Grid>
         </DockPanel>
 

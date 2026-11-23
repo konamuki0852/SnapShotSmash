@@ -59,6 +59,27 @@ public sealed class ShortsPageViewModelTests : IDisposable
 
     private ShortTileViewModel Tile(ShortsPageViewModel page, long id) => page.Tiles.Single(t => t.Record?.Id == id);
 
+    // ---- 段階的表示（TC-25e・PRC-22 (4)） ----
+
+    [Fact]
+    public void Tiles_show_loading_until_the_shorts_are_read()
+    {
+        var page = Create();
+        var painted = new List<(bool Loading, int Tiles)>();
+        page.Loader = new StagedLoader(null, () =>
+        {
+            painted.Add((page.IsTilesLoading, page.Tiles.Count));
+            return Task.CompletedTask;
+        });
+        _host.Shorts!.Add(_matchId, File(Path.Combine(_dir, "third.mp4")), null, DateTime.Now);
+
+        page.Refresh();
+
+        Assert.Equal([(true, 2)], painted); // 読み込み中の印を描いてから読む
+        Assert.False(page.IsTilesLoading);
+        Assert.Equal(3, page.Tiles.Count);
+    }
+
     // ---- 一覧（SCR-18） ----
 
     [Fact]

@@ -44,6 +44,10 @@
             <Setter Property="Padding" Value="20,14"/>
             <Setter Property="Margin" Value="0,0,12,0"/>
         </Style>
+        <Style x:Key="TileCover" TargetType="controls:LoadingCover">
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Margin" Value="0,0,12,0"/>
+        </Style>
         <Style x:Key="TileTitle" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
             <Setter Property="FontSize" Value="13"/>
@@ -418,6 +422,10 @@
                                 </Button>
                             </StackPanel>
                         </Border>
+                        <controls:LoadingCover Grid.Column="0" Style="{StaticResource TileCover}" IsActive="{Binding IsSummaryLoading}"/>
+                        <controls:LoadingCover Grid.Column="1" Style="{StaticResource TileCover}" IsActive="{Binding IsSummaryLoading}"/>
+                        <controls:LoadingCover Grid.Column="2" Style="{StaticResource TileCover}" IsActive="{Binding IsSummaryLoading}"/>
+                        <controls:LoadingCover Grid.Column="3" Style="{StaticResource TileCover}" Margin="0" IsActive="{Binding IsSummaryLoading}"/>
                     </Grid>
 
                     <!-- 表示の切替と絞り込み（I06〜I11） -->
@@ -595,10 +603,14 @@
                                               Command="{Binding ResolveEmptyCommand}"/>
                         </StackPanel>
 
+                        <!-- 読み込み中の覆い（PRC-22 (4)） -->
+                        <controls:LoadingCover CornerRadius="14" IsActive="{Binding IsListLoading}"/>
+
                         <!-- 戦績（I15〜I17） -->
                         <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding View, Converter={StaticResource EnumToVis}, ConverterParameter=Stats}">
                             <StackPanel Margin="0,8,0,32">
-                                <Border Style="{StaticResource Tile}" Margin="0,0,0,14">
+                                <Grid Margin="0,0,0,14">
+                                <Border Style="{StaticResource Tile}" Margin="0">
                                     <StackPanel>
                                         <Grid>
                                             <StackPanel Orientation="Horizontal">
@@ -661,7 +673,10 @@
                                                    Visibility="{Binding TrendValues.Count, Converter={StaticResource PositiveVis}, ConverterParameter=Invert}"/>
                                     </StackPanel>
                                 </Border>
-                                <Border Style="{StaticResource Tile}" Margin="0,0,0,14">
+                                <controls:LoadingCover CornerRadius="14" IsActive="{Binding IsTrendLoading}"/>
+                                </Grid>
+                                <Grid Margin="0,0,0,14">
+                                <Border Style="{StaticResource Tile}" Margin="0">
                                     <StackPanel>
                                         <Grid>
                                             <TextBlock Text="総合世界戦闘力の推移（試合順）" FontSize="15" FontWeight="Bold"/>
@@ -697,7 +712,10 @@
                                                    Visibility="{Binding TotalTrendValues.Count, Converter={StaticResource PositiveVis}, ConverterParameter=Invert}"/>
                                     </StackPanel>
                                 </Border>
-                                <Border Style="{StaticResource Tile}" Margin="0,0,0,14">
+                                <controls:LoadingCover CornerRadius="14" IsActive="{Binding IsTotalTrendLoading}"/>
+                                </Grid>
+                                <Grid Margin="0,0,0,14">
+                                <Border Style="{StaticResource Tile}" Margin="0">
                                     <StackPanel>
                                         <TextBlock Text="日ごとの勝率" FontSize="15" FontWeight="Bold" Margin="0,0,0,10"/>
                                         <ItemsControl ItemsSource="{Binding DailyStats}">
@@ -723,7 +741,10 @@
                                         </ItemsControl>
                                     </StackPanel>
                                 </Border>
-                                <Border Style="{StaticResource Tile}" Margin="0,0,0,14">
+                                <controls:LoadingCover CornerRadius="14" IsActive="{Binding IsDailyLoading}"/>
+                                </Grid>
+                                <Grid Margin="0,0,0,14">
+                                <Border Style="{StaticResource Tile}" Margin="0">
                                     <StackPanel>
                                         <Grid Margin="0,0,0,8">
                                             <TextBlock Text="相手キャラ別" FontSize="15" FontWeight="Bold"/>
@@ -742,12 +763,17 @@
                                         </ItemsControl>
                                     </StackPanel>
                                 </Border>
+                                <controls:LoadingCover CornerRadius="14" IsActive="{Binding IsOpponentStatsLoading}"/>
+                                </Grid>
+                                <Grid Margin="0">
                                 <Border Style="{StaticResource Tile}" Margin="0">
                                     <StackPanel>
                                         <TextBlock Text="自分キャラ別" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
                                         <ItemsControl ItemsSource="{Binding MyFighterStats}" ItemTemplate="{StaticResource MyFighterRow}"/>
                                     </StackPanel>
                                 </Border>
+                                <controls:LoadingCover CornerRadius="14" IsActive="{Binding IsMyFighterStatsLoading}"/>
+                                </Grid>
                             </StackPanel>
                         </ScrollViewer>
                     </Grid>

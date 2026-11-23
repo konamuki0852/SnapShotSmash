@@ -440,4 +440,81 @@ public sealed class LibraryPageViewModelTests : IDisposable
 
         Assert.Null(Create(seed: false).ImportNotice);
     }
+
+    // ---- 段階的表示（TC-25e・PRC-22 (4)） ----
+
+    // 読み込み中の印（統計タイル・一覧・推移・総合・日ごと・相手キャラ別・自分キャラ別）を 0/1 で並べる
+    private static string Flags(LibraryPageViewModel page) => string.Concat(
+        new[] { page.IsSummaryLoading, page.IsListLoading, page.IsTrendLoading, page.IsTotalTrendLoading, page.IsDailyLoading, page.IsOpponentStatsLoading, page.IsMyFighterStatsLoading }
+            .Select(f => f ? '1' : '0'));
+
+    [Fact]
+    public void Matches_view_shows_loading_then_fills_tiles_before_the_list()
+    {
+        var page = Create();
+        var painted = new List<string>();
+        page.Loader = new StagedLoader(null, () =>
+        {
+            painted.Add(Flags(page));
+            return Task.CompletedTask;
+        });
+
+        page.Refresh();
+
+        Assert.Equal(["1100000", "0100000"], painted); // 全部の印 → 統計タイルが入った
+        Assert.Equal("0000000", Flags(page));
+        Assert.Equal(3, page.Matches.Count);
+    }
+
+    [Fact]
+    public void Stats_view_fills_each_stats_tile_in_order()
+    {
+        var page = Create();
+        var painted = new List<string>();
+        page.Loader = new StagedLoader(null, () =>
+        {
+            painted.Add(Flags(page));
+            return Task.CompletedTask;
+        });
+
+        page.View = LibraryView.Stats;
+
+        Assert.Equal(["1011111", "0011111", "0001111", "0000111", "0000011", "0000001"], painted);
+        Assert.Equal("0000000", Flags(page));
+        Assert.NotEmpty(page.OpponentStats);
+    }
+
+    [Fact]
+    public void Older_load_is_discarded_when_a_newer_one_starts()
+    {
+        var page = Create();
+        var paints = 0;
+        page.Loader = new StagedLoader(null, () =>
+        {
+            if (++paints == 1)
+            {
+                page.Outcome = OutcomeFilter.Win; // 最初の読み込みの途中で絞り込みを変えた
+            }
+
+            return Task.CompletedTask;
+        });
+
+        page.Refresh();
+
+        Assert.Equal(3, paints); // 古い読み込み 1 回＋新しい読み込み 2 回（古い方は続けない）
+        Assert.All(page.Matches, m => Assert.Equal(MatchOutcome.Win, m.Outcome));
+        Assert.Equal("0000000", Flags(page));
+    }
+
+    [Fact]
+    public void ShowMatch_selects_the_match_once_the_list_is_in()
+    {
+        var page = Create();
+        var id = _host.Matches!.List(new MatchQuery { Search = "カービィ" })[0].Id;
+        page.Loader = new StagedLoader(null, () => Task.CompletedTask);
+
+        page.ShowMatch(id);
+
+        Assert.Equal(id, page.SelectedMatch?.Record.Id);
+    }
 }

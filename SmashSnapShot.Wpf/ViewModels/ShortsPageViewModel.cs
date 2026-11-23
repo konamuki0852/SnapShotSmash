@@ -117,6 +117,7 @@ public sealed partial class ShortsPageViewModel : ObservableObject
     {
         _host = host;
         _shell = shell;
+        Loader = new StagedLoader(host.UiContext);
         RecycleFile = path => Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(path,
             Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs, Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
         host.Jobs.JobFinished += (_, job) =>
@@ -417,7 +418,18 @@ public sealed partial class ShortsPageViewModel : ObservableObject
         Refresh();
     }
 
-    /// <summary>DB からショートを読み直す（<paramref name="keep"/> のショートは選んだままにする）。</summary>
+    // ---- 段階的表示（SCR-18・PRC-22 (4)） ----
+
+    /// <summary>段階的表示の手伝い（テストでは差し替える）。</summary>
+    internal StagedLoader Loader { get; set; }
+
+    private int _loadVersion;
+
+    /// <summary>タイル一覧（I02）を読み込み中（中央に「読み込み中…」）。</summary>
+    [ObservableProperty]
+    private bool isTilesLoading;
+
+    /// <summary>DB からショートを読み直す（<paramref name="keep"/> のショートは選んだままにする）。読み込み中は「読み込み中…」を出す。</summary>
     public void Refresh(long? keep = null)
     {
         if (_host.Shorts is null)
@@ -425,16 +437,45 @@ public sealed partial class ShortsPageViewModel : ObservableObject
             return;
         }
 
+        SafeAsync.Run(() => RefreshAsync(keep ?? Selected?.Record?.Id), "Shorts.Refresh");
+    }
+
+    private async Task RefreshAsync(long? keep)
+    {
+        var version = ++_loadVersion;
+        IsTilesLoading = true;
         try
         {
-            _records = _host.Shorts.List();
-        }
-        catch (DbException ex)
-        {
-            ShowError(ex);
-        }
+            await Loader.PaintAsync(); // 「読み込み中」を先に描かせる
+            if (version != _loadVersion)
+            {
+                return;
+            }
 
-        RebuildTiles(keep ?? Selected?.Record?.Id);
+            try
+            {
+                var records = await Loader.OffUiAsync(() => _host.Shorts!.List());
+                if (version != _loadVersion)
+                {
+                    return;
+                }
+
+                _records = records;
+            }
+            catch (DbException ex)
+            {
+                ShowError(ex);
+            }
+
+            RebuildTiles(keep);
+        }
+        finally
+        {
+            if (version == _loadVersion)
+            {
+                IsTilesLoading = false;
+            }
+        }
     }
 
     private void RebuildTiles(long? keep = null)

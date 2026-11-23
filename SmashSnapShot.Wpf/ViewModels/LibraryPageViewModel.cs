@@ -79,6 +79,7 @@ public sealed partial class LibraryPageViewModel : ObservableObject
     {
         _host = host;
         _shell = shell;
+        Loader = new StagedLoader(host.UiContext);
         PeriodOptions =
         [
             new("今日", StatsPeriod.Today),
@@ -346,12 +347,10 @@ public sealed partial class LibraryPageViewModel : ObservableObject
             return;
         }
 
+        // 一覧は段階的に入るので、選ぶ試合を覚えておき、一覧を入れたときに選ぶ（PRC-22 (4)）
+        _pendingSelectId = matchId;
         ClearFiltersCore();
         ShowRecording(match.RecordingId);
-        if (_list.FirstOrDefault(m => m.Record.Id == matchId) is { } card)
-        {
-            Select(card);
-        }
     }
 
     /// <summary>統計タイル「ショート候補」: 勝ち・ショート未作成に絞る。</summary>
@@ -500,16 +499,9 @@ public sealed partial class LibraryPageViewModel : ObservableObject
         }
     }
 
-    /// <summary>
-    /// 推移を見るキャラの候補を読み直す。選んだキャラは期間を変えても保つ。まだ選んでいない（または候補から消えた）ときは、
-    /// 期間内で直近に世界戦闘力の分かるキャラ（無ければ直近に使ったキャラ）にする。
-    /// </summary>
-    private void RefreshGspFighters(PeriodRange range)
+    /// <summary>推移を見るキャラの候補と、選ぶキャラを入れる（選び方は <see cref="Load"/>。推移を読み直さない）。</summary>
+    private void ApplyGspFighters(IReadOnlyList<string> fighters, string? keep)
     {
-        var fighters = _host.Stats!.MyFighters();
-        var keep = SelectedGspFighter is { } current && fighters.Contains(current)
-            ? current
-            : _host.Stats.GspFighters(range).FirstOrDefault() ?? fighters.FirstOrDefault();
         var suspended = _suspendRefresh;
         _suspendRefresh = true;
         try
@@ -903,7 +895,45 @@ public sealed partial class LibraryPageViewModel : ObservableObject
         Refresh();
     }
 
-    /// <summary>絞り込みに従って、統計・一覧・戦績を読み直す（選択は残せる試合だけ残す）。</summary>
+    // ---- 段階的表示（SCR-16・PRC-22 (4)） ----
+    // 読み込む領域に「読み込み中」の印を立て、DB は UI スレッドの外でまとめて読み、統計タイル → 試合一覧（戦績の表示中は戦績の各タイル）の順に
+    // 1 つずつ入れて描画を挟む。途中で新しい読み込みが始まったら古い結果は捨てる。
+
+    /// <summary>段階的表示の手伝い（テストでは差し替える）。</summary>
+    internal StagedLoader Loader { get; set; }
+
+    private int _loadVersion;
+    private long? _pendingSelectId;
+
+    /// <summary>統計タイル（I02〜I05）を読み込み中。</summary>
+    [ObservableProperty]
+    private bool isSummaryLoading;
+
+    /// <summary>試合一覧（I12）を読み込み中。</summary>
+    [ObservableProperty]
+    private bool isListLoading;
+
+    /// <summary>戦績: 世界戦闘力の推移を読み込み中。</summary>
+    [ObservableProperty]
+    private bool isTrendLoading;
+
+    /// <summary>戦績: 総合世界戦闘力の推移を読み込み中。</summary>
+    [ObservableProperty]
+    private bool isTotalTrendLoading;
+
+    /// <summary>戦績: 日ごとの勝率を読み込み中。</summary>
+    [ObservableProperty]
+    private bool isDailyLoading;
+
+    /// <summary>戦績: 相手キャラ別を読み込み中。</summary>
+    [ObservableProperty]
+    private bool isOpponentStatsLoading;
+
+    /// <summary>戦績: 自分キャラ別を読み込み中。</summary>
+    [ObservableProperty]
+    private bool isMyFighterStatsLoading;
+
+    /// <summary>絞り込みに従って、統計・一覧・戦績を読み直す（選択は残せる試合だけ残す）。読み込みは段階的に表示する。</summary>
     public void Refresh()
     {
         if (_suspendRefresh || _host.Matches is null || _host.Stats is null || _host.Shorts is null)
@@ -911,50 +941,83 @@ public sealed partial class LibraryPageViewModel : ObservableObject
             return;
         }
 
+        SafeAsync.Run(RefreshAsync, "Library.Refresh");
+    }
+
+    private async Task RefreshAsync()
+    {
+        var version = ++_loadVersion;
+        var stats = View == LibraryView.Stats;
+        IsSummaryLoading = true;
+        IsListLoading = !stats;
+        IsTrendLoading = IsTotalTrendLoading = IsDailyLoading = IsOpponentStatsLoading = IsMyFighterStatsLoading = stats;
         try
         {
-            var range = CurrentRange();
-            Summary = _host.Stats.Summary(range);
-            RefreshGspFighters(range);
-            Trend = _host.Stats.Trend(range, SelectedGspFighter);
-            TotalTrend = _host.Stats.TotalTrend(range);
-            RefreshOpponentOptions(range);
-            if (View == LibraryView.Stats)
+            await Loader.PaintAsync(); // 「読み込み中」を先に描かせる
+            if (version != _loadVersion)
             {
-                OpponentStats = _host.Stats.ByOpponent(range);
-                MyFighterStats = _host.Stats.ByMyFighter(range);
-                DailyStats = _host.Stats.Daily(range);
+                return;
             }
 
-            _shorts = _host.Shorts.List();
-            var uploaded = _shorts.Where(s => s.Uploaded && s.MatchId is not null).Select(s => s.MatchId!.Value).ToHashSet();
-            var records = _host.Matches.List(new MatchQuery
+            var request = new LoadRequest(CurrentRange(), SelectedGspFighter, [.. OpponentOptions.Where(o => o.IsChecked).Select(o => o.Name)],
+                Outcome, ShortFilter, FavoritesOnly, Search, RecordingFilter, Sort, stats);
+            var data = await Loader.OffUiAsync(() => Load(request));
+            if (version != _loadVersion)
             {
-                From = range.From,
-                To = range.To,
-                Outcome = Outcome,
-                Short = ShortFilter,
-                FavoritesOnly = FavoritesOnly,
-                Opponents = [.. OpponentOptions.Where(o => o.IsChecked).Select(o => o.Name)],
-                Search = Search,
-                RecordingId = RecordingFilter,
-                Sort = Sort,
-            });
-
-            var selected = _list.Where(m => m.IsSelected).Select(m => m.Record.Id).ToHashSet();
-            _cards.Clear();
-            _list = [.. records.Select(r => _cards[r.Id] = new LibraryMatchViewModel(r, uploaded.Contains(r.Id), _host.Files) { IsSelected = selected.Contains(r.Id) })];
-            if (_anchor is not null)
-            {
-                _anchor = _cards.GetValueOrDefault(_anchor.Record.Id);
+                return;
             }
 
-            RebuildRows();
-            RecordingFilterText = RecordingFilter is not null && records.Count > 0
-                ? $"{LibraryDisplay.RecordingHeader(records[0].RecordedAt)}の試合だけを表示しています"
-                : RecordingFilter is not null ? "この録画の試合だけを表示しています" : null;
-            IsLibraryEmpty = _host.Matches.Count() == 0;
-            IsFilteredEmpty = !IsLibraryEmpty && _list.Count == 0;
+            // 統計タイル
+            Summary = data.Summary;
+            ApplyGspFighters(data.Fighters, data.GspFighter);
+            Trend = data.Trend;
+            ApplyOpponentOptions(data.OpponentChoices, request.CheckedOpponents);
+            IsSummaryLoading = false;
+            if (!await PaintAndContinue(version))
+            {
+                return;
+            }
+
+            if (stats)
+            {
+                // 戦績の各タイル（上から）
+                IsTrendLoading = false;
+                if (!await PaintAndContinue(version))
+                {
+                    return;
+                }
+
+                TotalTrend = data.TotalTrend;
+                IsTotalTrendLoading = false;
+                if (!await PaintAndContinue(version))
+                {
+                    return;
+                }
+
+                DailyStats = data.Daily!;
+                IsDailyLoading = false;
+                if (!await PaintAndContinue(version))
+                {
+                    return;
+                }
+
+                OpponentStats = data.OpponentStats!;
+                IsOpponentStatsLoading = false;
+                if (!await PaintAndContinue(version))
+                {
+                    return;
+                }
+
+                MyFighterStats = data.MyFighterStats!;
+                IsMyFighterStatsLoading = false;
+                ApplyList(data);
+            }
+            else
+            {
+                TotalTrend = data.TotalTrend;
+                ApplyList(data);
+                IsListLoading = false;
+            }
         }
         catch (DbException ex)
         {
@@ -962,6 +1025,86 @@ public sealed partial class LibraryPageViewModel : ObservableObject
             var (summary, hint, _) = FriendlyError.Describe(ex);
             _shell.ShowToast(new ShellToast($"{summary} {hint}", null, null, IsError: true));
         }
+        finally
+        {
+            if (version == _loadVersion)
+            {
+                IsSummaryLoading = IsListLoading = false;
+                IsTrendLoading = IsTotalTrendLoading = IsDailyLoading = IsOpponentStatsLoading = IsMyFighterStatsLoading = false;
+            }
+        }
+    }
+
+    // 描画を挟み、その間に新しい読み込みが始まっていなければ続ける
+    private async Task<bool> PaintAndContinue(int version)
+    {
+        await Loader.PaintAsync();
+        return version == _loadVersion;
+    }
+
+    /// <summary>読み込みに使う絞り込みの値（UI スレッドで写し取る）。</summary>
+    private sealed record LoadRequest(PeriodRange Range, string? GspFighter, IReadOnlyList<string> CheckedOpponents, OutcomeFilter Outcome,
+        ShortFilter Short, bool FavoritesOnly, string Search, long? RecordingId, MatchSort Sort, bool Stats);
+
+    /// <summary>読み込んだもの（UI スレッドの外で作る）。</summary>
+    private sealed record LoadResult(StatsSummary Summary, IReadOnlyList<string> Fighters, string? GspFighter, GspTrend Trend, GspTrend TotalTrend,
+        IReadOnlyList<FighterStat> OpponentChoices, IReadOnlyList<FighterStat>? OpponentStats, IReadOnlyList<FighterStat>? MyFighterStats,
+        IReadOnlyList<DailyStat>? Daily, IReadOnlyList<ShortRecord> Shorts, IReadOnlyList<MatchRecord> Records, int TotalCount);
+
+    // DB からまとめて読む（UI スレッドの外。画面の状態には触れない）
+    private LoadResult Load(LoadRequest request)
+    {
+        var stats = _host.Stats!;
+        var range = request.Range;
+
+        // 推移を見るキャラ: 選んだキャラは期間を変えても保つ。まだ選んでいない（または候補から消えた）ときは、
+        // 期間内で直近に世界戦闘力の分かるキャラ（無ければ直近に使ったキャラ）
+        var fighters = stats.MyFighters();
+        var gspFighter = request.GspFighter is { } current && fighters.Contains(current)
+            ? current
+            : stats.GspFighters(range).FirstOrDefault() ?? fighters.FirstOrDefault();
+
+        // 相手キャラの候補（期間内に試合のあるキャラ・件数つき）。チェックは候補に残るものだけ効かせる
+        var byOpponent = stats.ByOpponent(range);
+        var choices = byOpponent.Where(s => s.Name != StatsQuery.UnknownFighterLabel).ToList();
+        var names = choices.Select(c => c.Name).ToHashSet();
+        var records = _host.Matches!.List(new MatchQuery
+        {
+            From = range.From,
+            To = range.To,
+            Outcome = request.Outcome,
+            Short = request.Short,
+            FavoritesOnly = request.FavoritesOnly,
+            Opponents = [.. request.CheckedOpponents.Where(names.Contains)],
+            Search = request.Search,
+            RecordingId = request.RecordingId,
+            Sort = request.Sort,
+        });
+
+        return new LoadResult(
+            stats.Summary(range), fighters, gspFighter, stats.Trend(range, gspFighter), stats.TotalTrend(range), choices,
+            request.Stats ? byOpponent : null, request.Stats ? stats.ByMyFighter(range) : null, request.Stats ? stats.Daily(range) : null,
+            _host.Shorts!.List(), records, _host.Matches.Count());
+    }
+
+    private void ApplyList(LoadResult data)
+    {
+        _shorts = data.Shorts;
+        var uploaded = _shorts.Where(s => s.Uploaded && s.MatchId is not null).Select(s => s.MatchId!.Value).ToHashSet();
+        var selected = _list.Where(m => m.IsSelected).Select(m => m.Record.Id).ToHashSet();
+        _cards.Clear();
+        _list = [.. data.Records.Select(r => _cards[r.Id] = new LibraryMatchViewModel(r, uploaded.Contains(r.Id), _host.Files) { IsSelected = selected.Contains(r.Id) })];
+        if (_anchor is not null)
+        {
+            _anchor = _cards.GetValueOrDefault(_anchor.Record.Id);
+        }
+
+        RebuildRows();
+        RecordingFilterText = RecordingFilter is not null && data.Records.Count > 0
+            ? $"{LibraryDisplay.RecordingHeader(data.Records[0].RecordedAt)}の試合だけを表示しています"
+            : RecordingFilter is not null ? "この録画の試合だけを表示しています" : null;
+        IsLibraryEmpty = data.TotalCount == 0;
+        IsFilteredEmpty = !IsLibraryEmpty && _list.Count == 0;
 
         Editor = null;
         OnPropertyChanged(nameof(Matches));
@@ -974,6 +1117,16 @@ public sealed partial class LibraryPageViewModel : ObservableObject
         OnPropertyChanged(nameof(ShortFilterText));
         OnPropertyChanged(nameof(SortText));
         NotifySelection();
+
+        // 選ぶ試合が決まっていれば（ShowMatch）、一覧を入れたここで選ぶ
+        if (_pendingSelectId is long id)
+        {
+            _pendingSelectId = null;
+            if (_cards.GetValueOrDefault(id) is { } card)
+            {
+                Select(card);
+            }
+        }
     }
 
     private void OnFileStateChanged(string path)
@@ -1008,13 +1161,12 @@ public sealed partial class LibraryPageViewModel : ObservableObject
         return new PeriodRange(CustomFrom?.Date, CustomTo?.Date.AddDays(1));
     }
 
-    // 期間内に試合のある相手キャラを件数つきで並べる（チェックは残す）。
-    private void RefreshOpponentOptions(PeriodRange range)
+    // 期間内に試合のある相手キャラを件数つきで並べる（読み込みを始めたときのチェックを残す）。
+    private void ApplyOpponentOptions(IReadOnlyList<FighterStat> choices, IReadOnlyList<string> checkedOpponents)
     {
-        var checkedNames = OpponentOptions.Where(o => o.IsChecked).Select(o => o.Name).ToHashSet();
-        var stats = _host.Stats!.ByOpponent(range).Where(s => s.Name != StatsQuery.UnknownFighterLabel);
+        var checkedNames = checkedOpponents.ToHashSet();
         OpponentOptions.Clear();
-        foreach (var stat in stats)
+        foreach (var stat in choices)
         {
             OpponentOptions.Add(new OpponentOption(stat.Name, stat.Matches) { IsChecked = checkedNames.Contains(stat.Name) });
         }

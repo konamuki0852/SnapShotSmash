@@ -49,6 +49,9 @@ public sealed class AppHost : IDisposable
     /// <summary>試合・ショートのファイルの有無を UI スレッド外で調べて覚える（PRC-22 (2)）。</summary>
     public FileExistenceCache Files { get; }
 
+    /// <summary>UI の同期コンテキスト（テストでは null。段階的表示の読み込みはその場で行う。PRC-22 (4)）。</summary>
+    public SynchronizationContext? UiContext { get; private init; }
+
     public MatchRepository? Matches { get; }
 
     public ShortRepository? Shorts { get; }
@@ -87,7 +90,7 @@ public sealed class AppHost : IDisposable
             error = ex;
         }
 
-        return new AppHost(settings, saveSettings, dbPath, db, error, new JobQueue(uiContext), new FileExistenceCache(uiContext));
+        return new AppHost(settings, saveSettings, dbPath, db, error, new JobQueue(uiContext), new FileExistenceCache(uiContext)) { UiContext = uiContext };
     }
 
     /// <summary>
