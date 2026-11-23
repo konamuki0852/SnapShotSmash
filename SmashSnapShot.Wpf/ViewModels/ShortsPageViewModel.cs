@@ -31,10 +31,13 @@ public static class ShortsDisplay
 /// <summary>ショートのタイル（SCR-18-I02）。書き出し中のショートは DB にまだ無いので、ジョブから作る。</summary>
 public sealed partial class ShortTileViewModel : ObservableObject
 {
-    private bool? _fileExists;
+    private readonly FileExistenceCache _files = FileExistenceCache.Synchronous;
 
-    public ShortTileViewModel(ShortRecord record)
+    /// <param name="record">DB のショート。</param>
+    /// <param name="files">ファイルの有無の記憶（省略時はその場で確かめる）。</param>
+    public ShortTileViewModel(ShortRecord record, FileExistenceCache? files = null)
     {
+        _files = files ?? FileExistenceCache.Synchronous;
         Record = record;
         Name = ShortsDisplay.Name(record);
         IsFavorite = record.Favorite;
@@ -77,7 +80,8 @@ public sealed partial class ShortTileViewModel : ObservableObject
     /// <summary>サムネイルが無い（v1.x から取り込んだショート等）ので代わりの表示を出す。</summary>
     public bool ShowsPlaceholder => !IsRendering && ThumbPath is null;
 
-    public bool FileExists => Record is not null && (_fileExists ??= File.Exists(Record.Path));
+    /// <summary>ショートのファイルがあるか（UI スレッドではディスクを読まず、分からないあいだは「あり」。PRC-22 (2)）。</summary>
+    public bool FileExists => Record is not null && _files.ExistsOrAssume(Record.Path);
 
     public string AutomationName => $"{Name} {StateLabel}";
 
@@ -127,6 +131,18 @@ public sealed partial class ShortsPageViewModel : ObservableObject
             if (_shown)
             {
                 RebuildTiles();
+            }
+        };
+
+        // 選んでいるショートのファイルの有無が後から分かった（PRC-22 (2)）: 操作の可否を直す
+        host.Files.Changed += (_, path) =>
+        {
+            if (Selected?.Record is { } record && string.Equals(record.Path, path, StringComparison.OrdinalIgnoreCase))
+            {
+                OnPropertyChanged(nameof(CanUpload));
+                UploadCommand.NotifyCanExecuteChanged();
+                PlayCommand.NotifyCanExecuteChanged();
+                OpenFolderCommand.NotifyCanExecuteChanged();
             }
         };
     }
@@ -436,7 +452,7 @@ public sealed partial class ShortsPageViewModel : ObservableObject
             tiles.AddRange(_records
                 .Where(r => Filter == ShortsFilter.All || r.Uploaded == (Filter == ShortsFilter.Uploaded))
                 .Where(r => !FavoritesOnly || r.Favorite)
-                .Select(r => new ShortTileViewModel(r)));
+                .Select(r => new ShortTileViewModel(r, _host.Files)));
         }
 
         Tiles.Clear();

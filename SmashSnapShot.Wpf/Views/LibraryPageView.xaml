@@ -191,7 +191,7 @@
                 <StackPanel>
                     <Grid Height="128">
                         <Border Background="Black">
-                            <Image Source="{Binding Record.ThumbPath, Converter={StaticResource PathToThumb}}" Stretch="UniformToFill"/>
+                            <Image controls:AsyncThumbnail.Path="{Binding Record.ThumbPath}" controls:AsyncThumbnail.DecodeWidth="240" Stretch="UniformToFill"/>
                         </Border>
                         <Border x:Name="Pill" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10" CornerRadius="10"
                                 Padding="9,2,9,3" Background="#CC14161A" BorderThickness="1" BorderBrush="Transparent">
@@ -767,7 +767,7 @@
                             <StackPanel>
                                 <Grid Height="190">
                                     <Border Background="Black" CornerRadius="14,14,0,0">
-                                        <Image Source="{Binding SelectedMatch.Record.ThumbPath, Converter={StaticResource PathToThumbLarge}}" Stretch="UniformToFill"/>
+                                        <Image controls:AsyncThumbnail.Path="{Binding SelectedMatch.Record.ThumbPath}" controls:AsyncThumbnail.DecodeWidth="480" Stretch="UniformToFill"/>
                                     </Border>
                                     <Button Style="{StaticResource LinkText}" HorizontalAlignment="Center" VerticalAlignment="Center" Command="{Binding PlayCommand}"
                                             AutomationProperties.Name="試合を再生" ToolTip="既定のアプリで再生">

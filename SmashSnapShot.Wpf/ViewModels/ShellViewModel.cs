@@ -1,7 +1,6 @@
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Data.Common;
-using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SmashSnapShot.Wpf.Jobs;
@@ -95,6 +94,46 @@ public partial class ShellViewModel : ObservableObject
     /// <summary>表示中のページ。ページは切り替えても作り直さない（入力中の内容を保つ）。</summary>
     public object CurrentPageViewModel => DetailPage ?? _pages[CurrentPage];
 
+    // ---- ページの画面（PRC-22 (1)・NFR-13） ----
+    // シェルは一度開いたページの画面を持ち続け、表示・非表示だけを切り替える（切り替えのたびに画面を作り直さない）。
+    // まだ開いていないページは null（起動時に 4 ページ分の画面を作らない）。
+
+    private readonly HashSet<ShellPage> _opened = [ShellPage.Import];
+
+    public object? ImportPageHost => PageHost(ShellPage.Import);
+
+    public object? LibraryPageHost => PageHost(ShellPage.Library);
+
+    public object? ShortsPageHost => PageHost(ShellPage.Shorts);
+
+    public object? SettingsPageHost => PageHost(ShellPage.Settings);
+
+    public bool IsImportPageShown => IsPageShown(ShellPage.Import);
+
+    public bool IsLibraryPageShown => IsPageShown(ShellPage.Library);
+
+    public bool IsShortsPageShown => IsPageShown(ShellPage.Shorts);
+
+    public bool IsSettingsPageShown => IsPageShown(ShellPage.Settings);
+
+    private object? PageHost(ShellPage page) => _opened.Contains(page) ? _pages[page] : null;
+
+    private bool IsPageShown(ShellPage page) => DetailPage is null && CurrentPage == page;
+
+    partial void OnDetailPageChanged(object? value) => NotifyPageHosts();
+
+    private void NotifyPageHosts()
+    {
+        foreach (var name in new[]
+        {
+            nameof(ImportPageHost), nameof(LibraryPageHost), nameof(ShortsPageHost), nameof(SettingsPageHost),
+            nameof(IsImportPageShown), nameof(IsLibraryPageShown), nameof(IsShortsPageShown), nameof(IsSettingsPageShown),
+        })
+        {
+            OnPropertyChanged(name);
+        }
+    }
+
     /// <summary>① 取り込む。</summary>
     public ImportPageViewModel ImportPage { get; }
 
@@ -125,8 +164,10 @@ public partial class ShellViewModel : ObservableObject
     // 左ナビ（クリック・キーボード・支援技術での選択のどれでも）でページが変わった
     partial void OnCurrentPageChanged(ShellPage value)
     {
+        _opened.Add(value);
         DetailPage = null;
         ShowPage(value);
+        NotifyPageHosts();
     }
 
     private void ShowPage(ShellPage page)
@@ -180,10 +221,13 @@ public partial class ShellViewModel : ObservableObject
         LibraryPage.ShowMatch(matchId);
     }
 
-    /// <summary>試合でショートスタジオ（SCR-17）を開く。試合ファイルが無ければ開かず理由を出す。</summary>
+    /// <summary>
+    /// 試合でショートスタジオ（SCR-17）を開く。試合ファイルが無いと分かっていれば開かず理由を出す
+    /// （UI スレッドではディスクを読まない。分からないときは開き、スタジオが動画を読むときに扱う。PRC-22 (2)）。
+    /// </summary>
     public void OpenStudio(MatchRecord match)
     {
-        if (!File.Exists(match.ClipPath))
+        if (!_host.Files.ExistsOrAssume(match.ClipPath))
         {
             ShowToast(new ShellToast("試合ファイルが見つからないため、ショートを作れません（移動・削除された可能性があります）。", null, null, IsError: true));
             return;

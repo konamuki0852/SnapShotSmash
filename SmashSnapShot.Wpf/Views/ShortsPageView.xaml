@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:m="clr-namespace:MaterialControls;assembly=MaterialControls"
              xmlns:vm="clr-namespace:SmashSnapShot.Wpf.ViewModels"
+             xmlns:controls="clr-namespace:SmashSnapShot.Wpf.Controls"
              xmlns:yt="clr-namespace:SmashSnapShot.Wpf.Models.YouTube"
              Foreground="{StaticResource TextBrush}">
     <UserControl.Resources>
@@ -72,7 +73,7 @@
                     <Border x:Name="Frame" Height="300" CornerRadius="12" Background="Black" BorderBrush="{StaticResource LineBrush}"
                             BorderThickness="2" ClipToBounds="True">
                         <Grid>
-                            <Image Source="{Binding ThumbPath, Converter={StaticResource PathToThumb}}" Stretch="UniformToFill"/>
+                            <Image controls:AsyncThumbnail.Path="{Binding ThumbPath}" controls:AsyncThumbnail.DecodeWidth="240" Stretch="UniformToFill"/>
                             <StackPanel VerticalAlignment="Center" Visibility="{Binding ShowsPlaceholder, Converter={StaticResource BoolVis}}">
                                 <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE714;" FontSize="28" HorizontalAlignment="Center"
                                            Foreground="{StaticResource MutedBrush}"/>

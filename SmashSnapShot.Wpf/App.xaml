@@ -44,8 +44,6 @@
 
         <conv:PathToImageConverter x:Key="PathToImage"/>
         <!-- 多数（数百）のサムネイル用に小さく展開してメモリ削減 -->
-        <conv:PathToImageConverter x:Key="PathToThumb" DecodePixelWidth="240"/>
-        <conv:PathToImageConverter x:Key="PathToThumbLarge" DecodePixelWidth="480"/>
         <conv:NotNullToVisibilityConverter x:Key="NotNullVis"/>
         <BooleanToVisibilityConverter x:Key="BoolVis"/>
         <conv:InverseBoolToVisibilityConverter x:Key="InverseBoolVis"/>

@@ -287,6 +287,37 @@ public sealed partial class SettingsPageViewModel
         CleanTempResult = bytes > 0 ? $"{FileSizeFormat.Humanize(bytes)} を消しました。" : "消す一時ファイルはありませんでした。";
     }
 
+    // ---- 覚えているサムネイル（SCR-19-I09・PRC-22 (3)） ----
+
+    /// <summary>覚えているサムネイル（テストでは差し替える）。</summary>
+    internal ThumbnailCache Thumbnails { get; set; } = ThumbnailCache.Shared;
+
+    /// <summary>覚えているサムネイルがある（消すボタンを押せる）。</summary>
+    public bool HasThumbnailCache => Thumbnails.Count > 0;
+
+    public string ThumbnailCacheText => HasThumbnailCache
+        ? $"一覧をすばやく出すため、表示したサムネイルを覚えています（いま {Thumbnails.Count} 枚・約 {FileSizeFormat.Humanize(Thumbnails.Bytes)}）。"
+            + "画像が古いままのときや、メモリを空けたいときに消せます（ファイルは消えません）。"
+        : "覚えているサムネイルはありません。";
+
+    [ObservableProperty]
+    private string? clearThumbnailsResult;
+
+    [RelayCommand(CanExecute = nameof(HasThumbnailCache))]
+    private void ClearThumbnails()
+    {
+        Thumbnails.Clear();
+        ClearThumbnailsResult = "消しました。次に表示するときに読み直します。";
+        NotifyThumbnailCache();
+    }
+
+    private void NotifyThumbnailCache()
+    {
+        OnPropertyChanged(nameof(HasThumbnailCache));
+        OnPropertyChanged(nameof(ThumbnailCacheText));
+        ClearThumbnailsCommand.NotifyCanExecuteChanged();
+    }
+
     /// <summary>確認（再構築）。表示中のみ。</summary>
     [ObservableProperty]
     private Prompt? prompt;

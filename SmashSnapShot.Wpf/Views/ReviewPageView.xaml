@@ -72,7 +72,7 @@
                                               Command="{Binding DataContext.PreviewCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                               CommandParameter="{Binding}"/>
                             </Border.InputBindings>
-                            <Image Source="{Binding Segment.ThumbPath, Converter={StaticResource PathToThumbLarge}}" Stretch="Uniform"/>
+                            <Image controls:AsyncThumbnail.Path="{Binding Segment.ThumbPath}" controls:AsyncThumbnail.DecodeWidth="480" Stretch="Uniform"/>
                         </Border>
                         <Button x:Name="Pill" Style="{StaticResource OutcomePill}" HorizontalAlignment="Left" VerticalAlignment="Top"
                                 Margin="10" Click="OutcomePill_Click" IsEnabled="{Binding CanEdit}" ToolTip="勝敗を直す"

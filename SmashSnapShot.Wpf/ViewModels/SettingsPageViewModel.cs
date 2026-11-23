@@ -114,6 +114,8 @@ public sealed partial class SettingsPageViewModel : ObservableObject
         NotifyFFmpeg();
         OnPropertyChanged(nameof(CanCleanTemp));
         OnPropertyChanged(nameof(CleanTempHint));
+        ClearThumbnailsResult = null;
+        NotifyThumbnailCache();
     }
 
     // ---- 節（左の一覧） ----

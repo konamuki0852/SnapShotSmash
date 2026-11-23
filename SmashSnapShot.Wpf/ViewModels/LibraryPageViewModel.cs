@@ -106,6 +106,9 @@ public sealed partial class LibraryPageViewModel : ObservableObject
                 Refresh();
             }
         };
+
+        // 試合ファイルの有無が後から分かった（PRC-22 (2)）: そのカードの印とボタンの可否を直す
+        host.Files.Changed += (_, path) => OnFileStateChanged(path);
     }
 
     /// <summary>再判定ジョブの対象キーと本体を作る（テストでは差し替える）。</summary>
@@ -940,7 +943,7 @@ public sealed partial class LibraryPageViewModel : ObservableObject
 
             var selected = _list.Where(m => m.IsSelected).Select(m => m.Record.Id).ToHashSet();
             _cards.Clear();
-            _list = [.. records.Select(r => _cards[r.Id] = new LibraryMatchViewModel(r, uploaded.Contains(r.Id)) { IsSelected = selected.Contains(r.Id) })];
+            _list = [.. records.Select(r => _cards[r.Id] = new LibraryMatchViewModel(r, uploaded.Contains(r.Id), _host.Files) { IsSelected = selected.Contains(r.Id) })];
             if (_anchor is not null)
             {
                 _anchor = _cards.GetValueOrDefault(_anchor.Record.Id);
@@ -971,6 +974,23 @@ public sealed partial class LibraryPageViewModel : ObservableObject
         OnPropertyChanged(nameof(ShortFilterText));
         OnPropertyChanged(nameof(SortText));
         NotifySelection();
+    }
+
+    private void OnFileStateChanged(string path)
+    {
+        var affected = _list.Where(c => string.Equals(c.Record.ClipPath, path, StringComparison.OrdinalIgnoreCase)).ToList();
+        foreach (var card in affected)
+        {
+            card.NotifyFileState();
+        }
+
+        if (affected.Any(c => c.IsSelected))
+        {
+            CreateShortCommand.NotifyCanExecuteChanged();
+            PlayCommand.NotifyCanExecuteChanged();
+            OpenFolderCommand.NotifyCanExecuteChanged();
+            RejudgeCommand.NotifyCanExecuteChanged();
+        }
     }
 
     private PeriodRange CurrentRange()

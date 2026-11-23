@@ -18,9 +18,10 @@ public sealed class AppHost : IDisposable
     private readonly Action _saveSettings;
     private readonly string _dbPath;
 
-    private AppHost(AppSettings settings, Action saveSettings, string dbPath, LibraryDb? db, Exception? dbError, JobQueue jobs)
+    private AppHost(AppSettings settings, Action saveSettings, string dbPath, LibraryDb? db, Exception? dbError, JobQueue jobs, FileExistenceCache files)
     {
         Settings = settings;
+        Files = files;
         _saveSettings = saveSettings;
         _dbPath = dbPath;
         Db = db;
@@ -44,6 +45,9 @@ public sealed class AppHost : IDisposable
     public Exception? DbError { get; }
 
     public JobQueue Jobs { get; }
+
+    /// <summary>試合・ショートのファイルの有無を UI スレッド外で調べて覚える（PRC-22 (2)）。</summary>
+    public FileExistenceCache Files { get; }
 
     public MatchRepository? Matches { get; }
 
@@ -83,7 +87,7 @@ public sealed class AppHost : IDisposable
             error = ex;
         }
 
-        return new AppHost(settings, saveSettings, dbPath, db, error, new JobQueue(uiContext));
+        return new AppHost(settings, saveSettings, dbPath, db, error, new JobQueue(uiContext), new FileExistenceCache(uiContext));
     }
 
     /// <summary>

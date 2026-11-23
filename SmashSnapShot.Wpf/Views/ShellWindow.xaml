@@ -499,7 +499,19 @@
                     <TextBlock Text="{Binding DbErrorHint}" TextWrapping="Wrap" Margin="0,4,0,0"/>
                 </StackPanel>
             </Border>
-            <ContentControl Grid.Row="1" Content="{Binding CurrentPageViewModel}" Focusable="False"/>
+            <!-- ページ（PRC-22 (1)）: 一度開いたページの画面は持ち続け、表示・非表示だけを切り替える。下の階層は開くたびに作る -->
+            <Grid Grid.Row="1">
+                <ContentControl Content="{Binding ImportPageHost}" Focusable="False"
+                                Visibility="{Binding IsImportPageShown, Converter={StaticResource BoolVis}}" IsVisibleChanged="PageHost_IsVisibleChanged"/>
+                <ContentControl Content="{Binding LibraryPageHost}" Focusable="False"
+                                Visibility="{Binding IsLibraryPageShown, Converter={StaticResource BoolVis}}" IsVisibleChanged="PageHost_IsVisibleChanged"/>
+                <ContentControl Content="{Binding ShortsPageHost}" Focusable="False"
+                                Visibility="{Binding IsShortsPageShown, Converter={StaticResource BoolVis}}" IsVisibleChanged="PageHost_IsVisibleChanged"/>
+                <ContentControl Content="{Binding SettingsPageHost}" Focusable="False"
+                                Visibility="{Binding IsSettingsPageShown, Converter={StaticResource BoolVis}}" IsVisibleChanged="PageHost_IsVisibleChanged"/>
+                <ContentControl Content="{Binding DetailPage}" Focusable="False"
+                                Visibility="{Binding DetailPage, Converter={StaticResource NotNullVis}}"/>
+            </Grid>
         </Grid>
 
         <!-- ===== ジョブパネル（SCR-20）。外側をクリックすると閉じる ===== -->

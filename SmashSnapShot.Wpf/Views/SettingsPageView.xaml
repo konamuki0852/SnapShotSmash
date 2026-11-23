@@ -498,6 +498,7 @@
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
                                 <m:MaterialButton Content="ログフォルダを開く" Variant="Outlined" HorizontalAlignment="Left" Command="{Binding OpenLogFolderCommand}"/>
                                 <TextBlock Grid.Column="1" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
@@ -511,9 +512,18 @@
                                                Visibility="{Binding CleanTempResult, Converter={StaticResource NotNullVis}}"/>
                                 </StackPanel>
 
-                                <m:MaterialButton Grid.Row="2" Content="試合データを再構築…" Variant="Outlined" HorizontalAlignment="Left" Margin="0,14,0,0"
+                                <!-- 覚えているサムネイル（SCR-19-I09・PRC-22 (3)） -->
+                                <m:MaterialButton Grid.Row="2" Content="覚えているサムネイルを消す" Variant="Outlined" HorizontalAlignment="Left" Margin="0,14,0,0"
+                                                  Command="{Binding ClearThumbnailsCommand}"/>
+                                <StackPanel Grid.Row="2" Grid.Column="1" VerticalAlignment="Center" Margin="0,14,0,0">
+                                    <TextBlock Text="{Binding ThumbnailCacheText}" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding ClearThumbnailsResult}" Margin="0,2,0,0" Foreground="{StaticResource SuccessBrush}"
+                                               Visibility="{Binding ClearThumbnailsResult, Converter={StaticResource NotNullVis}}"/>
+                                </StackPanel>
+
+                                <m:MaterialButton Grid.Row="3" Content="試合データを再構築…" Variant="Outlined" HorizontalAlignment="Left" Margin="0,14,0,0"
                                                   Command="{Binding RebuildCommand}"/>
-                                <TextBlock Grid.Row="2" Grid.Column="1" VerticalAlignment="Center" Margin="0,14,0,0" Foreground="{StaticResource MutedBrush}"
+                                <TextBlock Grid.Row="3" Grid.Column="1" VerticalAlignment="Center" Margin="0,14,0,0" Foreground="{StaticResource MutedBrush}"
                                            TextWrapping="Wrap"
                                            Text="試合の一覧がおかしいときに、保存先のファイル名から作り直します（確認があります）。"/>
                             </Grid>

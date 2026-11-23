@@ -258,6 +258,38 @@ public sealed class SettingsPageViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Remembered_thumbnails_are_shown_and_can_be_cleared()
+    {
+        // TC-25d（SCR-19-I09）
+        var thumbs = new ThumbnailCache();
+        Page.Thumbnails = thumbs;
+        Page.OnShown();
+        Assert.False(Page.ClearThumbnailsCommand.CanExecute(null));
+        Assert.Equal("覚えているサムネイルはありません。", Page.ThumbnailCacheText);
+
+        var image = Path.Combine(_dir, "thumb.png");
+        var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+        encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(System.Windows.Media.Imaging.BitmapSource.Create(
+            320, 180, 96, 96, System.Windows.Media.PixelFormats.Bgra32, null, new byte[320 * 180 * 4], 320 * 4)));
+        using (var stream = File.Create(image))
+        {
+            encoder.Save(stream);
+        }
+
+        await thumbs.LoadAsync(image, 240);
+        Page.OnShown();
+        Assert.Contains("いま 1 枚", Page.ThumbnailCacheText);
+        Assert.True(Page.ClearThumbnailsCommand.CanExecute(null));
+
+        Page.ClearThumbnailsCommand.Execute(null);
+
+        Assert.Equal(0, thumbs.Count);
+        Assert.StartsWith("消しました。", Page.ClearThumbnailsResult);
+        Assert.False(Page.ClearThumbnailsCommand.CanExecute(null));
+        Assert.True(File.Exists(image)); // ファイルは消さない
+    }
+
+    [Fact]
     public async Task Rebuild_asks_then_rebuilds_from_the_save_root()
     {
         var cut = Path.Combine(_dir, SavePathRule.CutFolderName, "2026", "10", "10");

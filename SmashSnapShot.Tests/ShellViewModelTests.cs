@@ -60,6 +60,46 @@ public sealed class ShellViewModelTests : IDisposable
     }
 
     [Fact]
+    public void Page_hosts_are_created_on_first_visit_and_kept_while_only_one_page_is_shown()
+    {
+        // TC-25c（PRC-22 (1)）: 画面は初めて開いたときに作り、以後は表示・非表示だけを切り替える
+        var shell = CreateShell();
+        Assert.Same(shell.ImportPage, shell.ImportPageHost);
+        Assert.Null(shell.LibraryPageHost);
+        Assert.Null(shell.SettingsPageHost);
+
+        foreach (var page in new[] { ShellPage.Library, ShellPage.Shorts, ShellPage.Settings, ShellPage.Import, ShellPage.Library })
+        {
+            shell.NavigateCommand.Execute(page);
+            Assert.Equal(1, ShownPages(shell));
+        }
+
+        Assert.True(shell.IsLibraryPageShown);
+        Assert.Same(shell.LibraryPage, shell.LibraryPageHost);
+        Assert.Same(shell.ShortsPage, shell.ShortsPageHost);
+        Assert.Same(shell.SettingsPage, shell.SettingsPageHost);
+    }
+
+    [Fact]
+    public void No_page_is_shown_while_a_detail_page_is_open()
+    {
+        var shell = CreateShell();
+        shell.NavigateCommand.Execute(ShellPage.Library);
+        var changed = new List<string?>();
+        shell.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        shell.DetailPage = new object();
+        Assert.Equal(0, ShownPages(shell));
+        Assert.Contains(nameof(ShellViewModel.IsLibraryPageShown), changed);
+
+        shell.NavigateCommand.Execute(ShellPage.Library);
+        Assert.True(shell.IsLibraryPageShown);
+    }
+
+    private static int ShownPages(ShellViewModel shell) =>
+        new[] { shell.IsImportPageShown, shell.IsLibraryPageShown, shell.IsShortsPageShown, shell.IsSettingsPageShown }.Count(s => s);
+
+    [Fact]
     public void Studio_is_not_opened_when_the_match_file_is_missing()
     {
         var shell = CreateShell();

@@ -1,13 +1,16 @@
-using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using SmashSnapShot.Wpf.Models;
+using SmashSnapShot.Wpf.Services;
 
 namespace SmashSnapShot.Wpf.ViewModels;
 
 /// <summary>試合ライブラリ（SCR-16-I13）の試合カード 1 枚。</summary>
-public sealed partial class LibraryMatchViewModel(MatchRecord record, bool uploaded) : ObservableObject
+/// <param name="record">試合。</param>
+/// <param name="uploaded">この試合のショートを投稿した。</param>
+/// <param name="files">ファイルの有無の記憶（省略時はその場で確かめる）。</param>
+public sealed partial class LibraryMatchViewModel(MatchRecord record, bool uploaded, FileExistenceCache? files = null) : ObservableObject
 {
-    private bool? _fileExists;
+    private readonly FileExistenceCache _files = files ?? FileExistenceCache.Synchronous;
 
     public MatchRecord Record { get; } = record;
 
@@ -55,8 +58,18 @@ public sealed partial class LibraryMatchViewModel(MatchRecord record, bool uploa
     /// <summary>支援技術に読ませる名前（「#038 マリオ 勝ち」）。</summary>
     public string AutomationName => $"{NumberText} {OpponentLabel} {OutcomeLabel}";
 
-    /// <summary>試合ファイルがあるか（表示されたカードだけ調べる。外付けドライブを外したとき等は無い）。</summary>
-    public bool FileExists => _fileExists ??= File.Exists(Record.ClipPath);
+    /// <summary>
+    /// 試合ファイルがあるか（表示されたカードだけ調べる。外付けドライブを外したとき等は無い）。
+    /// UI スレッドではディスクを読まず、分からないあいだは「あり」（PRC-22 (2)）。結果が出たら <see cref="NotifyFileState"/> で知らされる。
+    /// </summary>
+    public bool FileExists => _files.ExistsOrAssume(Record.ClipPath);
 
     public bool IsFileMissing => !FileExists;
+
+    /// <summary>ファイルの有無が分かった・変わった。</summary>
+    public void NotifyFileState()
+    {
+        OnPropertyChanged(nameof(FileExists));
+        OnPropertyChanged(nameof(IsFileMissing));
+    }
 }

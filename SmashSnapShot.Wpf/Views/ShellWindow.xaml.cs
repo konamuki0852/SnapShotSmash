@@ -1,5 +1,7 @@
 using System.Windows;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using SmashSnapShot.Wpf.Services;
 using SmashSnapShot.Wpf.ViewModels;
@@ -72,6 +74,29 @@ public partial class ShellWindow : Window
 
     private void OpenHelp_Click(object sender, RoutedEventArgs e)
         => new HelpWindow { Owner = this }.ShowDialog();
+
+    // 隠したページで開いている絞り込みなどの一覧（ポップアップ）を閉じる（PRC-22 (1)。画面は捨てずに持ち続けるため）
+    private void PageHost_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (e.NewValue is false && sender is DependencyObject host)
+        {
+            ClosePopups(host);
+        }
+    }
+
+    private static void ClosePopups(DependencyObject root)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is Popup { IsOpen: true } popup)
+            {
+                popup.SetCurrentValue(Popup.IsOpenProperty, false); // 開いた丸ボタン（IsChecked）にも戻る
+            }
+
+            ClosePopups(child);
+        }
+    }
 
     // どのページへのドロップでも録画を取り込む（取り込み画面のドロップ域を強調する）
     private void Window_DragOver(object sender, DragEventArgs e)
