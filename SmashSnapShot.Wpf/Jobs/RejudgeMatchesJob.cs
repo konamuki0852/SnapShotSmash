@@ -33,6 +33,7 @@ public sealed class RejudgeMatchesJob(IReadOnlyList<MatchRecord> targets, JudgeI
     private readonly WinLoseDetectorService _winLose = new();
     private readonly GspExtractionService _gsp = new();
     private readonly FighterRecognitionService _fighters = new();
+    private readonly VideoCutterService _cutter = new();
 
     /// <summary>ジョブキューで重複を防ぐ対象のキー。</summary>
     public IReadOnlyCollection<string> Keys => [.. targets.SelectMany(m => new[] { $"match:{m.Id}", m.ClipPath })];
@@ -109,8 +110,11 @@ public sealed class RejudgeMatchesJob(IReadOnlyList<MatchRecord> targets, JudgeI
 
         if (items.HasFlag(JudgeItems.Fighters))
         {
-            var end = match.DurationSec ?? AnalysisRules.VsCardOffsetSeconds * 2;
-            var (left, right) = await _fighters.RecognizeAsync(match.ClipPath, AnalysisRules.VsCardOffsetSeconds, 0, end, ct).ConfigureAwait(false);
+            // 試合ファイルは開始直前のキーフレームから切り出してあるので、VS 画面は先頭の余りの分だけ後ろにある
+            var clipDuration = await _cutter.GetDurationAsync(match.ClipPath, ct).ConfigureAwait(false);
+            var lead = AnalysisRules.ClipLeadSeconds(clipDuration, match.StartSec, match.EndSec);
+            var end = clipDuration > 0 ? clipDuration : match.DurationSec ?? AnalysisRules.VsCardOffsetSeconds * 2;
+            var (left, right) = await _fighters.RecognizeAsync(match.ClipPath, AnalysisRules.VsCardOffsetSeconds + lead, 0, end, ct).ConfigureAwait(false);
             var (my, opponent) = AnalysisRules.ResolveFighters(left, right, defaultMyFighter);
             if (my is null && opponent is null)
             {

@@ -26,6 +26,24 @@ public static class AnalysisRules
         return result;
     }
 
+    /// <summary>先頭の余りとして認める最大（秒）。これより大きい差は録画の取り違え等とみなし 0 にする。</summary>
+    public const double MaxClipLeadSeconds = 10.0;
+
+    /// <summary>
+    /// 試合ファイルの先頭の余り（秒。PRC-15・NFR-12）。試合ファイルは開始直前のキーフレームから切り出すので、試合の開始は
+    /// ファイルの先頭からこの秒数だけ後ろにある（＝ファイルの長さ − (終了 − 開始)）。開始・終了が分からない（v1.x から移した）試合は 0。
+    /// </summary>
+    public static double ClipLeadSeconds(double clipDurationSec, double? startSec, double? endSec)
+    {
+        if (startSec is not double start || endSec is not double end || end <= start || clipDurationSec <= 0)
+        {
+            return 0;
+        }
+
+        var lead = clipDurationSec - (end - start);
+        return lead is > 0 and <= MaxClipLeadSeconds ? lead : 0;
+    }
+
     /// <summary>1P＝自分・2P＝相手。1P が読めず自分キャラの既定があればそれを使う。</summary>
     public static (string? My, string? Opponent) ResolveFighters(string? left, string? right, string? defaultMyFighter) =>
         (string.IsNullOrWhiteSpace(left) ? NullIfBlank(defaultMyFighter) : left, NullIfBlank(right));

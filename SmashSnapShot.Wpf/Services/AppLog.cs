@@ -27,6 +27,9 @@ public static class AppLog
     public static void Error(string context, Exception ex) =>
         Write("ERROR", $"{context}: {ex.GetType().Name}: {ex.Message}{Environment.NewLine}{ex}");
 
+    /// <summary>調査のために残しておく判断（録画ごとの検出のしかた等）。</summary>
+    public static void Info(string context, string message) => Write("INFO", $"{context}: {message}");
+
     /// <summary>想定内だが記録しておきたい事象（フォールバック・無視した失敗など）。</summary>
     public static void Warn(string context, string message) => Write("WARN", $"{context}: {message}");
 

@@ -121,20 +121,82 @@ public class VideoCutterService
         }
     }
 
-    /// <summary>X共有用などの範囲指定カット（再エンコードなし・無劣化）</summary>
-    public async Task CutClipAsync(string inputPath, string outputPath, double startSec, double endSec, CancellationToken ct = default)
+    /// <summary>
+    /// 範囲指定カット（再エンコードなし・無劣化。PRC-05）。<c>-ss</c>/<c>-to</c> を入力の前に置く入力シークなので、
+    /// <b>開始直前のキーフレームから</b>切り出す（キーフレーム間隔によらず先頭から映像が映る。開始より最大でキーフレーム間隔ぶん前から始まる）。
+    /// 出力シークだと次のキーフレームまで映像が無く、キーフレーム間隔の長い録画では VS 画面が欠けていた（NFR-12）。
+    /// 音声はすべてのトラックを残し、ゲーム音のトラック <paramref name="gameAudioTrack"/> を先頭（既定で再生されるトラック）にする。
+    /// </summary>
+    public async Task CutClipAsync(string inputPath, string outputPath, double startSec, double endSec, CancellationToken ct = default,
+        int gameAudioTrack = 0, int audioTrackCount = 1)
     {
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
         var args = new List<string>
         {
             "-hide_banner", "-nostdin",
             "-protocol_whitelist", "file,pipe",
+            "-ss", startSec.ToString("F3", inv),
+            "-to", endSec.ToString("F3", inv),
             "-i", inputPath,
-            "-ss", startSec.ToString("F3"),
-            "-to", endSec.ToString("F3"),
-            "-c", "copy", "-avoid_negative_ts", "make_zero",
-            "-y", outputPath
+            "-map", "0:v:0",
         };
+        foreach (var track in ClipAudioOrder(gameAudioTrack, audioTrackCount))
+        {
+            args.Add("-map");
+            args.Add($"0:a:{track}?");
+        }
+
+        args.AddRange(["-c", "copy", "-avoid_negative_ts", "make_zero", "-y", outputPath]);
         await RunFFmpegAsync(args, CutTimeout, ct: ct);
+    }
+
+    /// <summary>試合ファイルに入れる音声トラックの順（ゲーム音のトラックを先頭に、残りは元の順）。</summary>
+    internal static IReadOnlyList<int> ClipAudioOrder(int gameAudioTrack, int audioTrackCount)
+    {
+        var count = Math.Max(1, audioTrackCount);
+        var game = Math.Clamp(gameAudioTrack, 0, count - 1);
+        return [game, .. Enumerable.Range(0, count).Where(t => t != game)];
+    }
+
+    /// <summary>音声トラックの数を取得する。取得できないときは 1（従来どおり 1 本目を使う）。</summary>
+    public async Task<int> GetAudioTrackCountAsync(string videoPath, CancellationToken ct = default)
+    {
+        var psi = new ProcessStartInfo(FFmpegLocator.FFprobePath)
+        {
+            RedirectStandardOutput = true,
+            UseShellExecute = false,
+            CreateNoWindow = true
+        };
+        foreach (var a in new[]
+        {
+            "-v", "error",
+            "-protocol_whitelist", "file,pipe",
+            "-select_streams", "a",
+            "-show_entries", "stream=index",
+            "-of", "csv=p=0",
+            videoPath
+        })
+            psi.ArgumentList.Add(a);
+
+        using var process = Process.Start(psi) ?? throw new InvalidOperationException("ffprobeの起動に失敗しました。");
+        FFmpegLocator.LowerPriority(process);
+        var outputTask = process.StandardOutput.ReadToEndAsync();
+
+        using var timeoutCts = new CancellationTokenSource(ProbeTimeout);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(timeoutCts.Token, ct);
+        try
+        {
+            await process.WaitForExitAsync(linked.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            try { process.Kill(entireProcessTree: true); } catch { }
+            if (ct.IsCancellationRequested) throw new OperationCanceledException(ct);
+            return 1;
+        }
+
+        var lines = (await outputTask).Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return lines.Length;
     }
 
     /// <summary>映像の幅・高さを取得する（ショート化のレイアウト計算用）</summary>

@@ -18,6 +18,12 @@ public class VideoProcessingService
     // 作業ディレクトリ（サムネイル等）を蓄積し、まとめて掃除する
     private readonly List<string> _workDirs = new();
 
+    /// <summary>直近の解析で使ったゲーム音の音声トラック（0 始まり。保存時に試合ファイルの先頭のトラックにする）。</summary>
+    public int GameAudioTrack { get; private set; }
+
+    /// <summary>直近の解析で調べた録画の音声トラックの数。</summary>
+    public int AudioTrackCount { get; private set; } = 1;
+
     /// <summary>
     /// 暗転を検出して区間に分割し、各区間のレビュー用サムネイルを生成する（**カットはしない**）。
     /// </summary>
@@ -46,13 +52,36 @@ public class VideoProcessingService
         var scanProgress = new Progress<int>(p => progress.Report(new("scan", p, null, null, null)));
         var allCuts = new List<double>();
 
+        // 音量の下見（NFR-12）: ゲーム音のトラックを選び、無音のしきい値を録画の音量と雑音に合わせて補正する。
+        // 無音では分けられない録画（音声なし・雑音だらけ）は、全尺を暗転で走査する。
+        AudioTrackCount = await _cutter.GetAudioTrackCountAsync(inputPath, ct);
+        CutPlan? plan = null;
+        List<double>? silenceCuts = null;
         if (useSilence)
         {
-            // ① 無音検出（scan ステージ）。無音継続下限は fps でフレーム境界へ切り上げて秒換算する。
-            var fps = await _cutter.GetFpsAsync(inputPath, ct);
-            var minSilenceHoldSec = SilenceDetection.MsToFrameAlignedSeconds(silenceHoldMs, fps);
-            var silenceCuts = (await _detector.DetectCutPointsAsync(inputPath, silenceNoiseDb, minSilenceHoldSec, scanProgress, ct))
-                .Select(t => t.TotalSeconds).ToList();
+            // ① 音量の下見（scan ステージの前半）→ 無音検出（後半）。無音継続下限は fps でフレーム境界へ切り上げて秒換算する。
+            plan = await _detector.PlanCutsAsync(inputPath, AudioTrackCount, silenceNoiseDb, totalDuration,
+                new Progress<int>(p => progress.Report(new("scan", p / 2, null, null, null))), ct);
+            GameAudioTrack = plan.TrackIndex;
+            if (!plan.UseBlack)
+            {
+                var fps = await _cutter.GetFpsAsync(inputPath, ct);
+                var minSilenceHoldSec = SilenceDetection.MsToFrameAlignedSeconds(silenceHoldMs, fps);
+                silenceCuts = (await _detector.DetectCutPointsAsync(inputPath, plan.ThresholdDb, minSilenceHoldSec, plan.TrackIndex,
+                        new Progress<int>(p => progress.Report(new("scan", 50 + (p / 2), null, null, null))), ct))
+                    .Select(t => t.TotalSeconds).ToList();
+                if (AudioLevelRules.HasOverlongSegment(silenceCuts, totalDuration))
+                {
+                    plan = plan with { UseBlack = true, Reason = $"無音で分けた区間が {AudioLevelRules.MaxSegmentSeconds:F0} 秒を超えた（{plan.Reason}）" };
+                    silenceCuts = null;
+                }
+            }
+
+            AppLog.Info("Detect", $"{Path.GetFileName(inputPath)}: {(plan.UseBlack ? "全尺を暗転で走査" : "無音＋試合冒頭の暗転")}（{plan.Reason}）");
+        }
+
+        if (silenceCuts is not null)
+        {
             allCuts.AddRange(silenceCuts);
 
             // ② 【合わせ技】暗転も有効なら、無音で特定した試合シーン（一定長超）の冒頭 N 秒を暗転で全数走査して補う（refine ステージ）。
@@ -74,8 +103,10 @@ public class VideoProcessingService
         }
         else
         {
-            // 暗転のみ有効: 試合シーンを無音で特定できないため、全尺を暗転で全数走査する（scan ステージ）。
-            var blackCuts = await _detector.DetectBlackCutsInWindowAsync(inputPath, 0, totalDuration, blackMinSec, scanProgress, ct);
+            // 暗転のみ（設定、または音量の下見で無音では分けられないと判断）: 全尺を暗転で全数走査する（scan ステージ）。
+            // 試合中の 0.1 秒ほどの暗い閃光で試合を割らないよう、最短継続は 0.3 秒以上にする。
+            var blackCuts = await _detector.DetectBlackCutsInWindowAsync(inputPath, 0, totalDuration,
+                AudioLevelRules.FullScanMinBlack(blackMinSec), scanProgress, ct);
             allCuts.AddRange(blackCuts.Select(t => t.TotalSeconds));
         }
         progress.Report(new("refine", 100, null, null, null));

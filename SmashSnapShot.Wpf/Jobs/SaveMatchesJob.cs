@@ -77,7 +77,8 @@ public sealed class SaveMatchesJob(AnalysisResult analysis, IReadOnlyList<SaveIt
         try
         {
             var segment = item.Segment;
-            await _cutter.CutClipAsync(analysis.Recording.Path!, partial, segment.StartSec, segment.EndSec, ct).ConfigureAwait(false);
+            await _cutter.CutClipAsync(analysis.Recording.Path!, partial, segment.StartSec, segment.EndSec, ct,
+                analysis.GameAudioTrack, analysis.AudioTrackCount).ConfigureAwait(false);
 
             // 解析時のサムネ（試合開始 3 秒後）を使う。無ければ切り出した試合から作る。
             var thumb = segment.ThumbPath;

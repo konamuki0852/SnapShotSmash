@@ -24,6 +24,12 @@ public sealed class AnalysisResult(RecordingEntry recording, IReadOnlyList<Analy
     /// <summary>解析に使った検出パラメータ。</summary>
     public DetectionParameters Parameters { get; } = parameters;
 
+    /// <summary>ゲーム音の音声トラック（0 始まり）。保存する試合ファイルの先頭のトラックにする。</summary>
+    public int GameAudioTrack { get; } = workOwner.GameAudioTrack;
+
+    /// <summary>元の録画の音声トラックの数。</summary>
+    public int AudioTrackCount { get; } = workOwner.AudioTrackCount;
+
     /// <summary>試合の区間だけ。</summary>
     public IEnumerable<AnalyzedSegment> Matches => Segments.Where(s => s.IsMatch);
 
