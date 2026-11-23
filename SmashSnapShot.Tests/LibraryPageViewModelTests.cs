@@ -116,9 +116,34 @@ public sealed class LibraryPageViewModelTests : IDisposable
         Assert.Equal("世界戦闘力（プリン）", page.GspTileTitle);
         Assert.Equal("16,020,000", page.GspLatestText);
         Assert.Equal([16_000_000d, 16_010_000d, 16_020_000d], page.TrendValues);
+        Assert.True(page.TrendAxis is { } axis && axis.Bottom < 16_000_000 && axis.Top > 16_020_000); // 推移グラフの軸
+        Assert.Null(page.TotalTrendAxis);                                                                // 総合の点が 1 つでは軸を出さない
 
         page.Refresh(); // 読み直しても選んだキャラを保つ
         Assert.Equal("プリン", page.SelectedGspFighter);
+    }
+
+    [Fact]
+    public void Gsp_fighter_used_only_outside_the_period_can_be_chosen_from_the_tile()
+    {
+        var old = new RecordingEntry(Path.Combine(_dir, "rec_old.mp4"), "rec_old", _today.AddDays(-40), RecordingDateSource.CreationTime);
+        _host.Matches!.SaveMatch(old, new MatchEntry(1, 0, 180, 180, old.RecordedAt, Path.Combine(_dir, "old1.mp4"), null,
+            new MatchInfo(MatchOutcome.Win, InfoSource.Auto, 12_000_000, InfoSource.Auto, "ピクオリ", "マリオ", InfoSource.Auto)));
+        var page = Create(); // 今週はプリンだけ
+
+        Assert.Contains("ピクオリ", page.GspFighterOptions); // 期間外に使ったキャラも選べる
+        Assert.Equal("プリン", page.SelectedGspFighter);     // 既定は期間内で直近に世界戦闘力の分かるキャラ
+
+        page.SelectGspFighterCommand.Execute("ピクオリ"); // 統計タイルの見出しから選ぶ
+
+        Assert.Equal("世界戦闘力（ピクオリ）", page.GspTileTitle);
+        Assert.Equal("—", page.GspLatestText);
+        Assert.Equal("今週にピクオリの世界戦闘力の分かる試合がありません", page.GspTrendEmptyText);
+
+        page.SelectedPeriod = page.PeriodOptions.First(p => p.Period == StatsPeriod.All);
+
+        Assert.Equal("ピクオリ", page.SelectedGspFighter); // 期間を変えても選んだキャラを保つ
+        Assert.Equal("12,000,000", page.GspLatestText);
     }
 
     [Fact]

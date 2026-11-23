@@ -114,6 +114,7 @@ public sealed class StatsTests : IDisposable
         Assert.Equal([9000000L], _stats.Trend(all, "ピカチュウ").Points.Select(p => p.Gsp));
         Assert.Equal(["プリン", "ピカチュウ"], _stats.GspFighters(all)); // 世界戦闘力の分かるキャラだけ、直近に使った順
         Assert.Equal(["ピカチュウ"], _stats.GspFighters(new PeriodRange(Day1.AddMinutes(1), Day1.AddMinutes(6))));
+        Assert.Equal(["ネス", "プリン", "ピカチュウ"], _stats.MyFighters()); // 推移を見るキャラの候補: 世界戦闘力の無いキャラも含め、期間によらず直近に使った順
 
         var total = _stats.TotalTrend(all);
         Assert.Equal([11800000L, 11810000L, 11790000L], total.Points.Select(p => p.Gsp));
@@ -167,6 +168,7 @@ public sealed class StatsTests : IDisposable
             })),
             ("概要", () => _stats.Summary(all)),
             ("推移を見るキャラ", () => _stats.GspFighters(all)),
+            ("推移を見るキャラの候補", () => _stats.MyFighters()),
             ("推移", () => _stats.Trend(all, "マリオ")),
             ("総合の推移", () => _stats.TotalTrend(all)),
             ("自分キャラ別", () => _stats.ByMyFighter(all)),

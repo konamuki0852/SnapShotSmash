@@ -48,6 +48,33 @@
             <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
             <Setter Property="FontSize" Value="13"/>
         </Style>
+        <!-- 統計タイルの見出しのうち、押すと選べるもの（世界戦闘力のキャラ） -->
+        <Style x:Key="TileTitleToggle" TargetType="ToggleButton">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border Background="Transparent">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <!-- 推移グラフの軸の値（下端・上端の値と日付） -->
+        <Style x:Key="AxisText" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Typography.NumeralAlignment" Value="Tabular"/>
+        </Style>
         <Style x:Key="TileValue" TargetType="TextBlock">
             <Setter Property="FontSize" Value="28"/>
             <Setter Property="FontWeight" Value="Bold"/>
@@ -339,7 +366,31 @@
                         </Border>
                         <Border Grid.Column="2" Style="{StaticResource Tile}">
                             <StackPanel>
-                                <TextBlock Text="{Binding GspTileTitle}" Style="{StaticResource TileTitle}" TextTrimming="CharacterEllipsis"/>
+                                <!-- 見出しを押すと推移を見るキャラを選べる（I20 と同じ候補） -->
+                                <Grid HorizontalAlignment="Left">
+                                    <ToggleButton x:Name="GspFighterToggle" Style="{StaticResource TileTitleToggle}" IsEnabled="{Binding HasGspFighterOptions}"
+                                                  AutomationProperties.Name="世界戦闘力を見るキャラを選ぶ" ToolTip="世界戦闘力はキャラごとの値です。見るキャラを選びます">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding GspTileTitle}" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE70D;" FontSize="10" Margin="6,3,0,0"/>
+                                        </StackPanel>
+                                    </ToggleButton>
+                                    <Popup IsOpen="{Binding IsChecked, ElementName=GspFighterToggle}" StaysOpen="False" PlacementTarget="{Binding ElementName=GspFighterToggle}"
+                                           Placement="Bottom" AllowsTransparency="True">
+                                        <Border Style="{StaticResource PopupPanel}" ButtonBase.Click="PopupOption_Click" Tag="{Binding ElementName=GspFighterToggle}">
+                                            <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto">
+                                                <ItemsControl ItemsSource="{Binding GspFighterOptions}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Button Style="{StaticResource PopupOption}" Content="{Binding}" CommandParameter="{Binding}"
+                                                                    Command="{Binding DataContext.SelectGspFighterCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </ScrollViewer>
+                                        </Border>
+                                    </Popup>
+                                </Grid>
                                 <Grid>
                                     <TextBlock Text="{Binding GspLatestText}" Style="{StaticResource TileValue}"/>
                                     <controls:Sparkline Values="{Binding TrendValues}" Stroke="{StaticResource GspBrush}" Height="34" Margin="170,6,0,0"/>
@@ -552,17 +603,61 @@
                                         <Grid>
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock Text="世界戦闘力の推移（試合順）" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"/>
-                                                <ComboBox ItemsSource="{Binding GspFighterOptions}" SelectedItem="{Binding SelectedGspFighter}"
-                                                          IsEnabled="{Binding HasGspFighterOptions}" MinWidth="150" Margin="14,0,0,0" VerticalAlignment="Center"
-                                                          AutomationProperties.Name="推移を見るキャラ" ToolTip="世界戦闘力はキャラごとの値です。推移を見るキャラを選びます"/>
+                                                <!-- 推移を見るキャラ（I20）。ほかの絞り込みと同じ丸いボタン＋選択肢 -->
+                                                <Grid Margin="14,0,0,0" VerticalAlignment="Center">
+                                                    <ToggleButton x:Name="TrendFighterToggle" Style="{StaticResource FilterToggle}" IsEnabled="{Binding HasGspFighterOptions}"
+                                                                  AutomationProperties.Name="推移を見るキャラを選ぶ" ToolTip="世界戦闘力はキャラごとの値です。推移を見るキャラを選びます">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Text="{Binding SelectedGspFighter, TargetNullValue=キャラ}" MaxWidth="180" TextTrimming="CharacterEllipsis"/>
+                                                            <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE70D;" FontSize="10" Margin="8,2,0,0"/>
+                                                        </StackPanel>
+                                                    </ToggleButton>
+                                                    <Popup IsOpen="{Binding IsChecked, ElementName=TrendFighterToggle}" StaysOpen="False" PlacementTarget="{Binding ElementName=TrendFighterToggle}"
+                                                           Placement="Bottom" AllowsTransparency="True">
+                                                        <Border Style="{StaticResource PopupPanel}" ButtonBase.Click="PopupOption_Click" Tag="{Binding ElementName=TrendFighterToggle}">
+                                                            <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto">
+                                                                <ItemsControl ItemsSource="{Binding GspFighterOptions}">
+                                                                    <ItemsControl.ItemTemplate>
+                                                                        <DataTemplate>
+                                                                            <Button Style="{StaticResource PopupOption}" Content="{Binding}" CommandParameter="{Binding}"
+                                                                                    Command="{Binding DataContext.SelectGspFighterCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                                                                        </DataTemplate>
+                                                                    </ItemsControl.ItemTemplate>
+                                                                </ItemsControl>
+                                                            </ScrollViewer>
+                                                        </Border>
+                                                    </Popup>
+                                                </Grid>
                                             </StackPanel>
                                             <TextBlock HorizontalAlignment="Right" Foreground="{StaticResource MutedBrush}">
                                                 <Run Text="最新 "/><Run Text="{Binding GspLatestText, Mode=OneWay}" Foreground="{StaticResource GspBrush}"/>
                                                 <Run Text="  "/><Run Text="{Binding GspChangeText, Mode=OneWay}"/>
                                             </TextBlock>
                                         </Grid>
-                                        <controls:Sparkline Values="{Binding TrendValues}" Stroke="{StaticResource GspBrush}" ShowArea="True" Height="160" Margin="0,12,0,0"/>
-                                        <TextBlock Text="世界戦闘力の分かる試合がありません" Foreground="{StaticResource MutedBrush}" Margin="0,8,0,0"
+                                        <!-- 推移グラフ（I15）。縦軸は下端・上端の値、横軸は開始日・最新日。点が 2 つ未満なら軸を出さない -->
+                                        <Grid Margin="0,12,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="160"/>
+                                                <RowDefinition Height="Auto"/>
+                                            </Grid.RowDefinitions>
+                                            <Grid Margin="0,0,8,0" Visibility="{Binding TrendAxis, Converter={StaticResource NotNullVis}}">
+                                                <TextBlock Text="{Binding TrendAxis.TopText}" Style="{StaticResource AxisText}" VerticalAlignment="Top" Margin="0,-2,0,0"/>
+                                                <TextBlock Text="{Binding TrendAxis.BottomText}" Style="{StaticResource AxisText}" VerticalAlignment="Bottom" Margin="0,0,0,-2"/>
+                                            </Grid>
+                                            <Border Grid.Column="1" BorderThickness="1,0,0,1" BorderBrush="{StaticResource LineBrush}">
+                                                <controls:Sparkline Values="{Binding TrendValues}" Stroke="{StaticResource GspBrush}" ShowArea="True"
+                                                                    Minimum="{Binding TrendAxis.Bottom, FallbackValue=NaN}" Maximum="{Binding TrendAxis.Top, FallbackValue=NaN}"/>
+                                            </Border>
+                                            <Grid Grid.Row="1" Grid.Column="1" Margin="0,4,0,0" Visibility="{Binding TrendAxis, Converter={StaticResource NotNullVis}}">
+                                                <TextBlock Text="{Binding TrendAxis.StartText}" Style="{StaticResource AxisText}" HorizontalAlignment="Left"/>
+                                                <TextBlock Text="{Binding TrendAxis.EndText}" Style="{StaticResource AxisText}" HorizontalAlignment="Right"/>
+                                            </Grid>
+                                        </Grid>
+                                        <TextBlock Text="{Binding GspTrendEmptyText}" Foreground="{StaticResource MutedBrush}" Margin="0,8,0,0"
                                                    Visibility="{Binding TrendValues.Count, Converter={StaticResource PositiveVis}, ConverterParameter=Invert}"/>
                                     </StackPanel>
                                 </Border>
@@ -575,7 +670,29 @@
                                                 <Run Text="  "/><Run Text="{Binding TotalGspChangeText, Mode=OneWay}"/>
                                             </TextBlock>
                                         </Grid>
-                                        <controls:Sparkline Values="{Binding TotalTrendValues}" Stroke="{StaticResource GspBrush}" ShowArea="True" Height="120" Margin="0,12,0,0"/>
+                                        <!-- 推移グラフ（I15）。縦軸は下端・上端の値、横軸は開始日・最新日。点が 2 つ未満なら軸を出さない -->
+                                        <Grid Margin="0,12,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="120"/>
+                                                <RowDefinition Height="Auto"/>
+                                            </Grid.RowDefinitions>
+                                            <Grid Margin="0,0,8,0" Visibility="{Binding TotalTrendAxis, Converter={StaticResource NotNullVis}}">
+                                                <TextBlock Text="{Binding TotalTrendAxis.TopText}" Style="{StaticResource AxisText}" VerticalAlignment="Top" Margin="0,-2,0,0"/>
+                                                <TextBlock Text="{Binding TotalTrendAxis.BottomText}" Style="{StaticResource AxisText}" VerticalAlignment="Bottom" Margin="0,0,0,-2"/>
+                                            </Grid>
+                                            <Border Grid.Column="1" BorderThickness="1,0,0,1" BorderBrush="{StaticResource LineBrush}">
+                                                <controls:Sparkline Values="{Binding TotalTrendValues}" Stroke="{StaticResource GspBrush}" ShowArea="True"
+                                                                    Minimum="{Binding TotalTrendAxis.Bottom, FallbackValue=NaN}" Maximum="{Binding TotalTrendAxis.Top, FallbackValue=NaN}"/>
+                                            </Border>
+                                            <Grid Grid.Row="1" Grid.Column="1" Margin="0,4,0,0" Visibility="{Binding TotalTrendAxis, Converter={StaticResource NotNullVis}}">
+                                                <TextBlock Text="{Binding TotalTrendAxis.StartText}" Style="{StaticResource AxisText}" HorizontalAlignment="Left"/>
+                                                <TextBlock Text="{Binding TotalTrendAxis.EndText}" Style="{StaticResource AxisText}" HorizontalAlignment="Right"/>
+                                            </Grid>
+                                        </Grid>
                                         <TextBlock Text="総合世界戦闘力の分かる試合がありません" Foreground="{StaticResource MutedBrush}" Margin="0,8,0,0"
                                                    Visibility="{Binding TotalTrendValues.Count, Converter={StaticResource PositiveVis}, ConverterParameter=Invert}"/>
                                     </StackPanel>

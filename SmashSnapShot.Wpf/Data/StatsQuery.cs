@@ -34,7 +34,25 @@ public sealed class StatsQuery(LibraryDb db)
     }
 
     /// <summary>
-    /// 世界戦闘力の推移を見られる自分キャラ（期間内に世界戦闘力の分かる試合があるキャラ）を、そのキャラの最後の試合が新しい順に返す。
+    /// これまでに使った自分キャラすべて（期間によらない）を、そのキャラの最後の試合が新しい順に返す（世界戦闘力の推移を見るキャラの候補）。
+    /// </summary>
+    public IReadOnlyList<string> MyFighters()
+    {
+        using var connection = db.OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT my_fighter FROM matches WHERE my_fighter IS NOT NULL GROUP BY my_fighter ORDER BY MAX(played_at) DESC, my_fighter;";
+        using var reader = command.ExecuteReader();
+        var fighters = new List<string>();
+        while (reader.Read())
+        {
+            fighters.Add(reader.GetString(0));
+        }
+
+        return fighters;
+    }
+
+    /// <summary>
+    /// 期間内に世界戦闘力の分かる試合がある自分キャラを、そのキャラの最後の試合が新しい順に返す（推移を見るキャラの既定を決める）。
     /// </summary>
     public IReadOnlyList<string> GspFighters(PeriodRange period)
     {

@@ -415,6 +415,9 @@ public sealed partial class LibraryPageViewModel : ObservableObject
     /// <summary>世界戦闘力の推移の値（小グラフ・戦績のグラフ）。</summary>
     public IReadOnlyList<double> TrendValues => [.. Trend.Points.Select(p => (double)p.Gsp)];
 
+    /// <summary>戦績の世界戦闘力の推移グラフの軸（点が 2 つ未満なら null）。</summary>
+    public GspAxis? TrendAxis => GspAxis.For(Trend.Points);
+
     public string ShortCandidatesText => $"{Summary.ShortCandidates} 件";
 
     partial void OnSummaryChanged(StatsSummary value)
@@ -427,7 +430,7 @@ public sealed partial class LibraryPageViewModel : ObservableObject
 
     partial void OnTrendChanged(GspTrend value)
     {
-        foreach (var name in new[] { nameof(GspLatestText), nameof(GspChangeText), nameof(IsGspDown), nameof(TrendValues) })
+        foreach (var name in new[] { nameof(GspLatestText), nameof(GspChangeText), nameof(IsGspDown), nameof(TrendValues), nameof(GspTrendEmptyText), nameof(TrendAxis) })
         {
             OnPropertyChanged(name);
         }
@@ -435,7 +438,7 @@ public sealed partial class LibraryPageViewModel : ObservableObject
 
     // ---- 世界戦闘力の推移を見るキャラ（SCR-16-I20）と総合世界戦闘力（I15） ----
 
-    /// <summary>推移を見られる自分キャラ（期間内に世界戦闘力の分かるキャラ。直近に使った順）。</summary>
+    /// <summary>推移を見られる自分キャラ（これまでに使った自分キャラすべて。直近に使った順。期間によらない）。</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasGspFighterOptions))]
     private IReadOnlyList<string> gspFighterOptions = [];
@@ -447,6 +450,15 @@ public sealed partial class LibraryPageViewModel : ObservableObject
 
     public bool HasGspFighterOptions => GspFighterOptions.Count > 0;
 
+    /// <summary>統計タイルの見出し（I04）から推移を見るキャラを選ぶ。</summary>
+    [RelayCommand]
+    private void SelectGspFighter(string? fighter) => SelectedGspFighter = fighter;
+
+    /// <summary>世界戦闘力の推移が空のときの案内（期間内に選んだキャラの記録が無いときはそう言う）。</summary>
+    public string GspTrendEmptyText => SelectedGspFighter is { } fighter
+        ? $"{LibraryDisplay.PeriodLabel(SelectedPeriod.Period)}に{fighter}の世界戦闘力の分かる試合がありません"
+        : "世界戦闘力の分かる試合がありません";
+
     [ObservableProperty]
     private GspTrend totalTrend = new([], null, null);
 
@@ -457,9 +469,12 @@ public sealed partial class LibraryPageViewModel : ObservableObject
     /// <summary>総合世界戦闘力の推移の値（戦績のグラフ）。</summary>
     public IReadOnlyList<double> TotalTrendValues => [.. TotalTrend.Points.Select(p => (double)p.Gsp)];
 
+    /// <summary>総合世界戦闘力の推移グラフの軸（点が 2 つ未満なら null）。</summary>
+    public GspAxis? TotalTrendAxis => GspAxis.For(TotalTrend.Points);
+
     partial void OnTotalTrendChanged(GspTrend value)
     {
-        foreach (var name in new[] { nameof(TotalGspLatestText), nameof(TotalGspChangeText), nameof(TotalTrendValues) })
+        foreach (var name in new[] { nameof(TotalGspLatestText), nameof(TotalGspChangeText), nameof(TotalTrendValues), nameof(TotalTrendAxis) })
         {
             OnPropertyChanged(name);
         }
@@ -482,11 +497,16 @@ public sealed partial class LibraryPageViewModel : ObservableObject
         }
     }
 
-    /// <summary>推移を見るキャラの候補を読み直す（選んだキャラが候補から消えたら直近のキャラに戻す）。</summary>
+    /// <summary>
+    /// 推移を見るキャラの候補を読み直す。選んだキャラは期間を変えても保つ。まだ選んでいない（または候補から消えた）ときは、
+    /// 期間内で直近に世界戦闘力の分かるキャラ（無ければ直近に使ったキャラ）にする。
+    /// </summary>
     private void RefreshGspFighters(PeriodRange range)
     {
-        var fighters = _host.Stats!.GspFighters(range);
-        var keep = SelectedGspFighter is { } current && fighters.Contains(current) ? current : fighters.FirstOrDefault();
+        var fighters = _host.Stats!.MyFighters();
+        var keep = SelectedGspFighter is { } current && fighters.Contains(current)
+            ? current
+            : _host.Stats.GspFighters(range).FirstOrDefault() ?? fighters.FirstOrDefault();
         var suspended = _suspendRefresh;
         _suspendRefresh = true;
         try
