@@ -1,8 +1,7 @@
 name: Release
 
 # バージョンタグ（例: v0.1.0）を push するとリリースを作成する。
-# self-contained publish → ポータブルzip化 → GitHub Release（下書き）に zip を添付。
-# MSI は VS の Setup Project(.vdproj) で手動ビルドするため CI では作らない。
+# self-contained publish → ポータブルzip化 ＋ インストーラ（MSI。WiX）→ GitHub Release（下書き）に zip と MSI を添付。
 on:
   push:
     tags: [ 'v*' ]
@@ -21,10 +20,12 @@ jobs:
         with:
           dotnet-version: '9.0.x'
 
-      # self-contained publish（.NET 同梱・FFmpeg は非同梱）
-      - name: Publish (self-contained)
+      # self-contained publish（.NET 同梱・FFmpeg は非同梱）＋ その出力を取り込んだインストーラ（MSI）
+      - name: Publish and build installer
         shell: pwsh
-        run: ./scripts/publish.ps1
+        run: |
+          $version = '${{ github.ref_name }}'.TrimStart('v')   # v1.3.0 -> 1.3.0
+          ./scripts/build-installer.ps1 -Version $version
 
       # ポータブル版zip（publish 出力をそのまま）
       - name: Package assets
@@ -37,5 +38,6 @@ jobs:
         with:
           files: |
             SmashSnapShot-${{ github.ref_name }}-win-x64.zip
+            publish/SmashSnapShot-${{ github.ref_name }}-win-x64.msi
           generate_release_notes: true
           draft: true   # 公開前に内容（ノート・アセット）を確認できるよう下書きで作成

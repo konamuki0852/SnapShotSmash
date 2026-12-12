@@ -1,0 +1,61 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <!--
+    ユーザーごとのインストール（管理者権限・UAC の確認なし）。入れる先は %LOCALAPPDATA%\Programs\SmashSnapShot。
+    UpgradeCode は旧インストーラ（.vdproj）と同じ。新しい版を入れると古い版を置き換える。
+  -->
+  <Package Name="SmashSnapShot"
+           Manufacturer="SmashSnapShot"
+           Version="$(var.ProductVersion)"
+           UpgradeCode="20B98CD5-5749-498D-865A-EE630D8361DE"
+           Scope="perUser">
+    <MajorUpgrade DowngradeErrorMessage="より新しいバージョンの SmashSnapShot がすでにインストールされています。" />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="AppIcon" SourceFile="..\SmashSnapShot.Wpf\Assets\app.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsFolder" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="SmashSnapShot" />
+      </Directory>
+    </StandardDirectory>
+
+    <!-- publish の出力を丸ごと取り込む -->
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(var.PublishDir)**" />
+    </ComponentGroup>
+
+    <!-- アンインストールで空になったフォルダを消す -->
+    <Component Id="InstallFolderCleanup" Directory="INSTALLFOLDER">
+      <RemoveFolder Id="RemoveInstallFolder" On="uninstall" />
+      <RemoveFolder Id="RemoveProgramsFolder" Directory="ProgramsFolder" On="uninstall" />
+      <RegistryValue Root="HKCU" Key="Software\SmashSnapShot\Installer" Name="InstallFolder" Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
+    </Component>
+
+    <!-- スタートメニューとデスクトップのショートカット -->
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenuShortcut">
+        <Shortcut Id="StartMenuShortcut" Name="SmashSnapShot" Target="[INSTALLFOLDER]SmashSnapShot.exe" WorkingDirectory="INSTALLFOLDER" Icon="AppIcon" />
+        <RegistryValue Root="HKCU" Key="Software\SmashSnapShot\Installer" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+    <StandardDirectory Id="DesktopFolder">
+      <Component Id="DesktopShortcut">
+        <Shortcut Id="DesktopShortcut" Name="SmashSnapShot" Target="[INSTALLFOLDER]SmashSnapShot.exe" WorkingDirectory="INSTALLFOLDER" Icon="AppIcon" />
+        <RegistryValue Root="HKCU" Key="Software\SmashSnapShot\Installer" Name="DesktopShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="SmashSnapShot">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="InstallFolderCleanup" />
+      <ComponentRef Id="StartMenuShortcut" />
+      <ComponentRef Id="DesktopShortcut" />
+    </Feature>
+
+    <!-- 「ようこそ」と使用許諾（MIT License）の画面だけを出す -->
+    <ui:WixUI Id="WixUI_Minimal" />
+    <WixVariable Id="WixUILicenseRtf" Value="License.rtf" />
+  </Package>
+</Wix>
