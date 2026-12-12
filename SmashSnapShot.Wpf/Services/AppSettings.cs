@@ -93,6 +93,14 @@ public class AppSettings
     [JsonIgnore]
     public DetectionParameters EffectiveDetection => DetectionProfiles.Resolve(Profile, CustomDetection);
 
+    /// <summary>録画の自動分割の予約と自動分割用の検出（FN-31）。</summary>
+    public ScheduleSettings Schedule { get; set; } = new();
+
+    /// <summary>自動分割に使う検出パラメータ（「手動と同じものを使う」なら手動の値、そうでなければ自動分割用の値）。</summary>
+    [JsonIgnore]
+    public DetectionParameters ScheduleDetection =>
+        (Schedule ?? new ScheduleSettings()).UseManualDetection ? EffectiveDetection : (Schedule ?? new ScheduleSettings()).OwnDetection;
+
     /// <summary>ショート編集の保持パラメータ（時間トリミングを除く）</summary>
     public ShortFormSettings ShortForm { get; set; } = new();
 

@@ -271,11 +271,11 @@ public sealed partial class SettingsPageViewModel
     }
 
     /// <summary>一時ファイルを消してよい（使っている可能性のあるジョブ・確認待ちの録画が無い）。</summary>
-    public bool CanCleanTemp => !_shell.HasActiveJobs && _shell.PendingReviewCount == 0;
+    public bool CanCleanTemp => !_shell.HasActiveJobs && _shell.PendingReviewCount == 0 && !IsScheduleRunning();
 
     public string CleanTempHint => CanCleanTemp
         ? "処理の途中で残った一時ファイルを消します（試合・ショートのファイルは消えません）。"
-        : "処理中のジョブや確認待ちの録画があるあいだは消せません。";
+        : "処理中のジョブ・確認待ちの録画・動いている自動分割があるあいだは消せません。";
 
     [ObservableProperty]
     private string? cleanTempResult;

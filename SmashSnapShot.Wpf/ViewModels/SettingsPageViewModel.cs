@@ -17,6 +17,7 @@ public enum SettingsSection
 {
     Detection,
     SaveAndNaming,
+    Schedule,
     ShortDefaults,
     YouTube,
     Fighters,
@@ -116,6 +117,7 @@ public sealed partial class SettingsPageViewModel : ObservableObject
         OnPropertyChanged(nameof(CleanTempHint));
         ClearThumbnailsResult = null;
         NotifyThumbnailCache();
+        OnShownSchedule();
     }
 
     // ---- 節（左の一覧） ----

@@ -17,12 +17,31 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        // 自動分割モード（PRC-23）: 窓・ダイアログを出さずに 1 回分割して終える。設定は読むだけ。
+        if (ScheduledSplitMode.IsRequested(e.Args))
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            DispatcherUnhandledException += (_, args) =>
+            {
+                AppLog.Error("Schedule UnhandledException", args.Exception);
+                args.Handled = true;
+                Shutdown(1);
+            };
+            Task.Run(ScheduledSplitMode.Run).ContinueWith(
+                t => Dispatcher.BeginInvoke(() => Shutdown(t.IsCompletedSuccessfully ? t.Result : 1)),
+                TaskScheduler.Default);
+            return;
+        }
+
         // Material コントロールをダーク配色にする（本アプリのダークテーマに合わせる）。
         // Primary トークンは App.xaml で赤アクセントに上書き済み（直接エントリが優先）。
         MaterialThemeManager.Apply(MaterialTheme.Dark);
 
-        // 過去セッションの一時ファイル残骸を回収
-        Task.Run(TempCleanup.CleanupOld);
+        // 過去セッションの一時ファイル残骸を回収（自動分割が動いている間はその作業フォルダを消さないよう回収しない）
+        if (!ScheduledSplitMode.IsRunning())
+        {
+            Task.Run(TempCleanup.CleanupOld);
+        }
 
         DispatcherUnhandledException += (_, args) =>
         {
@@ -39,6 +58,17 @@ public partial class App : Application
         MainWindow = new ShellWindow(new ShellViewModel(_host));
         MainWindow.Show();
         _host.StartV1ImportIfNeeded();
+
+        // 自動分割の予約を登録し直す（アプリを移動・更新しても実行ファイルの場所が合うように。PRC-24）
+        if (settings.Schedule?.Enabled == true)
+        {
+            var time = settings.Schedule.TimeOfDay;
+            Task.Run(async () =>
+            {
+                try { await new ScheduledTaskService().RegisterAsync(time).ConfigureAwait(false); }
+                catch (ScheduledTaskException ex) { AppLog.Error("Schedule.Reregister", ex); }
+            });
+        }
     }
 
     protected override void OnExit(ExitEventArgs e)

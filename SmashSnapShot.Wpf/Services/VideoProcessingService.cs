@@ -168,8 +168,8 @@ public class VideoProcessingService
     }
 
 
-    /// <summary>全作業ディレクトリを削除する（保存完了後・やり直し時）</summary>
-    public void CleanupWorkDir()
+    /// <summary>全作業ディレクトリを削除する（保存完了後・やり直し時）。テストでは呼ばれたことを確かめるために差し替える。</summary>
+    public virtual void CleanupWorkDir()
     {
         foreach (var dir in _workDirs)
         {

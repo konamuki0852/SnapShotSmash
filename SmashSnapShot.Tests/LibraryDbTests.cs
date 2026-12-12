@@ -24,7 +24,7 @@ public sealed class LibraryDbTests : IDisposable
         Assert.Equal(LibraryDb.CurrentSchemaVersion, db.ReadSchemaVersion());
         using var connection = db.OpenConnection();
         Assert.Equal(
-            ["app_meta", "matches", "recordings", "shorts"],
+            ["app_meta", "matches", "recordings", "shorts", "split_log"],
             QueryStrings(connection, "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name;"));
     }
 
@@ -134,13 +134,50 @@ public sealed class LibraryDbTests : IDisposable
         LibraryDb.ReleaseFile(path);
         using var migrated = LibraryDb.OpenFile(path);
 
-        Assert.Equal(3, migrated.ReadSchemaVersion());
+        Assert.Equal(4, migrated.ReadSchemaVersion());
         Assert.True(File.Exists(path + ".bak-v1"));
         using var connection2 = migrated.OpenConnection();
         // 版 2: 総合世界戦闘力は空、版 3: お気に入りは 0
         Assert.Equal(["C:\\out\\a_001.mp4||0"], QueryStrings(connection2, "SELECT clip_path || '|' || IFNULL(total_gsp, '') || '|' || favorite FROM matches;"));
         Assert.Equal(["C:\\short\\a.mp4|0"], QueryStrings(connection2, "SELECT path || '|' || favorite FROM shorts;"));
         Assert.Equal(["idx_matches_my_fighter"], QueryStrings(connection2, "SELECT name FROM sqlite_master WHERE name = 'idx_matches_my_fighter';"));
+    }
+
+    [Fact]
+    public void OpenFile_migrates_version_3_copying_recordings_to_split_log()
+    {
+        var path = Path.Combine(_dir, "library.db");
+        var scripts = new[] { ReadScript("V1.sql"), ReadScript("V2.sql"), ReadScript("V3.sql") };
+        using (var v3 = LibraryDb.OpenFile(path, scripts))
+        using (var connection = v3.OpenConnection())
+        {
+            var a = InsertRecording(connection, "C:\\rec\\a.mp4");
+            Execute(connection, $"UPDATE recordings SET file_mtime = '2026-10-10T18:00:00' WHERE id = {a};");
+            InsertMatch(connection, a, 1, "C:\\out\\a_001.mp4");
+            InsertMatch(connection, a, 2, "C:\\out\\a_002.mp4");
+            InsertRecording(connection, "C:\\rec\\no-mtime.mp4"); // 更新日時の分からない録画は写さない
+        }
+
+        LibraryDb.ReleaseFile(path);
+        using var migrated = LibraryDb.OpenFile(path);
+
+        Assert.Equal(4, migrated.ReadSchemaVersion());
+        Assert.True(File.Exists(path + ".bak-v3"));
+        using var connection2 = migrated.OpenConnection();
+        Assert.Equal(["C:\\rec\\a.mp4|2026-10-10T18:00:00|manual|2"],
+            QueryStrings(connection2, "SELECT path || '|' || file_mtime || '|' || source || '|' || matches FROM split_log;"));
+    }
+
+    [Fact]
+    public void Split_log_rejects_unknown_source_and_negative_matches()
+    {
+        using var db = LibraryDb.OpenInMemory();
+        using var connection = db.OpenConnection();
+
+        Assert.Throws<SqliteException>(() => Execute(connection,
+            "INSERT INTO split_log (path, file_mtime, split_at, source) VALUES ('a', '2026-10-10T18:00:00', '2026-10-10T18:00:00', 'auto');"));
+        Assert.Throws<SqliteException>(() => Execute(connection,
+            "INSERT INTO split_log (path, file_mtime, split_at, source, matches) VALUES ('a', '2026-10-10T18:00:00', '2026-10-10T18:00:00', 'manual', -1);"));
     }
 
     [Fact]
@@ -167,6 +204,14 @@ public sealed class LibraryDbTests : IDisposable
         var ex = Assert.Throws<LibraryDbVersionException>(() => LibraryDb.OpenFile(path));
         Assert.Equal(99, ex.FileVersion);
         Assert.Equal(LibraryDb.CurrentSchemaVersion, ex.SupportedVersion);
+    }
+
+    private static string ReadScript(string name)
+    {
+        var assembly = typeof(LibraryDb).Assembly;
+        using var stream = assembly.GetManifestResourceStream("Schema." + name)!;
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
     }
 
     private static string ReadV1Script()

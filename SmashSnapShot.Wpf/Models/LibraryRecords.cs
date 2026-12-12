@@ -102,6 +102,19 @@ public sealed record RecentRecording(
 /// <summary>試合 DB にある録画（同じ録画の取り込み直しを見分ける）。</summary>
 public sealed record StoredRecording(long Id, DateTime? FileModifiedAt);
 
+/// <summary>分割の記録の出所（ENT-13 の source）。</summary>
+public enum SplitSource
+{
+    /// <summary>確認画面から保存した。</summary>
+    Manual,
+
+    /// <summary>自動分割で分割した（FN-31）。</summary>
+    Scheduled,
+}
+
+/// <summary>分割の記録 1 件（ENT-13）。<see cref="FileModifiedAt"/> は分割したときの録画の最終更新日時（秒まで）。</summary>
+public sealed record SplitRecord(string Path, DateTime FileModifiedAt);
+
 /// <summary>試合一覧の勝敗の絞り込み。</summary>
 public enum OutcomeFilter
 {

@@ -277,6 +277,43 @@ public sealed class MatchRepository(LibraryDb db)
         transaction.Commit();
     }
 
+    /// <summary>
+    /// 分割の記録（ENT-13）を書く。同じパスは上書きする（分割し直し）。日時は秒までで持つ。
+    /// </summary>
+    public void MarkSplit(string path, DateTime fileModifiedAt, SplitSource source, int matchCount, DateTime splitAt)
+    {
+        using var connection = db.OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            INSERT INTO split_log (path, file_mtime, split_at, source, matches)
+            VALUES ($path, $mtime, $at, $source, $matches)
+            ON CONFLICT (path) DO UPDATE SET
+              file_mtime = excluded.file_mtime, split_at = excluded.split_at, source = excluded.source, matches = excluded.matches;
+            """;
+        command.Parameters.AddWithValue("$path", path);
+        command.Parameters.AddWithValue("$mtime", DbValues.Time(fileModifiedAt));
+        command.Parameters.AddWithValue("$at", DbValues.Time(splitAt));
+        command.Parameters.AddWithValue("$source", source == SplitSource.Scheduled ? "scheduled" : "manual");
+        command.Parameters.AddWithValue("$matches", Math.Max(0, matchCount));
+        command.ExecuteNonQuery();
+    }
+
+    /// <summary>分割の記録（ENT-13）を全部読む（自動分割の対象を選ぶとき。録画の数は多くても数千）。</summary>
+    public IReadOnlyList<SplitRecord> SplitRecords()
+    {
+        using var connection = db.OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT path, file_mtime FROM split_log;";
+        using var reader = command.ExecuteReader();
+        var records = new List<SplitRecord>();
+        while (reader.Read())
+        {
+            records.Add(new SplitRecord(reader.GetString(0), DbValues.ParseTime(reader.GetString(1))));
+        }
+
+        return records;
+    }
+
     private static long GetOrAddRecording(SqliteConnection connection, SqliteTransaction transaction, RecordingEntry recording)
     {
         using var command = connection.CreateCommand();

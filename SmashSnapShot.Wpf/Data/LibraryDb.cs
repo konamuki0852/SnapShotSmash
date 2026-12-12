@@ -7,20 +7,20 @@ using SmashSnapShot.Wpf.Services;
 namespace SmashSnapShot.Wpf.Data;
 
 /// <summary>
-/// 試合 DB（<c>library.db</c>・SQLite）の入口（ENT-09〜12・方式・構成設計書 §4.5）。
+/// 試合 DB（<c>library.db</c>・SQLite）の入口（ENT-09〜13・方式・構成設計書 §4.5）。
 /// 開くときにスキーマ版（<c>PRAGMA user_version</c>）を確かめ、無ければ作成、古ければバックアップしてから移行する。
 /// 接続は操作ごとに <see cref="OpenConnection"/> で開閉する（プールに任せる）。
 /// </summary>
 public sealed class LibraryDb : IDisposable
 {
     /// <summary>このアプリが扱うスキーマ版。</summary>
-    public const int CurrentSchemaVersion = 3;
+    public const int CurrentSchemaVersion = 4;
 
     /// <summary>試合 DB の既定の場所（<c>%APPDATA%\SmashSnapShot\library.db</c>）。</summary>
     public static string DefaultPath => Path.Combine(AppPaths.AppDataDir, "library.db");
 
     // 版 n → n+1 へ上げる SQL を順に並べたもの（[0] が版 0→1＝新規作成）。
-    private static readonly IReadOnlyList<string> SchemaScripts = [LoadScript("V1.sql"), LoadScript("V2.sql"), LoadScript("V3.sql")];
+    private static readonly IReadOnlyList<string> SchemaScripts = [LoadScript("V1.sql"), LoadScript("V2.sql"), LoadScript("V3.sql"), LoadScript("V4.sql")];
 
     private readonly SqliteConnection? _keepAlive;
 

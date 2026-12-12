@@ -37,6 +37,7 @@ public partial class SettingsPageView : UserControl
     [
         (SettingsSection.Detection, SecDetection),
         (SettingsSection.SaveAndNaming, SecSaveAndNaming),
+        (SettingsSection.Schedule, SecSchedule),
         (SettingsSection.ShortDefaults, SecShortDefaults),
         (SettingsSection.YouTube, SecYouTube),
         (SettingsSection.Fighters, SecFighters),

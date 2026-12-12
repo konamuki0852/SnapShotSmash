@@ -129,6 +129,74 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!-- 検出の編集（プロファイルのカード＋詳細パラメータ。手動の検出〔I01・I02〕と自動分割用〔I11〕で使う）。
+             ラジオボタンは GroupName を付けず親のパネルでまとめる（2 か所に出しても互いに干渉しない）。 -->
+        <DataTemplate x:Key="DetectionEditor">
+            <StackPanel>
+                <UniformGrid Columns="2" Margin="0,0,-12,0">
+                    <RadioButton Style="{StaticResource ProfileCard}" AutomationProperties.Name="標準（おすすめ）"
+                                 IsChecked="{Binding Profile, Converter={StaticResource EnumEquals}, ConverterParameter=Standard}">
+                        <StackPanel>
+                            <TextBlock Text="標準（おすすめ）" FontWeight="Bold" FontSize="15"/>
+                            <TextBlock Text="無音＋試合冒頭の暗転。速くて正確" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource ProfileCard}" AutomationProperties.Name="無音のみ（速い）"
+                                 IsChecked="{Binding Profile, Converter={StaticResource EnumEquals}, ConverterParameter=SilenceOnly}">
+                        <StackPanel>
+                            <TextBlock Text="無音のみ（速い）" FontWeight="Bold" FontSize="15"/>
+                            <TextBlock Text="暗転を見ないぶん速い。試合の切れ目で音が途切れる録画向け" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource ProfileCard}" AutomationProperties.Name="暗転のみ（遅い）"
+                                 IsChecked="{Binding Profile, Converter={StaticResource EnumEquals}, ConverterParameter=BlackOnly}">
+                        <StackPanel>
+                            <TextBlock Text="暗転のみ（遅い）" FontWeight="Bold" FontSize="15"/>
+                            <TextBlock Text="音声が使えない録画向け（全体を走査するので遅い）" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource ProfileCard}" AutomationProperties.Name="カスタム"
+                                 IsChecked="{Binding Profile, Converter={StaticResource EnumEquals}, ConverterParameter=Custom}">
+                        <StackPanel>
+                            <TextBlock Text="カスタム" FontWeight="Bold" FontSize="15"/>
+                            <TextBlock Text="下の詳細パラメータを自分で調整" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </RadioButton>
+                </UniformGrid>
+
+                <Border Style="{StaticResource Panel}" Margin="0,4,0,0">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,12">
+                            <TextBlock VerticalAlignment="Center">
+                                <Run Text="詳細パラメータ" FontWeight="Bold" FontSize="15"/>
+                                <Run Text="  無音・暗転の値は「カスタム」を選んだときだけ編集できます" Foreground="{StaticResource MutedBrush}" FontSize="12"/>
+                            </TextBlock>
+                            <m:MaterialButton Content="既定に戻す" Variant="Text" HorizontalAlignment="Right" Command="{Binding ResetDetectionCommand}"/>
+                        </Grid>
+                        <UniformGrid Columns="3">
+                            <StackPanel Margin="0,0,24,0" IsEnabled="{Binding IsCustom}">
+                                <m:MaterialCheckBox Content="無音で検出" IsChecked="{Binding SilenceEnabled}" Margin="0,0,0,8"/>
+                                <ctl:LabeledSlider Label="無音とみなす音量" Unit="dB" Minimum="-90" Maximum="-20" Value="{Binding SilenceThresholdDb}"/>
+                                <ctl:LabeledSlider Label="無音の最短継続" Unit="ms" Minimum="0" Maximum="2000" Value="{Binding SilenceHoldMs}" Margin="0,8,0,0"/>
+                            </StackPanel>
+                            <StackPanel Margin="0,0,24,0" IsEnabled="{Binding IsCustom}">
+                                <m:MaterialCheckBox Content="暗転で補う" IsChecked="{Binding BlackEnabled}" Margin="0,0,0,8"/>
+                                <ctl:LabeledSlider Label="試合冒頭の走査" Unit="秒" Minimum="5" Maximum="120" Value="{Binding BlackScanSeconds}"/>
+                                <ctl:LabeledSlider Label="暗転の最短継続" Unit="ms" Minimum="10" Maximum="1000" Value="{Binding BlackHoldMs}" Margin="0,8,0,0"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="試合とみなす長さ" FontWeight="SemiBold" Margin="0,4,0,12"/>
+                                <ctl:LabeledSlider Label="これより長いシーンを試合に" Unit="秒" Minimum="5" Maximum="120" Value="{Binding BattleMinSeconds}"/>
+                                <TextBlock Style="{StaticResource Hint}"
+                                           Text="どのプロファイルでも使います。短いシーン（待機・キャラ選択）は保存の対象から外れます。"/>
+                            </StackPanel>
+                        </UniformGrid>
+                        <TextBlock Text="{Binding DetectionError}" Style="{StaticResource ErrorText}"
+                                   Visibility="{Binding DetectionError, Converter={StaticResource NotNullVis}}"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </DataTemplate>
     </UserControl.Resources>
 
     <Grid>
@@ -155,6 +223,9 @@
                     <RadioButton Style="{StaticResource SectionNavItem}" GroupName="SettingsNav" Content="保存先と命名"
                                  IsChecked="{Binding SelectedSection, Converter={StaticResource EnumEquals}, ConverterParameter=SaveAndNaming}"
                                  Command="{Binding ShowSectionCommand}" CommandParameter="{x:Static vm:SettingsSection.SaveAndNaming}"/>
+                    <RadioButton Style="{StaticResource SectionNavItem}" GroupName="SettingsNav" Content="スケジュール（自動分割）"
+                                 IsChecked="{Binding SelectedSection, Converter={StaticResource EnumEquals}, ConverterParameter=Schedule}"
+                                 Command="{Binding ShowSectionCommand}" CommandParameter="{x:Static vm:SettingsSection.Schedule}"/>
                     <RadioButton Style="{StaticResource SectionNavItem}" GroupName="SettingsNav" Content="ショートの既定"
                                  IsChecked="{Binding SelectedSection, Converter={StaticResource EnumEquals}, ConverterParameter=ShortDefaults}"
                                  Command="{Binding ShowSectionCommand}" CommandParameter="{x:Static vm:SettingsSection.ShortDefaults}"/>
@@ -178,68 +249,7 @@
                             <TextBlock Style="{StaticResource SectionLead}"
                                        Text="録画を試合ごとに切り出す方法です。うまく分かれないときだけ変えてください。変えた値は次の取り込みから使います（確認待ちの録画には効きません）。"/>
                             <TextBlock Text="検出プロファイル" Style="{StaticResource FieldLabel}"/>
-                            <UniformGrid Columns="2" Margin="0,0,-12,0">
-                                <RadioButton Style="{StaticResource ProfileCard}" GroupName="Profile" AutomationProperties.Name="標準（おすすめ）"
-                                             IsChecked="{Binding Profile, Converter={StaticResource EnumEquals}, ConverterParameter=Standard}">
-                                    <StackPanel>
-                                        <TextBlock Text="標準（おすすめ）" FontWeight="Bold" FontSize="15"/>
-                                        <TextBlock Text="無音＋試合冒頭の暗転。速くて正確" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
-                                    </StackPanel>
-                                </RadioButton>
-                                <RadioButton Style="{StaticResource ProfileCard}" GroupName="Profile" AutomationProperties.Name="無音のみ（速い）"
-                                             IsChecked="{Binding Profile, Converter={StaticResource EnumEquals}, ConverterParameter=SilenceOnly}">
-                                    <StackPanel>
-                                        <TextBlock Text="無音のみ（速い）" FontWeight="Bold" FontSize="15"/>
-                                        <TextBlock Text="暗転を見ないぶん速い。試合の切れ目で音が途切れる録画向け" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
-                                    </StackPanel>
-                                </RadioButton>
-                                <RadioButton Style="{StaticResource ProfileCard}" GroupName="Profile" AutomationProperties.Name="暗転のみ（遅い）"
-                                             IsChecked="{Binding Profile, Converter={StaticResource EnumEquals}, ConverterParameter=BlackOnly}">
-                                    <StackPanel>
-                                        <TextBlock Text="暗転のみ（遅い）" FontWeight="Bold" FontSize="15"/>
-                                        <TextBlock Text="音声が使えない録画向け（全体を走査するので遅い）" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
-                                    </StackPanel>
-                                </RadioButton>
-                                <RadioButton Style="{StaticResource ProfileCard}" GroupName="Profile" AutomationProperties.Name="カスタム"
-                                             IsChecked="{Binding Profile, Converter={StaticResource EnumEquals}, ConverterParameter=Custom}">
-                                    <StackPanel>
-                                        <TextBlock Text="カスタム" FontWeight="Bold" FontSize="15"/>
-                                        <TextBlock Text="下の詳細パラメータを自分で調整" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
-                                    </StackPanel>
-                                </RadioButton>
-                            </UniformGrid>
-
-                            <Border Style="{StaticResource Panel}" Margin="0,4,0,0">
-                                <StackPanel>
-                                    <Grid Margin="0,0,0,12">
-                                        <TextBlock VerticalAlignment="Center">
-                                            <Run Text="詳細パラメータ" FontWeight="Bold" FontSize="15"/>
-                                            <Run Text="  無音・暗転の値は「カスタム」を選んだときだけ編集できます" Foreground="{StaticResource MutedBrush}" FontSize="12"/>
-                                        </TextBlock>
-                                        <m:MaterialButton Content="既定に戻す" Variant="Text" HorizontalAlignment="Right" Command="{Binding ResetDetectionCommand}"/>
-                                    </Grid>
-                                    <UniformGrid Columns="3">
-                                        <StackPanel Margin="0,0,24,0" IsEnabled="{Binding IsCustom}">
-                                            <m:MaterialCheckBox Content="無音で検出" IsChecked="{Binding SilenceEnabled}" Margin="0,0,0,8"/>
-                                            <ctl:LabeledSlider Label="無音とみなす音量" Unit="dB" Minimum="-90" Maximum="-20" Value="{Binding SilenceThresholdDb}"/>
-                                            <ctl:LabeledSlider Label="無音の最短継続" Unit="ms" Minimum="0" Maximum="2000" Value="{Binding SilenceHoldMs}" Margin="0,8,0,0"/>
-                                        </StackPanel>
-                                        <StackPanel Margin="0,0,24,0" IsEnabled="{Binding IsCustom}">
-                                            <m:MaterialCheckBox Content="暗転で補う" IsChecked="{Binding BlackEnabled}" Margin="0,0,0,8"/>
-                                            <ctl:LabeledSlider Label="試合冒頭の走査" Unit="秒" Minimum="5" Maximum="120" Value="{Binding BlackScanSeconds}"/>
-                                            <ctl:LabeledSlider Label="暗転の最短継続" Unit="ms" Minimum="10" Maximum="1000" Value="{Binding BlackHoldMs}" Margin="0,8,0,0"/>
-                                        </StackPanel>
-                                        <StackPanel>
-                                            <TextBlock Text="試合とみなす長さ" FontWeight="SemiBold" Margin="0,4,0,12"/>
-                                            <ctl:LabeledSlider Label="これより長いシーンを試合に" Unit="秒" Minimum="5" Maximum="120" Value="{Binding BattleMinSeconds}"/>
-                                            <TextBlock Style="{StaticResource Hint}"
-                                                       Text="どのプロファイルでも使います。短いシーン（待機・キャラ選択）は保存の対象から外れます。"/>
-                                        </StackPanel>
-                                    </UniformGrid>
-                                    <TextBlock Text="{Binding DetectionError}" Style="{StaticResource ErrorText}"
-                                               Visibility="{Binding DetectionError, Converter={StaticResource NotNullVis}}"/>
-                                </StackPanel>
-                            </Border>
+                            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource DetectionEditor}" Focusable="False"/>
 
                             <TextBlock Text="設定ファイル" Style="{StaticResource FieldLabel}" Margin="0,16,0,4"/>
                             <StackPanel Orientation="Horizontal">
@@ -326,6 +336,85 @@
                                        Text="部品は「_」でつなぎます。矢印で順番を入れ替え、チェックで入れる・外すを切り替えます（録画名と番号は外せません）。世界戦闘力・勝敗が無い試合は、その部品を省きます。"/>
                             <m:MaterialCheckBox Content="保存のたびに保存先を確認する（オンにすると、保存のたびにフォルダを選びます）" Margin="0,18,0,0"
                                                 IsChecked="{Binding AskSaveFolderEveryTime}"/>
+                        </StackPanel>
+
+                        <!-- ===== スケジュール（自動分割。I10〜I12・FN-31） ===== -->
+                        <StackPanel x:Name="SecSchedule" Style="{StaticResource SectionBlock}">
+                            <TextBlock Text="スケジュール（自動分割）" Style="{StaticResource SectionTitle}"/>
+                            <TextBlock Style="{StaticResource SectionLead}"
+                                       Text="毎日決まった時刻に、録画のフォルダにあるまだ分割していない録画を全部、試合ごとに分けて保存します。アプリを開いていなくても動きます（PC が起動してサインインしているとき）。確認画面は通らず、試合と判定した区間だけを保存します。"/>
+
+                            <!-- I10 実行の予約 -->
+                            <Border Style="{StaticResource Panel}">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <m:MaterialSwitch DockPanel.Dock="Right" IsChecked="{Binding ScheduleEnabled}" VerticalAlignment="Center"
+                                                          IsEnabled="{Binding CanToggleSchedule}"
+                                                          AutomationProperties.Name="毎日決まった時刻に録画を分割する"/>
+                                        <TextBlock Text="毎日決まった時刻に録画を分割する" FontWeight="Bold" FontSize="15" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                                        <TextBlock Text="時刻" Style="{StaticResource FieldLabel}" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                                        <m:MaterialComboBox ItemsSource="{Binding ScheduleHours}" SelectedItem="{Binding ScheduleHour}" Width="96"
+                                                            AutomationProperties.Name="時">
+                                            <m:MaterialComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding StringFormat={}{0} 時}"/>
+                                                </DataTemplate>
+                                            </m:MaterialComboBox.ItemTemplate>
+                                        </m:MaterialComboBox>
+                                        <m:MaterialComboBox ItemsSource="{Binding ScheduleMinutes}" SelectedItem="{Binding ScheduleMinute}" Width="96" Margin="8,0,0,0"
+                                                            AutomationProperties.Name="分">
+                                            <m:MaterialComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding StringFormat={}{0:00} 分}"/>
+                                                </DataTemplate>
+                                            </m:MaterialComboBox.ItemTemplate>
+                                        </m:MaterialComboBox>
+                                    </StackPanel>
+                                    <TextBlock Text="録画のフォルダ" Style="{StaticResource FieldLabel}" Margin="0,16,0,8"/>
+                                    <DockPanel>
+                                        <m:MaterialButton Content="フォルダを選ぶ…" Variant="Outlined" DockPanel.Dock="Right" Margin="12,0,0,0"
+                                                          Command="{Binding ChooseScheduleFolderCommand}"
+                                                          AutomationProperties.Name="自動で分割する録画のフォルダを選ぶ"/>
+                                        <Border Background="{StaticResource Surface2Brush}" CornerRadius="8" Padding="14,9">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE8B7;" VerticalAlignment="Center" Margin="0,0,10,0"
+                                                           Foreground="{StaticResource MutedBrush}"/>
+                                                <TextBlock Text="{Binding ScheduleFolderText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </DockPanel>
+                                    <TextBlock Style="{StaticResource Hint}"
+                                               Text="フォルダの直下の録画だけが対象です（サブフォルダは見ません）。録画ソフトが書いている途中の録画は次の回に回します。"/>
+                                    <TextBlock Text="{Binding NextScheduleText}" Margin="0,12,0,0" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding ScheduleError}" Style="{StaticResource ErrorText}"
+                                               Visibility="{Binding ScheduleError, Converter={StaticResource NotNullVis}}"/>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- I11 検出 -->
+                            <TextBlock Text="自動分割の検出" Style="{StaticResource FieldLabel}" Margin="0,24,0,8"/>
+                            <m:MaterialCheckBox Content="手動と同じものを使う（上の「検出（切れ目・試合判定）」の設定で分割します）"
+                                                IsChecked="{Binding UseManualDetectionForSchedule}"/>
+                            <StackPanel Margin="0,12,0,0" Visibility="{Binding UseManualDetectionForSchedule, Converter={StaticResource InverseBoolVis}}">
+                                <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,10"
+                                           Text="自動分割だけに使う検出です。手動の取り込みの検出は変わりません。"/>
+                                <ContentControl Content="{Binding ScheduleDetection}" ContentTemplate="{StaticResource DetectionEditor}" Focusable="False"/>
+                            </StackPanel>
+
+                            <!-- I12 前回の結果と今すぐ -->
+                            <TextBlock Text="前回の結果" Style="{StaticResource FieldLabel}" Margin="0,24,0,8"/>
+                            <Border Style="{StaticResource Panel}" Padding="16,12">
+                                <TextBlock Text="{Binding ScheduleStatusText}" TextWrapping="Wrap" LineHeight="22"/>
+                            </Border>
+                            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                <m:MaterialButton Content="今すぐ分割する" Variant="Outlined" Command="{Binding RunScheduleNowCommand}"
+                                                  AutomationProperties.Name="時刻を待たずに今すぐ自動分割する"/>
+                                <m:MaterialButton Content="結果を読み直す" Variant="Text" Margin="8,0,0,0" Command="{Binding RefreshScheduleStatusCommand}"/>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource Hint}"
+                                       Text="今すぐ分割するは、オンのときに使えます。分割は裏で動き、この画面を閉じても続きます。"/>
                         </StackPanel>
 
                         <!-- ===== ショートの既定（I06） ===== -->

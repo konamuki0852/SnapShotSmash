@@ -63,6 +63,9 @@ public sealed class AnalyzeRecordingJobIntegrationTests(ITestOutputHelper output
             Assert.Empty(Directory.GetFiles(plan.Folder, "*.partial.mp4"));
             Assert.StartsWith(Path.Combine(root, "カット", result.Recording.RecordedAt.ToString("yyyy")), plan.Folder, StringComparison.Ordinal);
 
+            // 確認画面からの保存は元の録画を分割の記録に manual で残す（TC-26j）
+            Assert.Equal(result.Recording.Path, Assert.Single(repository.SplitRecords()).Path);
+
             var stored = repository.List(new MatchQuery { Sort = MatchSort.OldestFirst });
             Assert.Equal(plan.Items.Select(i => i.TargetPath), stored.Select(m => m.ClipPath));
             Assert.All(stored, m =>

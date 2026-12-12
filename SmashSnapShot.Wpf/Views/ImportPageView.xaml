@@ -231,6 +231,7 @@
                                 <TextBlock Text="{Binding DetectionText}" FontSize="13" Foreground="{StaticResource MutedBrush}"/>
                                 <TextBlock Text="{Binding SaveRootText}" FontSize="13" Foreground="{StaticResource MutedBrush}" Margin="24,0,0,0"
                                            MaxWidth="520" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding ScheduleText}" FontSize="13" Foreground="{StaticResource MutedBrush}" Margin="24,0,0,0"/>
                                 <Button Style="{StaticResource InlineLink}" Margin="16,0,0,0" FontSize="13" Command="{Binding OpenSettingsCommand}">
                                     <TextBlock Text="変更は「設定」で"/>
                                 </Button>

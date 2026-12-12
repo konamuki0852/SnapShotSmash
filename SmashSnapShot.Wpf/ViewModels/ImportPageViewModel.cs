@@ -86,6 +86,11 @@ public sealed partial class ImportPageViewModel : ObservableObject
 
     public string SaveRootText => string.IsNullOrWhiteSpace(_host.Settings.SaveRoot) ? "保存先: 未設定" : $"保存先: {_host.Settings.SaveRoot}";
 
+    /// <summary>録画の自動分割の状態（SCR-14-I03。FN-31）。</summary>
+    public string ScheduleText => _host.Settings.Schedule is { Enabled: true } schedule
+        ? $"自動分割: 毎日 {schedule.TimeOfDay.ToString("H:mm", System.Globalization.CultureInfo.InvariantCulture)}"
+        : "自動分割: オフ";
+
     public bool ShowFFmpegBanner => _shell.IsFFmpegAvailable == false;
 
     public bool ShowSaveRootBanner => _host.NeedsSaveRoot;
@@ -99,6 +104,7 @@ public sealed partial class ImportPageViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(DetectionText));
         OnPropertyChanged(nameof(SaveRootText));
+        OnPropertyChanged(nameof(ScheduleText));
         OnPropertyChanged(nameof(ShowSaveRootBanner));
         OnPropertyChanged(nameof(ShowFFmpegBanner));
     }

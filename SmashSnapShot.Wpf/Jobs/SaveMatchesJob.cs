@@ -14,9 +14,10 @@ public sealed record SaveOutcome(IReadOnlyList<long> SavedMatchIds, IReadOnlyLis
 /// <summary>
 /// 保存ジョブ（PRC-05）。選んだ試合を 1 件ずつ、保存先に <c>.partial.mp4</c> で無劣化カット → サムネ埋め込み → 改名して確定し、
 /// 試合 DB に登録する（1 試合＝1 トランザクション）。中止しても保存し終えた試合は残る。1 試合の失敗では止めず結果に残す。
-/// 保存ルートが使えない・容量が尽きたときは全体を止める。
+/// 保存ルートが使えない・容量が尽きたときは全体を止める。<paramref name="markSplit"/> なら、1 試合以上を保存したとき
+/// 元の録画を分割の記録（ENT-13）に <c>manual</c> で書く（自動分割は呼び出し側で <c>scheduled</c> を書く）。
 /// </summary>
-public sealed class SaveMatchesJob(AnalysisResult analysis, IReadOnlyList<SaveItem> items, MatchRepository matches)
+public sealed class SaveMatchesJob(AnalysisResult analysis, IReadOnlyList<SaveItem> items, MatchRepository matches, bool markSplit = true)
 {
     private const string PartialSuffix = ".partial.mp4";
 
@@ -52,6 +53,11 @@ public sealed class SaveMatchesJob(AnalysisResult analysis, IReadOnlyList<SaveIt
             }
 
             context.Progress.Report(new JobProgress(1, "保存しました", items.Count, items.Count));
+            if (markSplit && saved.Count > 0)
+            {
+                MarkSplit(saved.Count);
+            }
+
             return new SaveOutcome(saved, failures);
         }
         finally
@@ -121,8 +127,27 @@ public sealed class SaveMatchesJob(AnalysisResult analysis, IReadOnlyList<SaveIt
         }
     }
 
+    private void MarkSplit(int savedCount)
+    {
+        var recording = analysis.Recording;
+        if (recording.Path is not string path || recording.FileModifiedAt is not DateTime modified)
+        {
+            return;
+        }
+
+        try
+        {
+            matches.MarkSplit(path, modified, SplitSource.Manual, savedCount, DateTime.Now);
+        }
+        catch (Exception ex) when (ex is System.Data.Common.DbException or IOException)
+        {
+            // 記録できなくても保存は成功のまま（次の自動分割で分け直すが、同名の試合はスキップされる）。
+            AppLog.Error("SplitLog.Mark", ex);
+        }
+    }
+
     /// <summary>全体を止めるべき失敗（保存先が使えない・容量が尽きた）。</summary>
-    private static bool IsFatal(Exception ex) =>
+    internal static bool IsFatal(Exception ex) =>
         ex is SaveRootUnavailableException
         || (ex is IOException io && DiskFullHResults.Contains(io.HResult))
         || (ex.Message.Contains("No space left", StringComparison.OrdinalIgnoreCase));
