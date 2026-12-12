@@ -2,7 +2,7 @@ name: Release
 
 # バージョンタグ（例: v0.1.0）を push するとリリースを作成する。
 # self-contained publish → ポータブルzip化 → GitHub Release（下書き）に zip を添付。
-# MSI は VS の Setup Project(.vdproj) で手動ビルドするため CI では作らない（docs/インストーラ.md 参照）。
+# MSI は VS の Setup Project(.vdproj) で手動ビルドするため CI では作らない。
 on:
   push:
     tags: [ 'v*' ]

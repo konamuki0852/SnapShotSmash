@@ -1,7 +1,6 @@
 # コントリビューションガイド
 
 SmashSnapShot への貢献を歓迎します。以下はビルド・コーディング規約・ブランチ/コミット・PR の手順です。
-（メンテナ向けの内部運用は [docs/開発メモ.md](docs/開発メモ.md) を参照）
 
 ## 開発環境
 
@@ -24,7 +23,7 @@ dotnet run   --project SmashSnapShot.Wpf
   - `SMASHSNAPSHOT_DATA_DIR` … 設定・試合データ・ログの置き場所（既定 `%APPDATA%\SmashSnapShot`）を差し替える。
     普段使いの設定や試合データに触れずに起動を確かめたいときに使う。
   - `SMASHSNAPSHOT_SAMPLE_VIDEO` … 実録画を使う結合テスト（解析→保存→判定し直す）を有効にする（録画ファイルのパス）。
-- リリース前は [docs/手動テスト手順.md](docs/手動テスト手順.md) の手動スモークテストも実施する。
+- リリース前は手動のスモークテスト（録画の取り込み → 試合の保存 → ショートの作成を一通り）も実施する。
 
 ## コーディング規約
 
@@ -34,7 +33,6 @@ dotnet run   --project SmashSnapShot.Wpf
 - UI から切り離せる**純粋ロジックは静的ヘルパへ抽出**してテスト可能にする
   （例: `KeepRangeCalculator` / `ExportFileName` / `BgmRange` / `SliderValueConversion`）。
 - ユーザー向け例外は `FriendlyError`、技術詳細は `AppLog`（ローカルのみ・外部送信なし）。
-- 設計の背景は [docs/設計書.md](docs/設計書.md) を参照。
 
 ## ブランチ
 

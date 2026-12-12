@@ -13,8 +13,7 @@
 
 ## スクリーンショット
 
-> 準備中。撮影して `docs/assets/` に配置するとここに掲載します
-> （手順: [docs/assets/README.md](docs/assets/README.md)）。
+> 準備中。
 >
 > 画面: ホーム（ファイル選択）→ レビュー（対戦シーン選別）→ ショート動画化エディタ。
 
@@ -43,12 +42,26 @@
    （MSI インストーラが添付されている回では、そちらでもインストールできます。）
 
 2. **FFmpeg を用意**（必須・別途）
-   [ffmpeg.org/download.html](https://ffmpeg.org/download.html) から Windows 版を入手し、
-   次のいずれかにします。
-   - `ffmpeg.exe` / `ffprobe.exe` を **`SmashSnapShot.exe` と同じフォルダ**に置く、または
-   - FFmpeg のあるフォルダを **PATH に通す**。
+   動画の切り出しに使う無料のソフトです。次の **方法 A** をおすすめします。
 
-   未導入のまま起動すると、アプリが導入方法を案内します。
+   **方法 A: コマンド 1 行で入れる（おすすめ）**
+   1. スタート ボタンを右クリックし、「ターミナル」（または「Windows PowerShell」）を開きます。
+   2. 次の 1 行を貼り付けて Enter を押します。
+
+      ```powershell
+      winget install --id Gyan.FFmpeg -e
+      ```
+
+      利用規約への同意を求められたら `Y` を入力して Enter を押します。
+      「インストールが完了しました」と出れば完了です。
+   3. SmashSnapShot を開いていた場合は、いったん閉じてから起動し直します。
+
+   **方法 B: 方法 A がうまくいかないとき（手作業で置く）**
+   1. [ffmpeg.org/download.html](https://ffmpeg.org/download.html) から Windows 版の zip を入手して展開します。
+   2. 展開したフォルダの中の `bin` フォルダにある **`ffmpeg.exe` と `ffprobe.exe`** を、
+      **`SmashSnapShot.exe` と同じフォルダ**にコピーします。
+
+   FFmpeg が無いまま起動すると、アプリが用意のしかたを案内します。
    （FFmpeg のライセンスは LGPL/GPL。詳細は [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)）
 
 3. **起動**
@@ -63,8 +76,6 @@
 2. **「開始」**で自動分割。進捗が表示されます。
 3. 一覧から保存したい**対戦シーンを選択**し、**保存先フォルダ**を選んでコピー。
 4. 必要に応じて、保存済み動画から **「X 用にカット編集」** や **「ショート動画化」** を実行。
-
-手順の詳細・確認観点は [docs/手動テスト手順.md](docs/手動テスト手順.md) も参考になります。
 
 ## YouTube へのアップロード（任意）
 
@@ -83,8 +94,8 @@
 ## ビルド（開発者向け）
 
 ```powershell
-git clone https://github.com/konamuki0852/SmashSnapShot.git
-cd SmashSnapShot
+git clone https://github.com/konamuki0852/SnapShotSmash.git
+cd SnapShotSmash
 
 dotnet build SmashSnapShot.sln -c Release   # ビルド（警告ゼロを強制）
 dotnet test SmashSnapShot.Tests/SmashSnapShot.Tests.csproj -c Release   # テスト
@@ -95,7 +106,7 @@ dotnet run --project SmashSnapShot.Wpf      # 実行
 - ビルドは `-c Release` を使用（実行中アプリが Debug 出力をロックするため）。
 - UI の一部は自作の Material Design 3 コントロール（`libs/MaterialControls/MaterialControls.dll`）を参照します。
   DLL はリポジトリに同梱済みのため追加の取得は不要です。
-- 設計の詳細は [docs/設計書.md](docs/設計書.md)、セキュリティ方針は [docs/セキュリティ対策.md](docs/セキュリティ対策.md)。
+- セキュリティ方針は [SECURITY.md](SECURITY.md)。
 
 ## ライセンス
 
