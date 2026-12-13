@@ -38,11 +38,9 @@
 ## インストール
 
 1. **本体を入手**
-   GitHub の **Releases** から最新版を入手します。どちらも .NET の導入は不要です。
-   - **インストーラ（おすすめ）**: `SmashSnapShot-v{版}-win-x64.msi` をダブルクリックし、画面に沿って進めます。
-     管理者権限は不要で、スタートメニューとデスクトップに SmashSnapShot ができます。
-     新しい版の MSI を実行すると、古い版を置き換えます。消すときは Windows の「設定 › アプリ」からアンインストールします。
-   - **zip 版**: `SmashSnapShot-v{版}-win-x64.zip` を任意のフォルダへ展開します（インストールせずに使えます）。
+   GitHub の **Releases** から最新版のインストーラ `SmashSnapShot-v{版}-win-x64.msi` をダウンロードし、
+   ダブルクリックして画面に沿って進めます。.NET の導入も管理者権限も不要で、スタートメニューとデスクトップに SmashSnapShot ができます。
+   新しい版の MSI を実行すると、古い版を置き換えます。消すときは Windows の「設定 › アプリ」からアンインストールします。
 
 2. **FFmpeg を用意**（必須・別途）
    動画の切り出しに使う無料のソフトです。次の **方法 A** をおすすめします。
@@ -63,14 +61,14 @@
    1. [ffmpeg.org/download.html](https://ffmpeg.org/download.html) から Windows 版の zip を入手して展開します。
    2. 展開したフォルダの中の `bin` フォルダにある **`ffmpeg.exe` と `ffprobe.exe`** を、
       **`SmashSnapShot.exe` と同じフォルダ**にコピーします。
-      インストーラで入れた場合、そのフォルダはエクスプローラーのアドレス欄に
+      そのフォルダはエクスプローラーのアドレス欄に
       `%LOCALAPPDATA%\Programs\SmashSnapShot` と入力して Enter を押すと開けます。
 
    FFmpeg が無いまま起動すると、アプリが用意のしかたを案内します。
    （FFmpeg のライセンスは LGPL/GPL。詳細は [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)）
 
 3. **起動**
-   スタートメニューかデスクトップの SmashSnapShot（zip 版は展開したフォルダの `SmashSnapShot.exe`）を実行します。
+   スタートメニューかデスクトップの SmashSnapShot を実行します。
 
 > 署名なしのため、インストーラの実行時や初回起動時に SmartScreen の警告が出る場合があります
 > （「詳細情報」→「実行」で進めます）。
